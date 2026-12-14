@@ -19,6 +19,25 @@ export interface ArticleSection {
   heading: Localized
   body?: { th: string[]; en: string[] }
   bullets?: { th: string[]; en: string[] }
+  /**
+   * Key selecting one of the hand-drawn SVG diagrams in `ArticleDiagrams.tsx`
+   * (`budget-factors` | `heat-section` | `lifespan-factors`). Rendered inline
+   * within the section; an unknown key renders nothing.
+   */
+  diagram?: string
+}
+
+/** A header photo — the company's own, resolved by `imageUrl()` from a relative
+ *  `portfolio/<file>.jpg` Storage path, so it works in prod and in a checkout. */
+export interface ArticleCover {
+  src: string
+  alt: Localized
+}
+
+/** An optional in-article call to action (e.g. open a 3D sample house). */
+export interface ArticleLink {
+  to: string
+  label: Localized
 }
 
 export interface Article {
@@ -28,7 +47,11 @@ export interface Article {
   category: ProductCategory
   title: Localized
   description: Localized
+  /** Header photo, shown on the detail page and as the listing card image. */
+  cover?: ArticleCover
   sections: ArticleSection[]
+  /** A prominent call-to-action button shown above the related links. */
+  action?: ArticleLink
   related: { to: string; label: Localized }[]
 }
 

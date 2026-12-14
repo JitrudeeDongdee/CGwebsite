@@ -9,6 +9,8 @@ import { ensureMarketingI18n } from '../marketing/i18n'
 import { CATEGORY_META } from '../catalog/categories'
 import { useLocalized } from '../catalog/useLocalized'
 import { ARTICLES, useArticleDate } from '../content/articles'
+import { imageUrl } from '../supabase/storage'
+import { SmartImage } from '../ui/SmartImage'
 import { useSeo } from '../seo/useSeo'
 
 ensureMarketingI18n()
@@ -59,6 +61,20 @@ export function ArticlesPage() {
                   '&:hover': { borderColor: 'primary.main' },
                 }}
               >
+                {a.cover && (
+                  // Reserve the picture box so the card doesn't jump when the
+                  // photo lands (MEMORY.md — a bare skeleton with aspectRatio
+                  // collapses; the box owns the size, the image fills it).
+                  <Box sx={{ borderRadius: 2, overflow: 'hidden', aspectRatio: '16 / 9', bgcolor: 'action.hover' }}>
+                    <SmartImage
+                      src={imageUrl(a.cover.src)}
+                      alt={L(a.cover.alt)}
+                      intrinsicWidth={1600}
+                      intrinsicHeight={900}
+                      fallback={<Box sx={{ width: '100%', height: '100%', bgcolor: `${meta.color}14` }} />}
+                    />
+                  </Box>
+                )}
                 <Chip size="small" icon={<Box component="span" sx={{ display: 'flex', '& svg': { fontSize: 16 } }}>{meta.icon}</Box>} label={t(meta.labelKey)}
                   sx={{ alignSelf: 'flex-start', bgcolor: `${meta.color}14`, color: meta.color, '& .MuiChip-icon': { color: meta.color } }} />
                 <Typography variant="h2" sx={{ fontSize: { xs: 18, md: 20 }, fontWeight: 600, lineHeight: 1.4 }}>{L(a.title)}</Typography>

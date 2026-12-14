@@ -265,8 +265,14 @@ function routesFor(catalog) {
     { path: '/community', title: 'ผลงานสาธารณประโยชน์และการบริจาค', description: 'กิจกรรมเพื่อชุมชนและการบริจาคที่ทีมงานของเรามีส่วนร่วม' },
     { path: '/articles', title: 'บทความเรื่องบ้าน งานรับเหมา และงานไฟฟ้า', description: 'ตอบคำถามที่ลูกค้าถามบ่อย ก่อนสร้าง ต่อเติม หรือติดตั้งระบบ — เขียนจากงานจริงของทีมงานในเพชรบูรณ์' },
     // Articles are static content (src/content/articles.json), read here as JSON
-    // so the title/description in the static <head> are the article's own.
-    ...ARTICLES.map((a) => ({ path: `/articles/${a.slug}`, title: a.title.th, description: trim(a.description.th) })),
+    // so the title/description in the static <head> are the article's own. A
+    // cover photo (a Storage path) becomes the share card's og:image.
+    ...ARTICLES.map((a) => ({
+      path: `/articles/${a.slug}`,
+      title: a.title.th,
+      description: trim(a.description.th),
+      image: imageFor({ imagePath: a.cover?.src }),
+    })),
   ]
 
   for (const p of catalog.products) {

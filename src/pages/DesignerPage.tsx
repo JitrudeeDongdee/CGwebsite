@@ -43,13 +43,14 @@ import type { MaterialGrade } from '../pricing/types'
 import { leadRepository } from '../leads/localStorageRepository'
 import type { LeadContact } from '../leads/types'
 import { PlanGallery } from '../ui/PlanGallery'
+import { PLAN_TEMPLATES } from '../drawing/templates'
 import { useAuth } from '../auth/AuthProvider'
 import type { DrawingState } from '../drawing/types'
 
 export function DesignerPage() {
   const { t } = useTranslation()
   const { requireAuth } = useAuth()
-  const { planId } = useParams<{ planId?: string }>()
+  const { planId, templateId } = useParams<{ planId?: string; templateId?: string }>()
   const navigate = useNavigate()
   // /design is in the sitemap, so Google is actively invited here — but the page
   // carried index.html's site-wide title and no canonical, which made it a
@@ -62,7 +63,10 @@ export function DesignerPage() {
   useSeo({
     title: t('app.seoTitle'),
     description: t('app.seoDesc'),
-    index: planId === undefined,
+    // A saved plan (`/design/<uuid>`) and a sample-template link
+    // (`/design/t/<id>`) are both near-duplicates of the designer at `/design`,
+    // which is the one indexed; keep the variants out of the index.
+    index: planId === undefined && templateId === undefined,
   })
   const {
     state,
@@ -120,7 +124,9 @@ export function DesignerPage() {
   /** What Delete would remove. Cleared by Escape, a click on empty ground,
       or the piece itself going away. */
   const [selectedFixtureId, setSelectedFixtureId] = useState<string | null>(null)
-  const [view, setView] = useState<'plan' | 'three'>('plan')
+  // A sample-template link opens straight in 3D — the reader followed it to
+  // "see the house", not to edit a plan.
+  const [view, setView] = useState<'plan' | 'three'>(templateId ? 'three' : 'plan')
   /**
    * 3D only: the top storey to build, or null for the whole house. Separate
    * from the floor being edited — looking at the ground floor in 3D must not
@@ -338,6 +344,26 @@ export function DesignerPage() {
       cancelled = true
     }
   }, [planId, applyTemplate])
+
+  /**
+   * `/design/t/<id>` opens a built-in template for anyone — no auth, no plan
+   * fetch. Applied once per id. The template carries the finish it is meant to
+   * be seen in, and the view already opened in 3D (above).
+   */
+  const appliedTemplate = useRef<string | null>(null)
+  useEffect(() => {
+    if (!templateId || appliedTemplate.current === templateId) return
+    appliedTemplate.current = templateId
+    const template = PLAN_TEMPLATES.find((item) => item.id === templateId)
+    if (!template) {
+      setPlanMissing(true)
+      return
+    }
+    applyTemplate(template.build())
+    if (template.finish) setBuilding3d((current) => ({ ...current, ...template.finish }))
+    setTool(SELECT_TOOL)
+    setFitToken((n) => n + 1)
+  }, [templateId, applyTemplate])
 
   const handleSave = async (name: string) => {
     const id = planId ?? crypto.randomUUID()

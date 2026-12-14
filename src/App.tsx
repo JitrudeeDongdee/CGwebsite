@@ -120,6 +120,12 @@ function App() {
 
       <Route element={<AppShell />}>
         <Route path="/design" element={<DesignerPage />} />
+        {/* A built-in template, opened in the designer for ANYONE — no sign-in
+            and no plan lookup (that path, `/design/:planId`, needs a Supabase
+            row owned by the viewer). Templates load from code, so a logged-out
+            reader following the article's 3D link sees the house. Two path
+            segments, so it never collides with `/design/:planId`. */}
+        <Route path="/design/t/:templateId" element={<DesignerPage />} />
         {/* The same editor, opened on a saved plan. The id is in the URL so
             a design can be reopened rather than redrawn, and so the browser's
             own back/forward move between plans. */}

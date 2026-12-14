@@ -255,6 +255,13 @@
       "th": "บ้านน็อคดาวน์ งบ 50,000 บาท ทำได้แค่ไหน อะไรทำให้ราคาขยับขึ้น และทำไมบ้านที่อยู่อาศัยได้จริงมักใช้งบมากกว่านั้น พร้อมวิธีวางแปลนและขอราคาจริง",
       "en": "What a 50,000 baht budget can realistically cover for a prefab unit, what pushes the real price up, and why a livable house usually costs more — plus how to plan and get a real quote."
     },
+    "cover": {
+      "src": "portfolio/knockdown-1br-handover.jpg",
+      "alt": {
+        "th": "บ้านน็อคดาวน์หลังเล็กสร้างเสร็จ ตั้งบนที่ลาดเนินเขาในเพชรบูรณ์",
+        "en": "A finished small knock-down house on a hillside plot in Phetchabun"
+      }
+    },
     "sections": [
       {
         "heading": { "th": "บ้านน็อคดาวน์ งบ 50,000 คาดหวังอะไรได้บ้าง", "en": "A knock-down house on a 50,000 baht budget: what to expect" },
@@ -288,7 +295,8 @@
             "Transport and the crane — the further or harder the site is to reach, the higher the delivery cost.",
             "Finishes such as flooring, ceilings, paint, doors and windows, and built-in furniture."
           ]
-        }
+        },
+        "diagram": "budget-factors"
       },
       {
         "heading": { "th": "ทำไมบ้านที่อยู่ได้จริงมักใช้งบมากกว่า 50,000", "en": "Why a livable house usually costs more" },
@@ -317,6 +325,10 @@
         }
       }
     ],
+    "action": {
+      "to": "/design/t/budget-1bed-6x4",
+      "label": { "th": "ดูบ้านตัวอย่างแบบ 3 มิติ", "en": "View a sample house in 3D" }
+    },
     "related": [
       { "to": "/design", "label": { "th": "ลองออกแบบบ้านของคุณ", "en": "Design your own house" } },
       { "to": "/contact", "label": { "th": "ส่งรายละเอียดขอใบเสนอราคา", "en": "Ask for a quote" } },
@@ -335,6 +347,13 @@
     "description": {
       "th": "บ้านน็อคดาวน์ร้อนไหม ขึ้นกับหลังคา ผนัง ฉนวน และการระบายอากาศ รวมวิธีเลือกวัสดุและออกแบบให้บ้านสำเร็จรูปอยู่สบายในอากาศร้อนแบบเพชรบูรณ์",
       "en": "Whether a knock-down house gets hot depends on the roof, walls, insulation and ventilation. How to choose materials and design a prefab home that stays comfortable in Thailand's heat."
+    },
+    "cover": {
+      "src": "portfolio/knockdown-1br-handover.jpg",
+      "alt": {
+        "th": "บ้านน็อคดาวน์ผนังสีอ่อน หลังคาเมทัลชีท ยกพื้นให้ลมผ่านใต้ถุน",
+        "en": "A light-walled knock-down house with a metal roof, raised to let air pass underneath"
+      }
     },
     "sections": [
       {
@@ -359,7 +378,8 @@
           "en": [
             "Most heat enters through the roof. Choosing a reflective roofing material, adding a radiant barrier or insulation under the roof, and leaving a ventilation gap in the roof space all cut the heat radiating down into the rooms. A generous eaves overhang also shades the walls and windows from direct sun."
           ]
-        }
+        },
+        "diagram": "heat-section"
       },
       {
         "heading": { "th": "ผนังและฉนวนกันความร้อน", "en": "Walls and insulation" },
@@ -424,6 +444,13 @@
       "th": "บ้านน็อคดาวน์อยู่ได้กี่ปี ขึ้นกับโครงสร้าง วัสดุ ฐานราก และการดูแล รวมปัจจัยที่ทำให้บ้านสำเร็จรูปอยู่ได้นาน และการบำรุงรักษาที่ควรทำ",
       "en": "A knock-down house's lifespan depends on its structure, materials, foundation and upkeep. The factors that make a prefab home last, and the maintenance worth doing."
     },
+    "cover": {
+      "src": "portfolio/post-1-mtq6g7pt.jpg",
+      "alt": {
+        "th": "โครงเหล็กพื้นบ้านน็อคดาวน์ระหว่างติดตั้งที่หน้างาน",
+        "en": "The steel floor frame of a knock-down house during on-site assembly"
+      }
+    },
     "sections": [
       {
         "heading": { "th": "บ้านน็อคดาวน์อยู่ได้กี่ปี", "en": "How long does a knock-down house last?" },
@@ -455,7 +482,8 @@
             "Wall materials and moisture control — walls that shed water and let damp escape reduce rot and mould.",
             "Quality of installation — tight, correct assembly and fixing from the start pays off over the years."
           ]
-        }
+        },
+        "diagram": "lifespan-factors"
       },
       {
         "heading": { "th": "การบำรุงรักษาที่ควรทำ", "en": "Maintenance worth doing" },
