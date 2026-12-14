@@ -390,6 +390,67 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
   },
 
   {
+    /**
+     * A compact one-bedroom knock-down house at the entry-level scale the
+     * budget article talks about: an open living/kitchen across the front, a
+     * bedroom and a bathroom across the back — 24 m² in all. Given a finish
+     * that matches a real small TDD house (white fibre-cement cladding, a dark
+     * metal roof) so the "ดูบ้านตัวอย่างแบบ 3 มิติ" link from the article opens
+     * on something that reads like an affordable house rather than the
+     * plaster-and-tile defaults.
+     */
+    id: 'budget-1bed-6x4',
+    nameKey: 'templates.budgetHome',
+    width: 6,
+    depth: 4,
+    // Living/kitchen, bedroom, bathroom.
+    expectedRooms: 3,
+    expectedOpenings: 6,
+    finish: {
+      roof: 'gable',
+      pitch: 'medium',
+      eaves: 'normal',
+      roofMaterial: 'metal',
+      roofColor: '#3B3F43',
+      wall: 'fibre',
+      wallColor: '#ECEAE4',
+      frame: 'aluminium',
+    },
+    build: () =>
+      buildFromSpec({
+        width: 6,
+        depth: 4,
+        // Living across the front; the back splits into bedroom (left) and
+        // bathroom (right).
+        partitions: [
+          [0, 2.3, 6, 2.3],
+          [4, 2.3, 4, 4],
+        ],
+        openings: [
+          { x: 2, y: 0, width: 0.9, kind: 'door' }, // entrance
+          { x: 4.5, y: 0, width: 1, kind: 'window' }, // living, front
+          { x: 1.5, y: 2.3, width: 0.8, kind: 'door' }, // bedroom
+          { x: 4, y: 3.2, width: 0.7, kind: 'door' }, // bathroom
+          { x: 0, y: 3.2, width: 1, kind: 'window' }, // bedroom, side
+          { x: 6, y: 3.1, width: 0.6, kind: 'window' }, // bathroom, side
+        ],
+        furniture: [
+          { kind: 'sofa', x: 1.3, y: 0.7 },
+          { kind: 'table', x: 3, y: 0.8 },
+          { kind: 'kitchen', x: 4.6, y: 1.9, rotation: Math.PI, width: 2.4, depth: 0.55 },
+          { kind: 'bedDouble', x: 1.4, y: 3.2 },
+          { kind: 'wardrobe', x: 3.4, y: 3.6, rotation: Math.PI },
+          { kind: 'toilet', x: 5.3, y: 3.4 },
+          { kind: 'sink', x: 4.5, y: 3.6 },
+        ],
+        labels: [
+          { x: 3, y: 1.1, nameKey: 'rooms.living' },
+          { x: 1.8, y: 3.3, nameKey: 'rooms.bedroom' },
+          { x: 5, y: 3.2, nameKey: 'rooms.bathroom' },
+        ],
+      }),
+  },
+  {
     id: 'studio-6x4',
     nameKey: 'templates.studio',
     width: 6,

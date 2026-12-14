@@ -175,6 +175,50 @@ the phrase in title/h1, but "ผู้รับเหมา" appeared nowhere an
 - The bigger lever is off-site and outside this repo: the verified Google Business Profile (map pack),
   reviews, and links from the company's Facebook posts.
 
+### Article covers, hand-drawn diagrams, a navbar link, and a shareable 3D sample (2026-12-14)
+The three knock-down-house articles were text-only; this adds a real cover photo and one explanatory
+diagram to each, puts `/articles` in the header nav, and gives the budget article a 3D sample house
+**any logged-out reader can open**. All schema additions are **append-only and all-optional**, so the
+other three articles (and any future one) are untouched.
+- **Schema** (`src/content/articles.ts`): `Article.cover?: { src; alt: Localized }` (a real TDD photo
+  via a relative `portfolio/<file>.jpg` path resolved by `imageUrl()`), `ArticleSection.diagram?: string`
+  (a key selecting a drawn SVG), and `Article.action?: { to; label: Localized }` (an in-app CTA link).
+- **Covers are real, verified photos**, each `GET`-checked 200 before use: `knockdown-house-budget-50000`
+  and `knockdown-house-heat` → `portfolio/knockdown-1br-handover.jpg` (a finished small house — reuse
+  accepted as the most on-topic image we have); `knockdown-house-lifespan` →
+  `portfolio/post-1-mtq6g7pt.jpg` (a steel floor frame). Rendered at the top of `ArticleDetailPage` and as
+  the `ArticlesPage` card image (both in a reserved `16/9` aspect-ratio box per the MEMORY.md skeleton
+  note, filled by `SmartImage`), and added to the `BlogPosting` JSON-LD `image` and the prerenderer's
+  `og:image` for each article (`scripts/prerender.mjs` reads `a.cover?.src`).
+- **Diagrams** are hand-drawn **theme-aware, bilingual, responsive SVG** components in the new
+  `src/content/ArticleDiagrams.tsx` (keyed by `ArticleDiagram name=…`), NOT images — so they recolour in
+  dark mode (via `useTheme()`), translate (via `i18n.resolvedLanguage`), and scale with the column.
+  One per article, each on the section it explains: `budget-factors` = the cost factors ranked by relative
+  weight with **NO baht figures** (per the no-prices rule); `heat-section` = a cross-section of heat gain +
+  mitigations (roof/insulation, eaves shade, cross-ventilation, raised floor); `lifespan-factors` = what
+  makes a prefab last (pad foundation, steel frame, sealed roof, maintenance cycle). They prerender into
+  the static HTML as inline `<svg role="img" aria-label=…>`.
+- **Navbar** (`src/ui/SiteHeader.tsx`): `/articles` ("บทความ" / "Articles") added to the shared `NAV`
+  array after Portfolio, so it appears in both the desktop nav and the mobile drawer (`mkt.nav.articles`
+  already existed).
+- **The 3D sample — works for logged-out visitors.** Saved plans are owner-only (RLS), so a saved-plan
+  link would NOT open for a reader; built-in **templates** load from code with no auth. So: a new built-in
+  template **`budget-1bed-6x4`** in `src/drawing/templates.ts` (6×4 m, 3 rooms / 24.00 m², a `finish` of
+  white fibre-cement gable + dark metal roof), a new route **`/design/t/:templateId`** in `App.tsx` (two
+  path segments, never collides with `/design/:planId`) that `DesignerPage` reads via `useParams`,
+  `applyTemplate()`s with **no auth and no plan fetch**, applies the template's `finish`, and opens
+  **directly in 3D** (`view` initial state is `'three'` when `templateId` is set). The budget article's
+  `action` CTA ("ดูบ้านตัวอย่างแบบ 3 มิติ" / "View a sample house in 3D") links there. `/design/t/:id` is
+  `noindex` (like a saved plan) — it is a tool state, not a page. **Browser-verified logged-out**: the CTA
+  opened the house in 3D with no sign-in prompt (header still "เข้าสู่ระบบ"); 2D + the summary tab showed
+  3 rooms / 24.00 m².
+- Verified: `pnpm run build` exits 0 (tsc clean); against a local empty-catalogue Supabase stub all 6
+  articles prerender with their covers (`<img>` → storage URL, `og:image` set), the inline diagram SVG, and
+  the budget page carries `href="/design/t/budget-1bed-6x4"` + the CTA label; the listing cards show both
+  covers and the navbar shows `href="/articles"` บทความ; the sitemap still lists all 6 articles.
+  `pnpm run lint` = 0 errors, 26 pre-existing warnings (none in the new files). Browser-checked in light and
+  dark: covers, diagrams (recolour in dark) and the 3D CTA all render.
+
 ### Local SEO / structured data (2026-10-06)
 - **JSON-LD** (`index.html`, `GeneralContractor`) carries the real `geo`
   (16.345432, 101.099445 — checked against Phetchabun's bounding box before writing it, since a
@@ -1456,7 +1500,9 @@ browser.**
 
 
 ## Current state
-**Three knock-down-house SEO articles added 2026-12-14** (branch cut from `main`, opened as a PR for a human to merge): `knockdown-house-budget-50000`, `knockdown-house-heat`, `knockdown-house-lifespan` — appended to `src/content/articles.json` only (no code), targeting real Search Console queries. See the Articles section above for details and verification (build + lint exit 0; all 6 articles prerender and are in the sitemap).
+**Article covers + diagrams + navbar link + a shareable 3D sample — branch `claude/articles-visuals-nav-3d`, opened as a PR for a human to merge (2026-12-14).** On top of the three new articles: each knock-down-house article now carries a real cover photo and one hand-drawn theme-aware bilingual SVG diagram; `/articles` is in the header nav; and the budget article links to a built-in 3D sample house (`/design/t/budget-1bed-6x4`) that opens for logged-out readers. All article-schema additions are append-only/optional. See the "Article covers, hand-drawn diagrams…" section above for details and verification (build + lint exit 0; browser-verified in light/dark and logged-out).
+
+**Three knock-down-house SEO articles added 2026-12-14** (merged to `main` as **PR #84**, `7f3917e`): `knockdown-house-budget-50000`, `knockdown-house-heat`, `knockdown-house-lifespan` — appended to `src/content/articles.json` only (no code), targeting real Search Console queries. See the Articles section above for details and verification (build + lint exit 0; all 6 articles prerender and are in the sitemap).
 
 Phases 1, 2, 2.5 and the first half of Phase 3 are live on `main` — the Supabase schema/RLS/repositories, the catalog Storage bucket and the dev-only Facebook import merged via **PR #7** (`origin/main` tip `540c3b1`).
 

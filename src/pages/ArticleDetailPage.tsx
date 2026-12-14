@@ -12,7 +12,10 @@ import { ensureMarketingI18n } from '../marketing/i18n'
 import { CATEGORY_META } from '../catalog/categories'
 import { useLocalized } from '../catalog/useLocalized'
 import { getArticle, useArticleDate } from '../content/articles'
+import { ArticleDiagram } from '../content/ArticleDiagrams'
 import { CONTACT_CHANNELS, contactHref, contactValue } from '../content/contact'
+import { imageUrl } from '../supabase/storage'
+import { SmartImage } from '../ui/SmartImage'
 import { useSeo } from '../seo/useSeo'
 
 ensureMarketingI18n()
@@ -51,6 +54,7 @@ export function ArticleDetailPage() {
 
   const meta = CATEGORY_META[article.category]
   const phone = CONTACT_CHANNELS.find((c) => c.kind === 'phone')
+  const coverSrc = imageUrl(article.cover?.src)
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'BlogPosting',
@@ -58,6 +62,10 @@ export function ArticleDetailPage() {
     description: L(article.description),
     datePublished: article.published,
     inLanguage: lang === 'th' ? 'th-TH' : 'en',
+    // A shared card and search engines prefer an absolute image URL; only add
+    // one when the cover resolved to a real (Supabase) URL rather than a
+    // base-relative path from a checkout with no Supabase configured.
+    ...(coverSrc && /^https?:\/\//.test(coverSrc) ? { image: [coverSrc] } : {}),
     author: { '@type': 'Organization', name: 'ไทย ดวงดี เอ็นจิเนียริ่ง', url: 'https://thaidongdee.com' },
     publisher: { '@type': 'Organization', name: 'ไทย ดวงดี เอ็นจิเนียริ่ง', logo: { '@type': 'ImageObject', url: 'https://thaidongdee.com/brand/favicon-256.png' } },
     mainEntityOfPage: `https://thaidongdee.com/articles/${article.slug}`,
@@ -77,6 +85,30 @@ export function ArticleDetailPage() {
         <Typography sx={{ mt: 1, color: 'text.secondary', fontSize: 14 }}>
           {t('mkt.articles.by')} · {fmt(article.published)}
         </Typography>
+
+        {article.cover && (
+          // Aspect-ratio box reserves the photo's height so the text below does
+          // not jump when it loads (see MEMORY.md — a bare skeleton collapses).
+          <Box
+            sx={{
+              mt: 3,
+              borderRadius: 3,
+              overflow: 'hidden',
+              aspectRatio: '16 / 9',
+              bgcolor: 'action.hover',
+            }}
+          >
+            <SmartImage
+              src={coverSrc}
+              alt={L(article.cover.alt)}
+              eager
+              intrinsicWidth={1600}
+              intrinsicHeight={900}
+              fallback={<Box sx={{ width: '100%', height: '100%', bgcolor: `${meta.color}14` }} />}
+            />
+          </Box>
+        )}
+
         <Typography sx={{ mt: 3, fontSize: { xs: 17, md: 18 }, lineHeight: 1.8, color: 'text.secondary' }}>
           {L(article.description)}
         </Typography>
@@ -92,8 +124,24 @@ export function ArticleDetailPage() {
                 {s.bullets[lang].map((b) => <li key={b}>{b}</li>)}
               </Box>
             )}
+            {s.diagram && <ArticleDiagram name={s.diagram} />}
           </Box>
         ))}
+
+        {article.action && (
+          <Box sx={{ mt: { xs: 4, md: 5 } }}>
+            <Button
+              component={RouterLink}
+              to={article.action.to}
+              variant="contained"
+              color="secondary"
+              size="large"
+              endIcon={<ArrowForwardIcon />}
+            >
+              {L(article.action.label)}
+            </Button>
+          </Box>
+        )}
 
         <Paper elevation={0} sx={{ mt: { xs: 5, md: 6 }, p: { xs: 2.5, md: 3 }, borderRadius: 3, border: 1, borderColor: 'divider' }}>
           <Typography variant="h2" sx={{ fontSize: 18, fontWeight: 600 }}>{t('mkt.articles.related')}</Typography>

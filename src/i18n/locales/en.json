@@ -21,7 +21,8 @@
     "tiny": "Tiny home",
     "threeBed": "3 bedrooms",
     "cabin12": "12 m modular cabin",
-    "nordicBarn": "Nordic barn 7×9"
+    "nordicBarn": "Nordic barn 7×9",
+    "budgetHome": "Budget 1-bedroom home"
   },
   "wallTypes": {
     "title": "Wall types",
