@@ -242,5 +242,257 @@
       { "to": "/design", "label": { "th": "ลองออกแบบบ้านของคุณ", "en": "Design your own house" } },
       { "to": "/home/house", "label": { "th": "บ้านน็อคดาวน์ของเรา", "en": "Our knock-down houses" } }
     ]
+  },
+  {
+    "slug": "knockdown-house-budget-50000",
+    "published": "2026-12-14",
+    "category": "house",
+    "title": {
+      "th": "บ้านน็อคดาวน์ งบ 50,000 ได้แบบไหน ความจริงที่ควรรู้ก่อนตัดสินใจ",
+      "en": "A knock-down house on a 50,000 baht budget: what to realistically expect"
+    },
+    "description": {
+      "th": "บ้านน็อคดาวน์ งบ 50,000 บาท ทำได้แค่ไหน อะไรทำให้ราคาขยับขึ้น และทำไมบ้านที่อยู่อาศัยได้จริงมักใช้งบมากกว่านั้น พร้อมวิธีวางแปลนและขอราคาจริง",
+      "en": "What a 50,000 baht budget can realistically cover for a prefab unit, what pushes the real price up, and why a livable house usually costs more — plus how to plan and get a real quote."
+    },
+    "sections": [
+      {
+        "heading": { "th": "บ้านน็อคดาวน์ งบ 50,000 คาดหวังอะไรได้บ้าง", "en": "A knock-down house on a 50,000 baht budget: what to expect" },
+        "body": {
+          "th": [
+            "คำถามที่เจอบ่อยคือ บ้านน็อคดาวน์ งบ 50,000 บาท สร้างได้ไหม คำตอบตรง ๆ คือ งบประมาณระดับนี้มักพอสำหรับยูนิตขนาดเล็กมากหรือโครงสร้างพื้นฐาน เช่น ห้องเดี่ยวหลังเล็ก เพิงพักชั่วคราว หรือตัวโครงบ้านที่ยังไม่รวมงานตกแต่งและระบบ ไม่ใช่บ้านครบหลังที่พร้อมเข้าอยู่ทันที",
+            "เราขอไม่ระบุราคาตายตัวในบทความนี้ เพราะราคาจริงขึ้นกับแบบ ขนาด วัสดุ และหน้างานของแต่ละคน แต่สิ่งที่อยากให้เข้าใจตั้งแต่ต้นคือ ตัวเลขในโฆษณาที่ต่ำมาก ๆ มักเป็นราคาเฉพาะโครงสร้าง ยังไม่รวมฐานราก ไฟฟ้า ประปา ห้องน้ำ และค่าขนส่ง ซึ่งเป็นส่วนที่ทำให้งบบานปลายทีหลัง"
+          ],
+          "en": [
+            "A common question is whether a knock-down house can be built on a budget of 50,000 baht. The honest answer is that this level of budget usually covers a very small unit or a bare structure — a single small room, a temporary shelter, or a house frame without finishes and systems — not a complete, move-in-ready home.",
+            "We deliberately avoid quoting a fixed figure here, because the real price depends on the design, size, materials and each person's site. The point to understand from the start is that the very low numbers in some adverts are usually for the structure alone — they do not include the foundation, electrics, plumbing, a bathroom or delivery, which are exactly where the budget tends to grow later."
+          ]
+        }
+      },
+      {
+        "heading": { "th": "อะไรทำให้ราคาขยับขึ้น", "en": "What pushes the price up" },
+        "bullets": {
+          "th": [
+            "ขนาดและจำนวนห้อง ยิ่งพื้นที่ใช้สอยมาก วัสดุและค่าแรงยิ่งเพิ่ม",
+            "วัสดุผนังและหลังคา เกรดวัสดุและฉนวนกันความร้อนมีผลกับราคาและความสบายเมื่ออยู่จริง",
+            "ฐานรากและการปรับพื้นที่ ที่ดินที่ต้องถมหรือทำเสาเข็มมีค่าใช้จ่ายเพิ่ม",
+            "ระบบไฟฟ้าและประปา รวมถึงห้องน้ำ สุขภัณฑ์ และการเดินท่อ",
+            "ค่าขนส่งและรถเครน ยิ่งหน้างานไกลหรือเข้าถึงยาก ค่าขนส่งยิ่งสูง",
+            "งานตกแต่ง เช่น พื้น ฝ้า สี ประตูหน้าต่าง และเฟอร์นิเจอร์บิวต์อิน"
+          ],
+          "en": [
+            "Size and number of rooms — more floor area means more material and labour.",
+            "Wall and roof materials — the grade and the insulation affect both the price and how comfortable it is to live in.",
+            "Foundation and site preparation — land that needs filling or piling costs more.",
+            "Electrical and plumbing, including the bathroom, fixtures and pipework.",
+            "Transport and the crane — the further or harder the site is to reach, the higher the delivery cost.",
+            "Finishes such as flooring, ceilings, paint, doors and windows, and built-in furniture."
+          ]
+        }
+      },
+      {
+        "heading": { "th": "ทำไมบ้านที่อยู่ได้จริงมักใช้งบมากกว่า 50,000", "en": "Why a livable house usually costs more" },
+        "body": {
+          "th": [
+            "บ้านที่เข้าอยู่ได้จริงต้องมีครบทั้งโครงสร้างที่แข็งแรง หลังคากันแดดกันฝน ผนังที่กันความร้อนได้พอสมควร ห้องน้ำ ระบบไฟฟ้าและน้ำที่ใช้งานได้ปลอดภัย เมื่อรวมทุกอย่างเข้าด้วยกัน งบจึงมักสูงกว่าตัวเลขเริ่มต้นที่เห็นในโฆษณา",
+            "แนวทางที่คุ้มกว่าในระยะยาวคือ กำหนดงบที่มีจริง แล้วให้ช่างช่วยจัดลำดับว่าส่วนไหนจำเป็นก่อน ส่วนไหนค่อยต่อเติมภายหลังได้ เช่น เริ่มจากยูนิตหลักให้เข้าอยู่ได้ก่อน แล้วค่อยขยายห้องหรือเพิ่มระเบียงในภายหลัง วิธีนี้ช่วยให้ไม่ต้องจ่ายเกินตัวตั้งแต่แรกและได้บ้านที่ใช้งานได้จริง"
+          ],
+          "en": [
+            "A house you can actually live in needs a sound structure, a roof against sun and rain, walls with reasonable heat resistance, a bathroom, and safe working electrics and water. Put all of that together and the budget usually lands above the starting figures seen in adverts.",
+            "A better long-term approach is to set a budget you really have, then let a builder help prioritise what is essential now and what can be added later — for example, start with a main unit you can move into, then extend a room or add a terrace afterwards. That avoids overspending at the outset and still gives you a house that works."
+          ]
+        }
+      },
+      {
+        "heading": { "th": "วางแปลนและขอราคาจริงก่อนตัดสินใจ", "en": "Plan a layout and get a real quote first" },
+        "body": {
+          "th": [
+            "ก่อนตัดสินใจเรื่องงบ ลองวางแปลนบ้านที่อยากได้ด้วยเครื่องมือออกแบบบนเว็บไซต์ กำหนดขนาด จำนวนห้อง และตำแหน่งประตูหน้าต่างคร่าว ๆ แล้วส่งให้ทีมงานช่วยประเมิน จะได้เห็นภาพว่างบที่มีทำได้แค่ไหน และควรปรับตรงไหนให้พอดีกับงบ",
+            "ไทย ดวงดี เอ็นจิเนียริ่ง รับทำบ้านน็อคดาวน์และงานต่อเติมในจังหวัดเพชรบูรณ์ ยินดีให้คำปรึกษาตามงบและการใช้งานจริงของแต่ละหลัง ติดต่อเพื่อขอราคาที่ตรงกับแบบและหน้างานของคุณได้เลย"
+          ],
+          "en": [
+            "Before fixing a budget, sketch the house you want with the designer on this site — set the size, the number of rooms and roughly where the doors and windows go — then send it to the team to assess. You will get a clear picture of what your budget can do and where to adjust it to fit.",
+            "Thai Dongdee Engineering builds knock-down houses and extensions in Phetchabun and is happy to advise based on your real budget and how each house will be used. Get in touch for a price that matches your design and your site."
+          ]
+        }
+      }
+    ],
+    "related": [
+      { "to": "/design", "label": { "th": "ลองออกแบบบ้านของคุณ", "en": "Design your own house" } },
+      { "to": "/contact", "label": { "th": "ส่งรายละเอียดขอใบเสนอราคา", "en": "Ask for a quote" } },
+      { "to": "/products?category=house", "label": { "th": "แบบบ้านน็อคดาวน์ของเรา", "en": "Our knock-down house models" } },
+      { "to": "/articles/knockdown-house-basics", "label": { "th": "บ้านน็อคดาวน์คืออะไร ข้อดี ข้อควรรู้", "en": "What is a knock-down house?" } }
+    ]
+  },
+  {
+    "slug": "knockdown-house-heat",
+    "published": "2026-12-14",
+    "category": "house",
+    "title": {
+      "th": "บ้านน็อคดาวน์ร้อนไหม ทำอย่างไรให้อยู่สบายไม่ร้อน",
+      "en": "Is a knock-down house hot? How to keep a prefab home cool"
+    },
+    "description": {
+      "th": "บ้านน็อคดาวน์ร้อนไหม ขึ้นกับหลังคา ผนัง ฉนวน และการระบายอากาศ รวมวิธีเลือกวัสดุและออกแบบให้บ้านสำเร็จรูปอยู่สบายในอากาศร้อนแบบเพชรบูรณ์",
+      "en": "Whether a knock-down house gets hot depends on the roof, walls, insulation and ventilation. How to choose materials and design a prefab home that stays comfortable in Thailand's heat."
+    },
+    "sections": [
+      {
+        "heading": { "th": "บ้านน็อคดาวน์ร้อนไหม", "en": "Is a knock-down house hot?" },
+        "body": {
+          "th": [
+            "คำถามว่าบ้านน็อคดาวน์ร้อนไหม ตอบได้ว่า ไม่ได้ร้อนเพราะเป็นบ้านน็อคดาวน์โดยตรง แต่ขึ้นกับวัสดุและการออกแบบมากกว่า บ้านหลังเล็กที่ใช้ผนังและหลังคาแบบบางและไม่มีฉนวน ย่อมสะสมความร้อนได้ง่าย เช่นเดียวกับบ้านปูนที่ออกแบบไม่ดีก็ร้อนได้เหมือนกัน",
+            "ข่าวดีคือ ความร้อนเป็นเรื่องที่จัดการได้ด้วยการเลือกหลังคา ผนัง ฉนวน และการวางบ้านให้รับลมและหลบแดด ถ้าวางแผนตั้งแต่ตอนออกแบบ บ้านน็อคดาวน์ก็อยู่สบายได้ในอากาศร้อนแบบบ้านเรา"
+          ],
+          "en": [
+            "Asked whether a knock-down house is hot, the fair answer is that it is not hot simply because it is prefabricated — it comes down to the materials and the design. A small house with thin, uninsulated walls and roof will soak up heat easily, just as a poorly designed concrete house can be hot too.",
+            "The good news is that heat is manageable: through the choice of roof, walls and insulation, and by placing the house to catch the breeze and avoid the sun. Planned from the design stage, a knock-down house can be comfortable in our hot climate."
+          ]
+        }
+      },
+      {
+        "heading": { "th": "หลังคาคือจุดที่ร้อนที่สุด", "en": "The roof is where most heat comes in" },
+        "body": {
+          "th": [
+            "ความร้อนส่วนใหญ่เข้าบ้านทางหลังคา การเลือกวัสดุมุงที่สะท้อนความร้อน ติดแผ่นสะท้อนความร้อนหรือฉนวนใต้หลังคา และเว้นช่องระบายอากาศใต้หลังคา ช่วยลดความร้อนที่แผ่ลงมาในห้องได้มาก ชายคาที่ยื่นยาวพอก็ช่วยบังแดดไม่ให้ตกกระทบผนังและหน้าต่างโดยตรง"
+          ],
+          "en": [
+            "Most heat enters through the roof. Choosing a reflective roofing material, adding a radiant barrier or insulation under the roof, and leaving a ventilation gap in the roof space all cut the heat radiating down into the rooms. A generous eaves overhang also shades the walls and windows from direct sun."
+          ]
+        }
+      },
+      {
+        "heading": { "th": "ผนังและฉนวนกันความร้อน", "en": "Walls and insulation" },
+        "body": {
+          "th": [
+            "ผนังบ้านน็อคดาวน์มีหลายแบบ ตั้งแต่แผ่นไฟเบอร์ซีเมนต์ ผนังสำเร็จรูปแบบมีฉนวนอยู่ข้างใน ไปจนถึงผนังสองชั้นที่มีช่องอากาศ ยิ่งผนังมีฉนวนหรือช่องอากาศ ความร้อนจากภายนอกก็ผ่านเข้ามาช้าลง ด้านที่โดนแดดบ่าย เช่น ทิศตะวันตก ควรให้ความสำคัญกับฉนวนเป็นพิเศษ",
+            "สีผนังก็มีผล ผนังสีอ่อนสะท้อนแสงได้ดีกว่าสีเข้ม จึงสะสมความร้อนน้อยกว่าในช่วงกลางวัน"
+          ],
+          "en": [
+            "Knock-down walls come in several forms, from fibre-cement board to prefabricated panels with insulation inside, to double walls with an air gap. The more insulation or trapped air a wall has, the more slowly outside heat passes through. The sides that take the afternoon sun — the west in particular — deserve extra attention to insulation.",
+            "Wall colour matters too: a light colour reflects more light than a dark one, so it stores less heat during the day."
+          ]
+        }
+      },
+      {
+        "heading": { "th": "การระบายอากาศและการวางบ้าน", "en": "Ventilation and orientation" },
+        "bullets": {
+          "th": [
+            "วางบ้านให้ด้านยาวรับลมประจำถิ่น และเปิดหน้าต่างสองด้านตรงข้ามกันให้ลมพัดผ่าน",
+            "ทำช่องระบายอากาศใต้หลังคาหรือช่องลมด้านบน เพื่อให้ความร้อนลอยออกได้",
+            "ยกพื้นบ้านให้สูงจากดินเล็กน้อย ช่วยให้ลมผ่านใต้ถุนและลดความชื้น",
+            "ปลูกต้นไม้หรือทำหลังคากันแดดด้านที่โดนแดดจัด ช่วยลดความร้อนก่อนถึงตัวบ้าน",
+            "ติดพัดลมระบายอากาศหรือเลือกแอร์ให้เหมาะกับขนาดห้อง หากต้องใช้เครื่องปรับอากาศ"
+          ],
+          "en": [
+            "Place the house so its long side catches the prevailing wind, and put windows on opposite walls so air can flow through.",
+            "Add roof-space vents or high-level openings so hot air can escape upward.",
+            "Raise the floor slightly off the ground to let air pass underneath and reduce damp.",
+            "Plant trees or add shade on the sunniest side to stop heat before it reaches the house.",
+            "Fit extract fans, or size the air conditioner to the room, if cooling is needed."
+          ]
+        }
+      },
+      {
+        "heading": { "th": "ออกแบบบ้านเย็นกับเรา", "en": "Design a cooler house with us" },
+        "body": {
+          "th": [
+            "ไทย ดวงดี เอ็นจิเนียริ่ง ช่วยเลือกหลังคา ผนัง และฉนวนที่เหมาะกับอากาศร้อนในจังหวัดเพชรบูรณ์ และวางตำแหน่งบ้านให้รับลมหลบแดดตั้งแต่ตอนออกแบบ ลองวางแปลนบ้านด้วยเครื่องมือออกแบบบนเว็บไซต์ แล้วปรึกษาทีมงานเรื่องวัสดุกันความร้อนได้เลย"
+          ],
+          "en": [
+            "Thai Dongdee Engineering helps choose the roof, walls and insulation suited to Phetchabun's heat, and orients the house to catch the breeze and dodge the sun from the design stage. Sketch a layout with the designer on this site, then talk to the team about heat-resistant materials."
+          ]
+        }
+      }
+    ],
+    "related": [
+      { "to": "/design", "label": { "th": "ลองออกแบบบ้านของคุณ", "en": "Design your own house" } },
+      { "to": "/home/house", "label": { "th": "บ้านน็อคดาวน์ของเรา", "en": "Our knock-down houses" } },
+      { "to": "/products?category=house", "label": { "th": "แบบบ้านน็อคดาวน์ของเรา", "en": "Our knock-down house models" } },
+      { "to": "/articles/knockdown-house-basics", "label": { "th": "บ้านน็อคดาวน์คืออะไร ข้อดี ข้อควรรู้", "en": "What is a knock-down house?" } }
+    ]
+  },
+  {
+    "slug": "knockdown-house-lifespan",
+    "published": "2026-12-14",
+    "category": "house",
+    "title": {
+      "th": "บ้านน็อคดาวน์อยู่ได้กี่ปี อะไรทำให้บ้านอยู่ได้นาน",
+      "en": "How long does a knock-down house last? What makes it last longer"
+    },
+    "description": {
+      "th": "บ้านน็อคดาวน์อยู่ได้กี่ปี ขึ้นกับโครงสร้าง วัสดุ ฐานราก และการดูแล รวมปัจจัยที่ทำให้บ้านสำเร็จรูปอยู่ได้นาน และการบำรุงรักษาที่ควรทำ",
+      "en": "A knock-down house's lifespan depends on its structure, materials, foundation and upkeep. The factors that make a prefab home last, and the maintenance worth doing."
+    },
+    "sections": [
+      {
+        "heading": { "th": "บ้านน็อคดาวน์อยู่ได้กี่ปี", "en": "How long does a knock-down house last?" },
+        "body": {
+          "th": [
+            "คำถามว่าบ้านน็อคดาวน์อยู่ได้กี่ปี ไม่มีตัวเลขตายตัวหลักเดียว เพราะอายุการใช้งานขึ้นกับโครงสร้าง วัสดุ ฐานราก และการดูแลรักษาเป็นหลัก บ้านน็อคดาวน์ที่ใช้โครงสร้างเหล็กหรือโครงที่ได้มาตรฐาน ตั้งอยู่บนฐานรากที่ดี และดูแลตามรอบ สามารถใช้งานได้ยาวนานหลายสิบปีเช่นเดียวกับบ้านทั่วไป",
+            "ในทางกลับกัน บ้านที่ใช้วัสดุเกรดต่ำ ตั้งบนพื้นที่ที่ไม่ได้เตรียมฐานราก หรือปล่อยให้โดนน้ำขังและสนิมโดยไม่ดูแล อายุการใช้งานก็จะสั้นลงมาก ปัจจัยเหล่านี้สำคัญกว่าคำว่าน็อคดาวน์เอง"
+          ],
+          "en": [
+            "Asking how many years a knock-down house lasts has no single fixed answer, because its lifespan depends mainly on the structure, the materials, the foundation and the upkeep. A knock-down house built on a steel or properly engineered frame, set on a sound foundation and maintained on schedule, can serve for decades like any other house.",
+            "Conversely, a house built from low-grade materials, placed on ground with no proper foundation, or left to pool water and rust without care, will last far less. These factors matter more than the word 'knock-down' itself."
+          ]
+        }
+      },
+      {
+        "heading": { "th": "อะไรทำให้บ้านอยู่ได้นาน", "en": "What makes it last" },
+        "bullets": {
+          "th": [
+            "โครงสร้าง โครงเหล็กที่เคลือบกันสนิมหรือโครงที่ได้มาตรฐาน ทนกว่าโครงวัสดุเกรดต่ำ",
+            "ฐานราก การปรับระดับและทำฐานที่มั่นคงช่วยกันบ้านทรุดและกันน้ำขังใต้บ้าน",
+            "หลังคาและการกันรั่วซึม จุดต่อและรอยต่อที่กันน้ำดีช่วยยืดอายุโครงสร้างด้านใน",
+            "วัสดุผนังและการกันความชื้น ผนังที่กันน้ำและระบายความชื้นได้ดีลดปัญหาผุและเชื้อรา",
+            "การติดตั้งที่ได้มาตรฐาน งานประกอบและยึดโครงที่แน่นหนาตั้งแต่แรกมีผลระยะยาว"
+          ],
+          "en": [
+            "The structure — a rust-coated steel frame or a properly engineered frame outlasts low-grade framing.",
+            "The foundation — levelling and a stable base keep the house from settling and stop water pooling underneath.",
+            "The roof and waterproofing — well-sealed joints and junctions extend the life of the structure inside.",
+            "Wall materials and moisture control — walls that shed water and let damp escape reduce rot and mould.",
+            "Quality of installation — tight, correct assembly and fixing from the start pays off over the years."
+          ]
+        }
+      },
+      {
+        "heading": { "th": "การบำรุงรักษาที่ควรทำ", "en": "Maintenance worth doing" },
+        "bullets": {
+          "th": [
+            "ตรวจหลังคาและรางน้ำปีละครั้ง โดยเฉพาะก่อนและหลังหน้าฝน",
+            "เก็บงานรอยต่อและยาแนวที่เริ่มเสื่อม ไม่ให้น้ำซึมเข้าโครงสร้าง",
+            "ดูแลโครงเหล็กและจุดที่เริ่มเป็นสนิม ทาสีกันสนิมซ้ำตามรอบ",
+            "กันน้ำขังรอบบ้านและใต้ถุน จัดการทางระบายน้ำให้ไหลสะดวก",
+            "ทาสีและเก็บงานผนังภายนอกตามรอบ เพื่อป้องกันแดดและฝน"
+          ],
+          "en": [
+            "Inspect the roof and gutters once a year, especially before and after the rainy season.",
+            "Repair ageing joints and sealant so water cannot seep into the structure.",
+            "Watch the steel frame and any spots starting to rust; repaint with rust-proof coating on schedule.",
+            "Keep water from pooling around and under the house, and keep the drainage flowing.",
+            "Repaint and touch up the exterior walls periodically to protect them from sun and rain."
+          ]
+        }
+      },
+      {
+        "heading": { "th": "สร้างบ้านที่อยู่ได้นานกับเรา", "en": "Build one that lasts with us" },
+        "body": {
+          "th": [
+            "อายุบ้านเริ่มตั้งแต่การเลือกโครงสร้างและวัสดุที่ดี และการติดตั้งบนฐานรากที่เตรียมมาอย่างถูกต้อง ไทย ดวงดี เอ็นจิเนียริ่ง รับทำบ้านน็อคดาวน์ในจังหวัดเพชรบูรณ์ โดยดูตั้งแต่โครงสร้าง ฐานราก ไปจนถึงการกันน้ำกันสนิม ปรึกษาเรื่องแบบและวัสดุที่ทนทานกับทีมงานได้ หรือเริ่มวางแปลนบ้านด้วยเครื่องมือออกแบบบนเว็บไซต์"
+          ],
+          "en": [
+            "A house's lifespan starts with choosing a good structure and materials and installing them on a properly prepared foundation. Thai Dongdee Engineering builds knock-down houses in Phetchabun, looking after everything from the frame and foundation to waterproofing and rust protection. Talk to the team about durable designs and materials, or start a layout with the designer on this site."
+          ]
+        }
+      }
+    ],
+    "related": [
+      { "to": "/design", "label": { "th": "ลองออกแบบบ้านของคุณ", "en": "Design your own house" } },
+      { "to": "/home/house", "label": { "th": "บ้านน็อคดาวน์ของเรา", "en": "Our knock-down houses" } },
+      { "to": "/products?category=house", "label": { "th": "แบบบ้านน็อคดาวน์ของเรา", "en": "Our knock-down house models" } },
+      { "to": "/articles/knockdown-house-basics", "label": { "th": "บ้านน็อคดาวน์คืออะไร ข้อดี ข้อควรรู้", "en": "What is a knock-down house?" } }
+    ]
   }
 ]
