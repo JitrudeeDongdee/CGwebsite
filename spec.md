@@ -109,6 +109,43 @@ Own perspective `<Canvas shadows>` (fov 45), free orbit (`maxPolarAngle ≈ π/2
 - **Open Graph / Twitter cards** — the `tdd-site-meta` plugin in `vite.config.ts` injects them into `index.html` at build: `og:type/site_name/locale(+alternate)/title/description`, `twitter:card=summary_large_image` + title/description always; `og:url`, `og:image` (+`width/height/alt`) and `twitter:image` only when `SITE_URL` is set. Title/description are **read back out of `index.html`** so the card and the search result can't drift apart. The share image is `public/brand/og-card.png` (1200×630, blueprint-grid card with the shield + Thai tagline) — regenerate with `pnpm run og` (`scripts/make-og-card.py`, Pillow; not part of the build, output committed).
 - ~~Because this is a client-rendered SPA, these tags are site-wide~~ — **superseded 2026-10-06 by prerendering** (below). `index.html` is still the fallback for routes that are not prerendered.
 
+### IndexNow auto-ping on production deploy — `scripts/ping-indexnow.mjs` (2026-12-14)
+The sitemap tells crawlers what changed, but only when they next come by. **IndexNow** is a push:
+one POST to `api.indexnow.org` and the participating engines fetch the listed URLs within
+minutes/hours instead of days. ⚠️ **IndexNow covers Bing, Yandex, Seznam and Naver — NOT Google.**
+Google is not a participant and has no general-purpose submit API (its Indexing API is
+JobPosting/BroadcastEvent only); Google is still reached the way it always was, via the sitemap's
+`<lastmod>` and Search Console. One submission to `api.indexnow.org` propagates to every participant,
+so we submit once.
+- **Key file** `public/<key>.txt` (`public/a7f3c9e1b4d28650f1e3a9c7d5b20486.txt`): the body is exactly
+  the 32-hex key, and the key is also the file's stem, so it deploys to
+  `https://thaidongdee.com/a7f3c9e1b4d28650f1e3a9c7d5b20486.txt` for ownership verification. This is a
+  **public verification file by design, not a secret** — committing it is correct. ⚠️ It must stay
+  committed and must NOT be swept by a gitignore rule (checked: it isn't; `public/sitemap.xml` is the
+  only ignored thing under `public/`). The key in `ping-indexnow.mjs` (`KEY`) and this file must stay
+  in step.
+- **`scripts/ping-indexnow.mjs`** (ESM, dependency-free `fetch`, Node 18+) runs as **`postbuild`**, so
+  it fires after `dist/` and the sitemap exist. It reads the built sitemap (`dist/sitemap.xml`, then
+  `public/sitemap.xml`), parses the `<loc>` tags — **not** a rebuilt route list, so it can't drift from
+  what was published — filters to our own host (IndexNow rejects a mixed-host list), and POSTs
+  `{host,key,keyLocation,urlList}`. Origin logic is the SEO script's: `SITE_URL` wins, else the stable
+  `<project>.pages.dev` from `CF_PAGES_URL` (the per-deployment label stripped).
+- **Production only**, detected like the SEO script: `CF_PAGES_BRANCH`/`WORKERS_CI_BRANCH` === `main`.
+  A preview or local build (no branch var, or a non-main branch) **skips with a printed notice** rather
+  than pinging the preview host or nothing. `pnpm run indexnow -- --dry-run` parses and reports without
+  POSTing.
+- **Best-effort, non-negotiable safety shape** (same rule as the Deploy-Fail-Log logger): the whole
+  script is wrapped in try/catch and **always `process.exit(0)`**. A missing key, no `SITE_URL`, a
+  missing/empty sitemap, a network error or a non-2xx response each print one line and exit 0 — it is
+  impossible for this step to fail or meaningfully slow the build. No new runtime dependencies.
+- **Minor accepted race**: Cloudflare publishes `dist/` a few seconds AFTER the build finishes, so at
+  the instant we POST the new pages may not be live. IndexNow crawling is delayed by minutes/hours, so
+  the engines fetch well after the deploy is live — fine, and noted in a comment in the script.
+- **No new env var**: it reuses `SITE_URL` (falling back to `CF_PAGES_URL`), both already on Cloudflare
+  Pages Production per Phase 2.5. **Post-merge**: nothing manual is required for the origin; the first
+  production deploy after merge serves the key file, which IndexNow fetches to validate ownership on the
+  first submit.
+
 ### Private screens: noindex, not Disallow — `public/_headers` (2026-11-08)
 `/admin`, `/admin/*`, `/login` and `/account` answer **HTTP 200 with the SPA shell** (a static host
 cannot 401 them), carried no `robots` meta and no `X-Robots-Tag`, and were listed in robots.txt as

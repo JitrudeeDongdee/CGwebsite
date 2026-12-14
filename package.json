@@ -11,6 +11,8 @@
     "images:upload": "node scripts/upload-catalog-images.mjs",
     "prebuild": "node scripts/generate-seo-files.mjs",
     "build": "tsc -b && vite build && pnpm run build:ssr && pnpm run prerender",
+    "postbuild": "node scripts/ping-indexnow.mjs",
+    "indexnow": "node scripts/ping-indexnow.mjs",
     "lint": "oxlint",
     "preview": "vite preview",
     "db:new": "supabase migration new",
