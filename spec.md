@@ -96,6 +96,7 @@ Own perspective `<Canvas shadows>` (fov 45), free orbit (`maxPolarAngle ≈ π/2
 
 ### `src/content/` — editable site content (not code)
 - **`contact.json` — the ONE place to edit contact channels.** An array of `{ kind: 'phone'|'line'|'email'|'facebook'|'address', value, url? }` where `value` is one string (phone/email/LINE id) or a `{ th, en }` pair for text that must be translated (the address); `contact.ts` types it and derives the link (`tel:` for a phone with ≥6 digits, `mailto:` for an email, and line/address only when the entry carries an explicit `url` — we never invent a LINE or map URL) plus the i18n label key `mkt.contact.<kind>Label`. Values of `-` / `—` / empty count as "not filled in yet": never linked, and hidden from the footer. A channel may also carry an optional `label: {th,en}` that overrides the kind's default — needed as soon as a kind repeats, because two rows both reading "โทร" tell a visitor nothing about which number to try first (the backup phone and backup e-mail added 2026-10-03 use it). ⚠️ Both renderers used the **label as the React key**, which silently collides once a kind appears twice; the contact page now keys on `${kind}-${index}`. Read by the marketing **footer** and the **contact page** (icons + clickable values). Changing a number/email here updates both. On the **contact page** the icon tiles are the site's primary red, except **LINE (`#06C755` green)** and **Facebook (`#1877F2` blue)**, which carry their own brand colour (icon stays white); LINE uses an inline brand glyph since MUI has no LINE icon.
+  - **Two addresses as of 2026-12-14** — the company opened a second physical location, a city-centre **storefront** (`ต.สะเดียง อ.เมืองเพชรบูรณ์`, geo 16.4260215/101.1644312, map `https://maps.app.goo.gl/DVZVLkCJ2ECfDEAB9`, phone `081-887-5231` same as HQ, hours **every day 08:00–18:00**) selling **furniture + electrical appliances**, alongside the HQ warehouse/office (`ต.บ้านโตก`, Mon–Sat 08:00–17:00). Both `address` channels carry a `label` override (HQ "สำนักงานใหญ่ / โกดังโชว์บ้านน็อคดาวน์", branch "หน้าร้าน สาขาตัวเมือง (เฟอร์นิเจอร์ + เครื่องใช้ไฟฟ้า)") per the repeat-kind rule above, and each links to its own map pin. The storefront has **no house number/road** — tambon + area + the map pin only, never an invented street (Plus code `C5G7+CQ3`). Verified in the browser: footer and `/contact` both render the two addresses with working, distinct map links and no key collision.
 
 ### SEO files
 - **`scripts/generate-seo-files.mjs`** (runs as npm `prebuild`, also `pnpm run seo`) writes `public/robots.txt` + `public/sitemap.xml`. Routes come from the app + **the live catalogue in Supabase**: the `/home/:service` pages (canonical — `/` and `/home` only redirect, so they're deliberately not listed), `/products` + every published product, `/portfolio` + every published project, `/community`, `/about`, `/contact`, `/design`. It no longer Disallows anything on a production build — the private screens are kept out by `X-Robots-Tag: noindex` instead (see "Private screens" below).
@@ -228,6 +229,15 @@ other three articles (and any future one) are untouched.
   `brand/favicon-256.png` — it pointed at `brand/logo-shield.png`, which the site stopped using when the
   logo became `favicon.svg`. Because the prerenderer uses `dist/index.html` as its template, all 54 pages
   inherit it.
+  - **Second location added 2026-12-14.** The city-centre storefront is modelled as a **`department`** of the
+    `GeneralContractor` (type **`FurnitureStore`** — it sells furniture + appliances; schema has no appliance type),
+    with its own `name` (`ร้าน CG อิเล็กทรอนิคส์ (สาขาตัวเมือง)` — the site's `อิเล็กทรอนิคส์` spelling, not the
+    Google listing's typo `ร้าซีจีอิเล็กทรอนิกส์`), `address` (PostalAddress, addressLocality `ตำบลสะเดียง`, region
+    เพชรบูรณ์, 67000, TH — no streetAddress, there is none), `geo` (16.4260215/101.1644312), `telephone`
+    `+66818875231`, `hasMap` (the goo.gl pin), and `openingHoursSpecification` **Mo–Su 08:00–18:00**. HQ's `geo`
+    and hours are untouched. JSON-LD re-validated (parses, both locations present). **GBP for the branch is
+    deferred** (owner: website now, Google Business Profile later) — note the storefront already has an
+    **unclaimed Google listing at 4.5★ / 4 reviews** worth claiming when GBP is done.
 - **Google-Search favicon (2026-10-08).** `index.html` carried only `<link rel="icon" type="image/svg+xml">`,
   and Google Search routinely ignores an SVG-only icon → it showed the generic globe next to the result.
   Added **raster PNG icons** `public/brand/favicon-{48,96,192}.png` (sizes a multiple of 48, downscaled from
