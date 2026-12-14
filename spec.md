@@ -160,6 +160,18 @@ the phrase in title/h1, but "ผู้รับเหมา" appeared nowhere an
   First three: On Grid vs Off Grid solar, what to prepare before a contractor's quote, knock-down house basics.
   ⚠️ **No prices in article text** until the company confirms real figures. Adding an article = append to the
   JSON; the next build prerenders it and adds it to the sitemap.
+  **Three more added 2026-12-14** (all `category: house`, `published: 2026-12-14`), written to answer real
+  knock-down-house queries the site already gets Search Console impressions for: `knockdown-house-budget-50000`
+  ("บ้านน็อคดาวน์ งบ 50,000" — sets honest expectations for a ~50k budget and what drives the real price up;
+  states **no TDD price**, per the no-prices rule, and points at `/design` + `/contact`), `knockdown-house-heat`
+  ("บ้านน็อคดาวน์ร้อนไหม" — roof/wall/insulation/ventilation, how to keep a prefab cool), and
+  `knockdown-house-lifespan` ("บ้านน็อคดาวน์อยู่ได้กี่ปี" — what affects durability + maintenance). Each puts the
+  target phrase in the title, first heading and body; `related` points only at guaranteed-valid routes
+  (`/design`, `/home/house`, `/products?category=house`, and the existing `/articles/knockdown-house-basics`)
+  rather than Supabase catalogue slugs. Verified: `pnpm run build` exits 0 (tsc clean); against a local
+  empty-catalogue Supabase stub all 6 articles prerender to `dist/articles/<slug>.html` with their own
+  title/canonical and all 6 appear in the sitemap (the 3 new ones with `lastmod 2026-12-14`); `pnpm run lint`
+  exits 0 (26 pre-existing warnings, 0 errors).
 - The bigger lever is off-site and outside this repo: the verified Google Business Profile (map pack),
   reviews, and links from the company's Facebook posts.
 
@@ -1444,6 +1456,8 @@ browser.**
 
 
 ## Current state
+**Three knock-down-house SEO articles added 2026-12-14** (branch cut from `main`, opened as a PR for a human to merge): `knockdown-house-budget-50000`, `knockdown-house-heat`, `knockdown-house-lifespan` — appended to `src/content/articles.json` only (no code), targeting real Search Console queries. See the Articles section above for details and verification (build + lint exit 0; all 6 articles prerender and are in the sitemap).
+
 Phases 1, 2, 2.5 and the first half of Phase 3 are live on `main` — the Supabase schema/RLS/repositories, the catalog Storage bucket and the dev-only Facebook import merged via **PR #7** (`origin/main` tip `540c3b1`).
 
 Current work sits on branch **`feat/tdd-catalog-and-admin`**, eight commits on top of `main`: the About page rewrite + work rail, the appliance/materials product line with its drawing pipeline, `--kind community` in the importer, starred-first portfolio ordering, and two admin/portfolio bug fixes (a lone update's photos, and uploading without a post link). Per NEVER MERGE a human opens and merges the PR.
