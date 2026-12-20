@@ -11,6 +11,12 @@
     <link rel="icon" type="image/png" sizes="48x48" href="/brand/favicon-48.png" />
     <link rel="apple-touch-icon" href="/brand/favicon-192.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Warm the connection to the image CDN (Supabase Storage) before the
+         preloaded hero image is fetched — the DNS + TCP + TLS round-trips to a
+         cold cross-origin are a real slice of LCP on a mobile connection. Vite
+         substitutes the env value at build; an unset or wrong origin is just an
+         ignored hint, never an error. crossorigin because the images are CORS. -->
+    <link rel="preconnect" href="%VITE_SUPABASE_URL%" crossorigin />
     <title>ไทยดวงดี เอ็นจิเนียริ่ง | TDD — บ้านน็อคดาวน์ ออกแบบเอง เพชรบูรณ์</title>
     <meta
       name="description"
