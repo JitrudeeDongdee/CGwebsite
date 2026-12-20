@@ -6,21 +6,31 @@ import { useId, useState } from 'react'
  * place. Vector, so it stays crisp at any size and on any background. Falls
  * back to an inline copy of the same artwork if the file can't be loaded.
  */
+// favicon.svg's artwork is 96×112 (same viewBox as the inline fallback below).
+const LOGO_RATIO = 96 / 112
+
 export function LogoMark({ size = 30 }: { size?: number }) {
   const [failed, setFailed] = useState(false)
   // Unique per instance — the fallback can render more than once on a page
   // (header + footer), and duplicate clipPath ids would cross-reference.
   const clipId = useId()
   const src = `${import.meta.env.BASE_URL}favicon.svg`
+  // Explicit width (not `auto`): an SVG given only a height is an "unsized image
+  // element" to the browser until the file's own ratio loads, so the header and
+  // footer reflow sideways when it lands — Lighthouse pinned the whole page's
+  // 0.41 CLS on exactly this (see MEMORY.md). width = height × the known ratio
+  // reserves the box up front, with no reflow and no loss of crispness.
+  const width = Math.round(size * LOGO_RATIO)
 
   if (!failed) {
     return (
       <img
         src={src}
         alt="TDD"
+        width={width}
         height={size}
         onError={() => setFailed(true)}
-        style={{ display: 'block', height: size, width: 'auto', flexShrink: 0 }}
+        style={{ display: 'block', height: size, width, flexShrink: 0 }}
       />
     )
   }
