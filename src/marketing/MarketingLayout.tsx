@@ -125,6 +125,16 @@ function MarketingFooter() {
             <Typography variant="caption" component="span" sx={{ color: 'text.secondary' }}>
               <CookieSettingsLink />
             </Typography>
+            <Typography
+              variant="caption"
+              component="a"
+              href="https://jitrudee.thaidongdee.com/en/"
+              target="_blank"
+              rel="noopener noreferrer"
+              sx={{ color: 'text.secondary', textDecoration: 'underline' }}
+            >
+              {t('mkt.footer.madeBy')} jitrudee.thaidongdee.com
+            </Typography>
           </Stack>
           <Typography variant="caption" color="text.secondary">{t('mkt.placeholderNote')}</Typography>
         </Stack>
