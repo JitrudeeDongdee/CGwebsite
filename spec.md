@@ -1546,6 +1546,35 @@ down. `tsc -b` clean, `oxlint` 26 pre-existing warnings, `pnpm run build` passes
 browser.**
 
 
+## Page speed — CLS 0.41 + hero LCP 10.5s on /home (2026-12-20, PR #88, live)
+PageSpeed Insights on `/home/contracting` scored **Perf 53 mobile / 61 desktop**, dragged down by
+two RED Core Web Vitals. Both fixed, cause pulled from Lighthouse's own audits (not guessed).
+- **CLS 0.414** → the header/footer logo `<img src=favicon.svg height=30>` had no `width`
+  ("unsized image element"). `src/ui/Logo.tsx` now sets `width = round(size × 96/112)` (=26 at
+  size 30) + an explicit style width (was `auto`). Verified live: both logos render `26×30`.
+- **LCP 10.5s mobile** had two causes:
+  1. **Contention** — `ImageCarousel` marked slide 0 `eager` on *every* instance, so 8
+     below-the-fold card carousels eager-fetched a photo on load (measured 9 eager, 8 below the
+     fold), starving the hero on a throttled link. `ImageCarousel` gained an `eager` prop (default
+     off); only the two hero banners opt in. 9 → 1 eager.
+  2. **Oversized** — the prerendered HTML handed every device the 1600px original (955 kB; 3.7s on
+     Slow 4G). Added a **~960px `medium/` variant** mirroring the 400px `thumbs/` system end to
+     end: `mediumPath`/`mediumUrl` in `src/supabase/storage.ts` + `scripts/lib/storage.mjs`;
+     generated at upload time in the CLI uploader and `src/admin/client.ts` (and deleted with the
+     original); `scripts/backfill-mediums.mjs` (`pnpm images:mediums`) fills the gap for existing
+     objects — **run 2026-12-20: 242 created, 0 failed**. `SmartImage` gained `srcSet`/`sizes`;
+     `CatalogImage` a `responsive` mode emitting `thumb 400w / medium 960w / full 1600w` with the
+     full URL as the always-valid `src` (a 404 candidate falls back to the full image, never the
+     placeholder) — only the hero banners opt in (`sizes="(min-width: 1180px) 1132px, 100vw"`).
+- **Measured live on thaidongdee.com**: a 375px phone loads the **medium 720×960, 306 kB** (was
+  955 kB) — **−68%, ~649 kB**; a 1280px desktop still takes the full 1600px (quality unchanged).
+  Both 200. The **yellow "Improve image delivery (3 MB)"** is largely addressed by the same medium
+  variant. Remaining yellows (cache lifetimes, unused JS, render-blocking) are minor or
+  architectural (createRoot/MUI) — deferred. ⚠️ Lab Perf score not re-measured (PSI keyless API
+  globally 429; per-resource wins verified in-browser instead). Deployed via PR #88 squash
+  `c238c2d`; `/version` on live confirms the sha.
+
+
 ## Current state
 **Article covers + diagrams + navbar link + a shareable 3D sample — branch `claude/articles-visuals-nav-3d`, opened as a PR for a human to merge (2026-12-14).** On top of the three new articles: each knock-down-house article now carries a real cover photo and one hand-drawn theme-aware bilingual SVG diagram; `/articles` is in the header nav; and the budget article links to a built-in 3D sample house (`/design/t/budget-1bed-6x4`) that opens for logged-out readers. All article-schema additions are append-only/optional. See the "Article covers, hand-drawn diagrams…" section above for details and verification (build + lint exit 0; browser-verified in light/dark and logged-out).
 
