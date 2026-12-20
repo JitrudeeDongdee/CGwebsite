@@ -215,6 +215,7 @@ const th = {
     tagline: 'บ้านน็อคดาวน์ออกแบบเอง พร้อมสินค้าอิเล็กทรอนิกส์ เฟอร์นิเจอร์ และรถก่อสร้างให้เช่า',
     servicesHead: 'บริการ', companyHead: 'บริษัท', contactHead: 'ติดต่อ',
     rights: 'สงวนลิขสิทธิ์',
+    madeBy: 'จัดทำโดย',
   },
   cookie: {
     title: 'เว็บไซต์นี้ใช้คุกกี้',
@@ -516,6 +517,7 @@ const en = {
     tagline: 'Design-your-own knock-down houses, plus electronics, furniture, and construction-equipment rental.',
     servicesHead: 'Services', companyHead: 'Company', contactHead: 'Contact',
     rights: 'All rights reserved',
+    madeBy: 'Made by',
   },
   cookie: {
     title: 'This site uses cookies',
