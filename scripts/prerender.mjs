@@ -303,6 +303,13 @@ const routes = routesFor(catalog)
 let written = 0
 const failures = []
 
+// The catalogue + company facts the client needs to hydrate the prerendered DOM
+// instead of discarding it (see src/main.tsx). The same for every route, so build
+// it once. `<` is escaped so the JSON can never close the <script> early.
+const dataScript =
+  `<script>window.__CG_DATA__=` +
+  `${JSON.stringify({ catalog, company }).replace(/</g, '\\u003c')}</script>`
+
 for (const route of routes) {
   try {
     const { html, styles } = await render(route.path, catalog, company)
@@ -310,7 +317,7 @@ for (const route of routes) {
     const head = buildHead(headPart, route)
     const page =
       `${head}\n    ${styles}\n  </head>` +
-      bodyPart.replace('<div id="root"></div>', `<div id="root">${html}</div>`)
+      bodyPart.replace('<div id="root"></div>', `<div id="root">${html}</div>\n    ${dataScript}`)
 
     // `<route>.html`, NOT `<route>/index.html`.
     //
