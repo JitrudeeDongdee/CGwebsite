@@ -28,6 +28,9 @@ export function ImageCarousel({
   interval = 4000,
   rounded = true,
   thumb = false,
+  eager = false,
+  responsive = false,
+  sizes,
 }: {
   images: string[]
   category: ProductCategory
@@ -40,6 +43,19 @@ export function ImageCarousel({
   rounded?: boolean
   /** Card-sized slot: use the 400px copies. Off for the hero, which is large. */
   thumb?: boolean
+  /**
+   * Load the first slide immediately. ONLY the above-the-fold hero should pass
+   * this. Every other carousel (portfolio/featured/community cards) sits below
+   * the fold, and an eager first slide there downloads at once — on a throttled
+   * link that steals bandwidth from the hero's LCP image, which is exactly what
+   * dragged mobile LCP to 10.5s (eight eager below-fold first-slides competing).
+   * Off by default, so a card carousel lazy-loads and the hero wins the pipe.
+   */
+  eager?: boolean
+  /** Serve a size-appropriate `srcset` (hero only — see `CatalogImage`). */
+  responsive?: boolean
+  /** `sizes` for the responsive `srcset`. */
+  sizes?: string
 }) {
   const [index, setIndex] = useState(0)
   const trackRef = useRef<HTMLDivElement | null>(null)
@@ -99,7 +115,7 @@ export function ImageCarousel({
   if (n <= 1) {
     return (
       <Box sx={{ height, borderRadius: rounded ? 2 : 0, overflow: 'hidden' }}>
-        <CatalogImage src={images[0]} category={category} alt={alt} height="100%" eager thumb={thumb} />
+        <CatalogImage src={images[0]} category={category} alt={alt} height="100%" eager={eager} thumb={thumb} responsive={responsive} sizes={sizes} />
       </Box>
     )
   }
@@ -133,7 +149,7 @@ export function ImageCarousel({
       >
         {slides.map((src, i) => (
           <Box key={`${src}-${i}`} sx={{ flex: '0 0 100%', width: '100%', height: '100%', scrollSnapAlign: 'start' }}>
-            <CatalogImage src={src} category={category} alt={alt} height="100%" eager={i === 0} thumb={thumb} />
+            <CatalogImage src={src} category={category} alt={alt} height="100%" eager={eager && i === 0} thumb={thumb} responsive={responsive} sizes={sizes} />
           </Box>
         ))}
       </Box>

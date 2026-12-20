@@ -85,6 +85,15 @@ export function HeroBanner({
             // own — doubled radii leave pale slivers at each corner. Full-size
             // files: this slot is up to 600px tall, where a 400px copy softens.
             rounded={false}
+            // The one carousel above the fold: its first slide is the LCP image,
+            // so load it eagerly. Every other carousel on the page stays lazy.
+            eager
+            // Serve the ~960px medium to a phone and the 1600px original to a
+            // desktop, instead of the original to everyone. The banner is
+            // full-bleed on a phone and capped at the 1180 − px:3 container width
+            // (~1132px) from `md` up.
+            responsive
+            sizes="(min-width: 1180px) 1132px, 100vw"
           />
         ) : (
           // No photos for this line yet. A flat category panel still gives the

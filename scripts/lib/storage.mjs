@@ -31,6 +31,24 @@ export function thumbPath(path) {
   return clean.startsWith(THUMB_PREFIX) ? clean : `${THUMB_PREFIX}${clean}`
 }
 
+/**
+ * A mid-size (~960px) copy under a `medium/` prefix, for the above-the-fold hero
+ * (see `src/supabase/storage.ts` for why). Mirrors the thumbnail rule.
+ */
+export const MEDIUM_PREFIX = 'medium/'
+export const MEDIUM_WIDTH = 960
+
+export function mediumPath(path) {
+  const clean = String(path).replace(/^\/+/, '')
+  return clean.startsWith(MEDIUM_PREFIX) ? clean : `${MEDIUM_PREFIX}${clean}`
+}
+
+/** True for an object that is itself a generated size, not an original. */
+function isDerived(path) {
+  const clean = String(path)
+  return clean.startsWith(THUMB_PREFIX) || clean.startsWith(MEDIUM_PREFIX)
+}
+
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 
 /** Reads SUPABASE_* from the environment, falling back to a local .env.local. */
@@ -77,10 +95,10 @@ const CACHE_CONTROL = 'public, max-age=3600, stale-while-revalidate=86400'
 export async function uploadCatalogImage(path, body, contentType) {
   const publicUrl = await putObject(path, body, contentType)
 
-  // Every CLI importer goes through here, so writing the thumbnail at this one
-  // point means `import-from-post`, `import-project`, `seed-products` and the
-  // bulk uploader all produce one without knowing about it.
-  if (!String(path).startsWith(THUMB_PREFIX)) {
+  // Every CLI importer goes through here, so writing the derived sizes at this
+  // one point means `import-from-post`, `import-project`, `seed-products` and
+  // the bulk uploader all produce them without knowing about it.
+  if (!isDerived(path)) {
     try {
       const small = downscaleJpeg(body, THUMB_WIDTH)
       await putObject(thumbPath(path), small, 'image/jpeg')
@@ -88,6 +106,12 @@ export async function uploadCatalogImage(path, body, contentType) {
       // Best-effort: the full image is already stored and readers fall back to
       // it. Losing an import over a thumbnail would be the worse trade.
       console.warn(`  ! thumbnail for ${path} failed: ${e.message}`)
+    }
+    try {
+      const medium = downscaleJpeg(body, MEDIUM_WIDTH)
+      await putObject(mediumPath(path), medium, 'image/jpeg')
+    } catch (e) {
+      console.warn(`  ! medium for ${path} failed: ${e.message}`)
     }
   }
   return publicUrl
@@ -119,9 +143,9 @@ async function putObject(path, body, contentType) {
 export async function deleteCatalogImage(path) {
   const { url, key } = credentials()
   if (!url || !key) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required to delete')
-  // The thumbnail goes with the original — nothing lists the bucket, so an
-  // orphan under thumbs/ would never be found again.
-  const targets = String(path).startsWith(THUMB_PREFIX) ? [path] : [path, thumbPath(path)]
+  // The derived sizes go with the original — nothing lists the bucket, so an
+  // orphan under thumbs/ or medium/ would never be found again.
+  const targets = isDerived(path) ? [path] : [path, thumbPath(path), mediumPath(path)]
   for (const target of targets) {
     const response = await fetch(`${url}/storage/v1/object/${BUCKET}/${target}`, {
       method: 'DELETE',

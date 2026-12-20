@@ -20,6 +20,8 @@ export function SmartImage({
   eager = false,
   intrinsicWidth,
   intrinsicHeight,
+  srcSet,
+  sizes,
 }: {
   src?: string
   alt?: string
@@ -33,6 +35,12 @@ export function SmartImage({
    *  the rendered size — these only give the aspect ratio. */
   intrinsicWidth?: number
   intrinsicHeight?: number
+  /** Responsive candidates (e.g. `"<medium> 960w, <full> 1600w"`). `src` stays
+   *  the always-valid full URL, so if the browser picks a candidate that 404s,
+   *  `onError` still falls back through this component's chain. */
+  srcSet?: string
+  /** `sizes` for the `srcSet` above — the slot's rendered width per breakpoint. */
+  sizes?: string
 }) {
   const [failed, setFailed] = useState(false)
   const [loaded, setLoaded] = useState(false)
@@ -62,6 +70,10 @@ export function SmartImage({
         component="img"
         ref={imgRef}
         src={full}
+        // Only emit srcSet for an absolute (Storage) src — a bare public/ path
+        // has no size variants, and the caller passes the resolved URLs anyway.
+        srcSet={srcSet}
+        sizes={srcSet ? sizes : undefined}
         alt={alt}
         loading={eager ? 'eager' : 'lazy'}
         // Attributes, not CSS: with both present the browser computes the aspect
