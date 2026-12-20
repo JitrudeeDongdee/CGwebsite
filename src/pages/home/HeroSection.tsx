@@ -339,6 +339,7 @@ export function HeroSection({
                       category={heroProduct.category}
                       alt={L(heroProduct.name)}
                       height="100%"
+                      eager
                     />
                   </Box>
                 )}

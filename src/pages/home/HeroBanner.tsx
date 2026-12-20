@@ -85,6 +85,9 @@ export function HeroBanner({
             // own — doubled radii leave pale slivers at each corner. Full-size
             // files: this slot is up to 600px tall, where a 400px copy softens.
             rounded={false}
+            // The one carousel above the fold: its first slide is the LCP image,
+            // so load it eagerly. Every other carousel on the page stays lazy.
+            eager
           />
         ) : (
           // No photos for this line yet. A flat category panel still gives the
