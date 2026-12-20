@@ -69,6 +69,45 @@ export function thumbUrl(path?: string): string | undefined {
 }
 
 /**
+ * A mid-size copy (~960px wide), under a `medium/` prefix mirroring the path the
+ * same way `thumbs/` does: `portfolio/foo.jpg` -> `medium/portfolio/foo.jpg`.
+ *
+ * It exists for ONE slot: the above-the-fold hero. The hero is the LCP element
+ * and its box is ~375-412px on a phone but up to ~1130px on desktop, so neither
+ * the 400px thumb (too soft at the top of the page) nor the 1600px original
+ * (~750 kB, the reason mobile LCP was 10.5s) is right. 960px is the sweet spot a
+ * `srcset` hands to a phone — a few hundred kB instead of three-quarters of a MB
+ * — while desktop still takes the 1600px original.
+ *
+ * ⚠️ Mirrored for the CLI in `scripts/lib/storage.mjs` and generated at upload
+ * time there and in `src/admin/client.ts`; backfilled by
+ * `scripts/backfill-mediums.mjs`. Change all of them together.
+ */
+export const MEDIUM_PREFIX = 'medium/'
+
+/** Where the medium copy of `path` lives, or undefined when `path` has none. */
+export function mediumPath(path?: string): string | undefined {
+  if (!path) return undefined
+  if (/^https?:\/\//i.test(path)) return undefined
+  const clean = path.replace(/^\/+/, '')
+  if (clean.startsWith(MEDIUM_PREFIX)) return clean
+  return `${MEDIUM_PREFIX}${clean}`
+}
+
+/**
+ * URL of the medium copy of `path`. Like `thumbUrl`, Storage answers 404 for an
+ * object that predates mediums, so a caller using this in a `srcset` must keep
+ * the full `imageUrl(path)` as the element's `src` (which always exists) and let
+ * the browser fall back to it — `backfill-mediums.mjs` fills the gap for what is
+ * already in the bucket.
+ */
+export function mediumUrl(path?: string): string | undefined {
+  const medium = mediumPath(path)
+  if (!medium) return imageUrl(path)
+  return imageUrl(medium)
+}
+
+/**
  * Certificate scans and PDFs (see the company_info migration). Separate from
  * `catalog` because that bucket only accepts images.
  */

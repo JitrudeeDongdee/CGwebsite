@@ -340,6 +340,10 @@ export function HeroSection({
                       alt={L(heroProduct.name)}
                       height="100%"
                       eager
+                      // Phone: full width. Desktop: the right-hand hero card,
+                      // roughly half of the ~1150 container.
+                      responsive
+                      sizes="(min-width: 900px) 580px, 100vw"
                     />
                   </Box>
                 )}

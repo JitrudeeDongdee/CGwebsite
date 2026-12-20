@@ -1,5 +1,5 @@
 import { supabase } from '../supabase/client'
-import { thumbPath } from '../supabase/storage'
+import { thumbPath, mediumPath } from '../supabase/storage'
 
 /**
  * The admin screens talk to Supabase **directly**, as the signed-in staff user.
@@ -50,6 +50,12 @@ const JPEG_QUALITY = 0.85
  */
 const THUMB_WIDTH = 400
 const THUMB_QUALITY = 0.75
+/**
+ * The mid-size copy for the above-the-fold hero (see `src/supabase/storage.ts`):
+ * ~960px, so a phone's hero takes a few hundred kB instead of the 1600px original.
+ */
+const MEDIUM_WIDTH = 960
+const MEDIUM_QUALITY = 0.82
 
 /** Re-encodes a bitmap as JPEG at `maxWidth`, never enlarging it. */
 async function encodeAt(bitmap: ImageBitmap, maxWidth: number, quality: number): Promise<Blob | null> {
@@ -122,19 +128,24 @@ function objectPath(folder: string, filename: string, kind: 'portfolio' | 'produ
  * full image is already stored and every reader falls back to it. Failing the
  * upload over a missing thumbnail would lose someone's photo to save a few kB.
  */
-async function uploadThumbnail(path: string, file: File): Promise<void> {
+async function uploadResized(
+  file: File,
+  target: string | undefined,
+  width: number,
+  quality: number,
+  label: string,
+): Promise<void> {
   try {
     const bitmap = await createImageBitmap(file)
-    const blob = await encodeAt(bitmap, THUMB_WIDTH, THUMB_QUALITY)
+    const blob = await encodeAt(bitmap, width, quality)
     bitmap.close()
-    const target = thumbPath(path)
     if (!blob || !target) return
     const { error } = await db()
       .storage.from(BUCKET)
       .upload(target, blob, { contentType: 'image/jpeg', cacheControl: '3600', upsert: true })
     if (error) throw error
   } catch (e) {
-    console.warn('[upload] thumbnail failed, listings will use the full image:', e)
+    console.warn(`[upload] ${label} failed, readers will fall back to the full image:`, e)
   }
 }
 
@@ -156,14 +167,17 @@ export async function uploadToBucket(
       upsert: false,
     })
   if (error) throw explain(error, 'อัปโหลดรูป')
-  await uploadThumbnail(path, file)
+  // Both derived sizes, best-effort: the full image is stored and readers fall
+  // back to it, so a failed resize never loses the upload.
+  await uploadResized(file, thumbPath(path), THUMB_WIDTH, THUMB_QUALITY, 'thumbnail')
+  await uploadResized(file, mediumPath(path), MEDIUM_WIDTH, MEDIUM_QUALITY, 'medium')
   return path
 }
 
 export async function removeFromBucket(path: string): Promise<void> {
-  // The thumbnail goes with it; an orphan under thumbs/ would never be found
-  // again, since nothing lists the bucket.
-  const targets = [...new Set([path, thumbPath(path)].filter((p): p is string => Boolean(p)))]
+  // The derived sizes go with it; an orphan under thumbs/ or medium/ would never
+  // be found again, since nothing lists the bucket.
+  const targets = [...new Set([path, thumbPath(path), mediumPath(path)].filter((p): p is string => Boolean(p)))]
   const { error } = await db().storage.from(BUCKET).remove(targets)
   // A photo that is already gone is the state we wanted; only surface real
   // failures, or removing a stale thumbnail blocks the whole save.

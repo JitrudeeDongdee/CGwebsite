@@ -1,6 +1,6 @@
 import Box from '@mui/material/Box'
 import { SmartImage } from '../ui/SmartImage'
-import { imageUrl, thumbUrl } from '../supabase/storage'
+import { imageUrl, thumbUrl, mediumUrl } from '../supabase/storage'
 import { CATEGORY_META } from './categories'
 import type { ProductCategory } from './types'
 
@@ -18,6 +18,8 @@ export function CatalogImage({
   fallbackSrc,
   eager = false,
   thumb = false,
+  responsive = false,
+  sizes,
 }: {
   src?: string
   category: ProductCategory
@@ -44,6 +46,17 @@ export function CatalogImage({
    * chain below, so this is safe on content that predates thumbnails.
    */
   thumb?: boolean
+  /**
+   * Serve a `srcset` of thumb (400w) / medium (960w) / full (1600w) so the
+   * browser downloads a size that fits the slot instead of always the 1600px
+   * original. For the HERO, whose box is ~375px on a phone but ~1130px on
+   * desktop — the one place that gap is worth the markup (it was the LCP image).
+   * `src` stays the full URL, and a candidate that 404s falls back to the full
+   * image, so this is safe on content that predates the medium copy.
+   */
+  responsive?: boolean
+  /** `sizes` for the responsive `srcset` — the slot's rendered width per breakpoint. */
+  sizes?: string
 }) {
   const meta = CATEGORY_META[category]
   // Catalog photos are uploaded downscaled to a 1600px long edge, so a 4:3 slot
@@ -62,6 +75,46 @@ export function CatalogImage({
       {meta.icon}
     </Box>
   )
+  // The responsive hero: a srcset so a phone takes the ~960px medium and desktop
+  // the 1600px original, with the full URL as the always-valid src. If the
+  // chosen candidate 404s (content predating the medium copy), onError falls
+  // back to a plain full-image SmartImage — never the coloured placeholder.
+  if (responsive && !thumb) {
+    const full = imageUrl(src)
+    const srcSet = src
+      ? [`${thumbUrl(src)} 400w`, `${mediumUrl(src)} 960w`, `${full} 1600w`].join(', ')
+      : undefined
+    return (
+      <Box sx={{ ...(height === undefined ? { aspectRatio: ratio } : { height }), overflow: 'hidden' }}>
+        <SmartImage
+          src={full}
+          srcSet={srcSet}
+          sizes={sizes}
+          alt={alt}
+          eager={eager}
+          intrinsicWidth={boxW}
+          intrinsicHeight={boxH}
+          fallback={
+            <SmartImage
+              src={full}
+              alt={alt}
+              eager={eager}
+              intrinsicWidth={boxW}
+              intrinsicHeight={boxH}
+              fallback={
+                fallbackSrc ? (
+                  <SmartImage src={imageUrl(fallbackSrc)} alt={alt} eager={eager} fallback={placeholder} />
+                ) : (
+                  placeholder
+                )
+              }
+            />
+          }
+        />
+      </Box>
+    )
+  }
+
   return (
     <Box sx={{ ...(height === undefined ? { aspectRatio: ratio } : { height }), overflow: 'hidden' }}>
       <SmartImage
