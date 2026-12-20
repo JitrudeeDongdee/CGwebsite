@@ -1,7 +1,17 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
-import { catalogRepository, seedRepository } from './repository'
+import { catalogRepository } from './repository'
+import { PRODUCTS } from './products'
+import { PROJECTS } from './projects'
 import { supabaseEnabled } from '../supabase/client'
 import type { Product, ProductCategory, Project } from './types'
+
+// The bundled seed, split synchronously the same way `seedRepository` does. Used
+// as the FIRST-RENDER value so the client paints real cards immediately instead
+// of collapsing into skeletons — see the CLS note on `useState` below.
+const kindOf = (p: Project) => p.kind ?? 'project'
+const SEED_PRODUCTS = PRODUCTS
+const SEED_PROJECTS = PROJECTS.filter((p) => kindOf(p) === 'project')
+const SEED_COMMUNITY = PROJECTS.filter((p) => kindOf(p) === 'community')
 
 /**
  * Loads the catalog once for the whole app and hands it to pages **synchronously**,
@@ -48,24 +58,29 @@ export function CatalogProvider({
   children: ReactNode
   initial?: InitialCatalog
 }) {
-  const [products, setProducts] = useState<Product[]>(initial?.products ?? [])
-  const [projects, setProjects] = useState<Project[]>(initial?.projects ?? [])
-  const [community, setCommunity] = useState<Project[]>(initial?.community ?? [])
-  const [loading, setLoading] = useState(supabaseEnabled && !initial)
+  // ⚠️ First render MUST paint real content, not an empty array. The prerendered
+  // HTML carries the full catalog (full page height, footer at the bottom). On the
+  // client `createRoot` re-renders from scratch; if it started empty + `loading`,
+  // the catalog sections below the hero would collapse for a frame and the footer
+  // would jump up ~0.4 of the viewport — a 0.401 layout shift (the whole CLS on
+  // /home, measured on PSI). Seeding synchronously from the bundle (same data the
+  // old async seed loaded, just one tick earlier) keeps the height stable; the live
+  // Supabase rows then swap in over the top. No bundle cost — `products.ts` /
+  // `projects.ts` are already in the main chunk via `repository.ts`.
+  const [products, setProducts] = useState<Product[]>(initial?.products ?? SEED_PRODUCTS)
+  const [projects, setProjects] = useState<Project[]>(initial?.projects ?? SEED_PROJECTS)
+  const [community, setCommunity] = useState<Project[]>(initial?.community ?? SEED_COMMUNITY)
+  // Never a blank/skeleton first frame now: `initial` (prerender) or the seed is
+  // always present, so nothing is ever "loading" from the layout's point of view.
+  const [loading, setLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
   const [source, setSource] = useState<'seed' | 'supabase'>('seed')
 
   useEffect(() => {
-    // Given the data up front (prerender), there is nothing to load.
-    if (initial) return
+    // Given the data up front (prerender), there is nothing to load. The seed is
+    // already in state for the client case, so there is no async seed step here.
+    if (initial || !supabaseEnabled) return
     let cancelled = false
-
-    // Seed first — synchronous data, no await, so there is never a blank frame.
-    void seedRepository.listProducts().then((p) => !cancelled && setProducts(p))
-    void seedRepository.listProjects().then((p) => !cancelled && setProjects(p))
-    void seedRepository.listCommunity().then((c) => !cancelled && setCommunity(c))
-
-    if (!supabaseEnabled) return
 
     void (async () => {
       try {
