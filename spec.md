@@ -1606,7 +1606,10 @@ from 720px up; narrower than that there is no corner left beside the dock, so th
 Every menu could be, for a few hours; the owner then asked for the toolbar and the 2D/3D + floors card to
 stay put. Supersedes "the toolbar stands against the dock" above.
 - **Fixed**: the 2D/3D + floors card (top left) and the toolbar (top right), drawn by `DesignerPage` over
-  the movable panels so neither can be buried. The toolbar lies down on screens under 780px tall.
+  the movable panels so neither can be buried. The toolbar lies down on screens under 806px tall.
+- **Every menu shows its name** in the same `subtitle2` heading: มุมมอง (view card), เครื่องมือ (toolbar), the
+  gallery title, and the dock's open tab. Below 720px the view card is the same card. Only exception: a narrow
+  phone lying on its side (440px tall or less), where the toolbar has no height for a name.
 - **Movable**: `src/ui/FloatingPanel.tsx` wraps the plan gallery and the catalogue dock. Drag the grip to
   move, any edge or corner to resize, double-click the grip to put one back. Arrow keys on a focused grip
   move it; Shift + arrows resize.

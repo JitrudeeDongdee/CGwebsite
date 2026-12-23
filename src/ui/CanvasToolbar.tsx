@@ -3,6 +3,8 @@ import Paper from '@mui/material/Paper'
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Tooltip from '@mui/material/Tooltip'
+import Box from '@mui/material/Box'
+import Typography from '@mui/material/Typography'
 import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -76,13 +78,27 @@ export function CanvasToolbar({
       elevation={3}
       sx={{
         display: 'flex',
-        flexDirection: lying ? 'row' : 'column',
-        alignItems: 'center',
-        gap: tight ? 0 : 0.5,
+        // On a wide screen that is short, the name goes beside the buttons.
+        flexDirection: row ? 'row' : 'column',
+        alignItems: row || !lying ? 'center' : 'flex-start',
         p: tight ? 0.25 : 0.5,
         borderRadius: 2,
       }}
     >
+      {/* No height to spare for a name on a phone lying on its side. */}
+      {!tight && (
+        <Typography variant="subtitle2" noWrap sx={{ px: 0.75, py: 0.25 }}>
+          {t('tools.title')}
+        </Typography>
+      )}
+      <Box
+        sx={{
+          display: 'flex',
+          flexDirection: lying ? 'row' : 'column',
+          alignItems: 'center',
+          gap: tight ? 0 : 0.5,
+        }}
+      >
       <ToggleButtonGroup
         exclusive
         orientation={lying ? 'horizontal' : 'vertical'}
@@ -148,6 +164,7 @@ export function CanvasToolbar({
           </IconButton>
         </span>
       </Tooltip>
+      </Box>
     </Paper>
   )
 }
