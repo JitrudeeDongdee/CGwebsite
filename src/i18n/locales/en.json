@@ -286,6 +286,7 @@
     "reset": "Put every menu back"
   },
   "dock": {
+    "title": "Decorate",
     "walls": "Walls",
     "openings": "Doors",
     "furniture": "Furniture",

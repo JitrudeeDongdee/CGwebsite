@@ -307,14 +307,71 @@ export function CatalogDock({
 
   const side = open && big
 
+  const controls = (
+    <>
+      <Tooltip title={t(big ? 'dock.shrink' : 'dock.expand')}>
+        <ButtonBase
+          onClick={() => {
+              setBig(!big)
+              // Both sizes have a place of their own.
+              layout?.place('dock', null)
+            }}
+          aria-label={t(big ? 'dock.shrink' : 'dock.expand')}
+          sx={{
+            borderRadius: '50%',
+            p: 0.5,
+            color: 'text.secondary',
+            display: { xs: 'none', sm: 'inline-flex' },
+          }}
+        >
+          {big ? (
+            <CloseFullscreenIcon sx={{ fontSize: 16 }} />
+          ) : (
+            <OpenInFullIcon sx={{ fontSize: 16 }} />
+          )}
+        </ButtonBase>
+      </Tooltip>
+      <Tooltip title={t('dock.collapse')}>
+        <ButtonBase
+          onClick={() => setOpen(false)}
+          aria-label={t('dock.collapse')}
+          sx={{ borderRadius: '50%', p: 0.5, color: 'text.secondary' }}
+        >
+          <KeyboardArrowDownIcon fontSize="small" />
+        </ButtonBase>
+      </Tooltip>
+    </>
+  )
+
+  /** The menu's own name. An open dock with no room for a line of it says it inline. */
+  const heading = (
+    <Stack
+      direction="row"
+      sx={{
+        flexShrink: 0,
+        alignItems: 'center',
+        justifyContent: open ? 'flex-start' : 'center',
+        px: open ? 1.5 : 0.5,
+        py: 0.5,
+        ...(!layout && { '@media (max-height: 440px)': { display: 'none' } }),
+      }}
+    >
+      <Typography variant="subtitle2" noWrap sx={{ flexGrow: open ? 1 : 0 }}>
+        {t('dock.title')}
+      </Typography>
+      {open && controls}
+    </Stack>
+  )
 
   const dock = (
     <Paper
       elevation={layout ? 0 : 8}
       sx={{
         display: 'flex',
-        flexDirection: { xs: 'column-reverse', sm: 'row' },
-        flexShrink: 0,
+        flexDirection: { xs: 'column-reverse', sm: open || layout ? 'row' : 'column-reverse' },
+        // Must shrink inside a movable panel, or the categories run past its
+        // edge and are cut off instead of scrolling.
+        flexShrink: layout ? 1 : 0,
         overflow: 'hidden',
         width: { xs: '100%', sm: 'auto' },
         borderRadius: 2,
@@ -366,9 +423,11 @@ export function CatalogDock({
           />
         ))}
       </Stack>
+      {!layout && !open && heading}
 
       {open && (
         <Box
+          key={active} // a new category starts at its top
           sx={{
             width: big ? 'auto' : { xs: 'auto', sm: 312 },
             flexGrow: big ? 1 : 0,
@@ -384,39 +443,10 @@ export function CatalogDock({
         >
           <Stack direction="row" sx={{ alignItems: 'center', mb: 1 }}>
             <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
+              {!layout && `${t('dock.title')} · `}
               {t(tabs.find((item) => item.id === active)!.labelKey)}
             </Typography>
-            <Tooltip title={t(big ? 'dock.shrink' : 'dock.expand')}>
-              <ButtonBase
-                onClick={() => {
-                    setBig(!big)
-                    // Both sizes have a place of their own.
-                    layout?.place('dock', null)
-                  }}
-                aria-label={t(big ? 'dock.shrink' : 'dock.expand')}
-                sx={{
-                  borderRadius: '50%',
-                  p: 0.5,
-                  color: 'text.secondary',
-                  display: { xs: 'none', sm: 'inline-flex' },
-                }}
-              >
-                {big ? (
-                  <CloseFullscreenIcon sx={{ fontSize: 16 }} />
-                ) : (
-                  <OpenInFullIcon sx={{ fontSize: 16 }} />
-                )}
-              </ButtonBase>
-            </Tooltip>
-            <Tooltip title={t('dock.collapse')}>
-              <ButtonBase
-                onClick={() => setOpen(false)}
-                aria-label={t('dock.collapse')}
-                sx={{ borderRadius: '50%', p: 0.5, color: 'text.secondary' }}
-              >
-                <KeyboardArrowDownIcon fontSize="small" />
-              </ButtonBase>
-            </Tooltip>
+            {!layout && controls}
           </Stack>
 
           <Stack spacing={2}>
@@ -882,6 +912,7 @@ export function CatalogDock({
               }
         }
       >
+        {heading}
         {dock}
       </FloatingPanel>
     )
