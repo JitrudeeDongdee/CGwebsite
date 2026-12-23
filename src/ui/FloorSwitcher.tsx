@@ -58,10 +58,6 @@ export function FloorSwitcher({
     <Paper
       elevation={3}
       sx={{
-        position: 'absolute',
-        top: 58,
-        left: 12,
-        zIndex: 2,
         p: 0.5,
         borderRadius: 2,
         display: 'flex',
