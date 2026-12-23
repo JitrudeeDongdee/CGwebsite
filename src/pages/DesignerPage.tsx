@@ -6,6 +6,7 @@ import LightModeIcon from '@mui/icons-material/LightMode'
 import DarkModeIcon from '@mui/icons-material/DarkMode'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import Typography from '@mui/material/Typography'
+import Paper from '@mui/material/Paper'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
@@ -18,7 +19,6 @@ import { PlanEditor } from '../sheet/PlanEditor'
 import { LeadFormDialog } from '../ui/LeadFormDialog'
 import { CanvasContextMenu, type ContextTarget } from '../ui/CanvasContextMenu'
 import { CatalogDock } from '../ui/CatalogDock'
-import { FloatingPanel } from '../ui/FloatingPanel'
 import { useFloatingLayout } from '../ui/useFloatingLayout'
 import { FloorSwitcher } from '../ui/FloorSwitcher'
 import { wallTypeById } from '../drawing/wallTypes'
@@ -496,7 +496,7 @@ export function DesignerPage() {
 
   const toolbar = (row?: boolean) => (
     <CanvasToolbar
-      floating={row === undefined ? undefined : { row }}
+      row={row}
       tool={tool}
       onSelectTool={(type) => setTool(type === 'draw' ? DRAW_TOOL : SELECT_TOOL)}
       onUndo={undo}
@@ -541,8 +541,22 @@ export function DesignerPage() {
       <Box sx={{ display: 'flex', flexGrow: 1, minHeight: 0 }}>
       <Box sx={{ position: 'relative', flexGrow: 1, minWidth: 0 }}>
       {layout ? (
-        <FloatingPanel id="view" layout={layout} resize="scale" defaults={{ top: 12, left: 12 }}>
-          <Box sx={{ p: 0.5, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+        // Fixed, like the toolbar (the owner's call), and over the movable
+        // panels, so neither can be buried under one.
+        <Paper
+          elevation={3}
+          sx={{
+            position: 'absolute',
+            top: 12,
+            left: 12,
+            zIndex: 5,
+            p: 0.5,
+            borderRadius: 2,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'flex-start',
+          }}
+        >
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               {viewToggle}
               {layout.customised && (
@@ -554,8 +568,7 @@ export function DesignerPage() {
               )}
             </Box>
             {floorSwitcher}
-          </Box>
-        </FloatingPanel>
+        </Paper>
       ) : (
         <>
           <Box sx={{ position: 'absolute', top: 12, left: 12, zIndex: 2 }}>
@@ -623,15 +636,16 @@ export function DesignerPage() {
       )}
 
       {layout && view === 'plan' && (
-        <FloatingPanel
-          id="toolbar"
-          layout={layout}
-          resize="strip"
-          row={short}
-          defaults={{ top: 'clamp(12px, calc(100vh - 813px), 47px)', right: 12 }}
+        <Box
+          sx={{
+            position: 'absolute',
+            top: 'clamp(12px, calc(100vh - 813px), 47px)',
+            right: 12,
+            zIndex: 5,
+          }}
         >
-          {toolbar}
-        </FloatingPanel>
+          {toolbar(short)}
+        </Box>
       )}
       {layout && (
         <PlanGallery

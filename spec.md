@@ -1613,17 +1613,17 @@ from 720px up; narrower than that there is no corner left beside the dock, so th
   "ถอดหลังคา" (moved out of the dock's style tab) and "กลับมุมเริ่มต้น" (`resetToken` on `Scene3D`).
   ⚠️ The reset spends the orbit's damping before moving the camera, or the leftover spin carries it off again.
 
-## Every menu can be moved and resized (2026-12-23)
-The owner's ask: the toolbar at the top of the right edge, and every menu free to move and to be made
-larger, smaller, wider or narrower. Supersedes "the toolbar stands against the dock" above.
-- `src/ui/FloatingPanel.tsx` wraps all four menus on `/design` (2D/3D + floors, plan gallery, toolbar,
-  catalogue dock): drag the grip to move, any edge or corner to resize, double-click the grip to put one
-  back. Arrow keys on a focused grip move it; Shift + arrows resize.
-- `resize`: `box` (gallery, dock) reflows; `scale` (2D/3D + floors) and `strip` (toolbar) grow as a whole,
-  0.75–2x, because buttons do not reflow. A strip pulled wider than it is tall lies down.
+## The gallery and the dock can be moved and resized (2026-12-23)
+Every menu could be, for a few hours; the owner then asked for the toolbar and the 2D/3D + floors card to
+stay put. Supersedes "the toolbar stands against the dock" above.
+- **Fixed**: the 2D/3D + floors card (top left) and the toolbar (top right), drawn by `DesignerPage` over
+  the movable panels so neither can be buried. The toolbar lies down on screens under 780px tall.
+- **Movable**: `src/ui/FloatingPanel.tsx` wraps the plan gallery and the catalogue dock. Drag the grip to
+  move, any edge or corner to resize, double-click the grip to put one back. Arrow keys on a focused grip
+  move it; Shift + arrows resize.
 - `useFloatingLayout` holds the positions, per browser, in `cg:designer-panels` (px from the drawing's
-  top-left; clamped on render, so a smaller window never loses a menu). A reset button appears beside
-  2D/3D once anything has been moved.
+  top-left; clamped on render, so a smaller window never loses a panel). Entries for the now-fixed menus
+  are ignored. A reset button appears beside 2D/3D once anything has been moved.
 - A drag is state of that panel alone until release, so the plan and the 3D scene do not re-render.
 - The dock's expand button still gives the full-height column; it clears the dock's own position.
 - **Below 720px the menus stay docked as before**: the dock is most of the width there.

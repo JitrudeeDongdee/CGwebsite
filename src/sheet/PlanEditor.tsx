@@ -197,9 +197,10 @@ export function PlanEditor({
   }
 
   const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (e.currentTarget.hasPointerCapture(e.pointerId)) {
-      e.currentTarget.releasePointerCapture(e.pointerId)
-    }
+    // Only a press that began on the plan counts: a drag that starts on a menu
+    // and is let go over the drawing must not place anything.
+    if (!e.currentTarget.hasPointerCapture(e.pointerId)) return
+    e.currentTarget.releasePointerCapture(e.pointerId)
     if (pan.current) {
       pan.current = null
       return

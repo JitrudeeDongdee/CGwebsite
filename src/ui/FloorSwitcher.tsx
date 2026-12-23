@@ -59,7 +59,7 @@ export function FloorSwitcher({
   onRoofOff?: (off: boolean) => void
   /** 3D only: camera back to where the view opened. */
   onResetView?: () => void
-  /** Inside a floating panel, which supplies the card and the position. */
+  /** Inside the page's own card, which supplies the card and the position. */
   floating?: boolean
 }) {
   const { t } = useTranslation()

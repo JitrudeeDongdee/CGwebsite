@@ -1,6 +1,6 @@
 import { useCallback, useState } from 'react'
 
-export type PanelId = 'view' | 'gallery' | 'toolbar' | 'dock'
+export type PanelId = 'gallery' | 'dock'
 
 /**
  * Where a visitor has put a panel, in pixels from the drawing's top-left.
@@ -12,16 +12,12 @@ export interface PanelRect {
   y: number
   w?: number
   h?: number
-  /** For panels of buttons, which grow as a whole rather than reflow. */
-  scale?: number
-  /** The toolbar lying down instead of standing up. */
-  row?: boolean
 }
 
 type Rects = Partial<Record<PanelId, PanelRect>>
 
 const KEY = 'cg:designer-panels'
-const IDS: PanelId[] = ['view', 'gallery', 'toolbar', 'dock']
+const IDS: PanelId[] = ['gallery', 'dock']
 
 const size = (value: unknown) =>
   typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : undefined
@@ -33,14 +29,11 @@ function read(): Rects {
     for (const id of IDS) {
       const rect = saved?.[id] as Record<string, unknown> | undefined
       if (!rect || !Number.isFinite(rect.x) || !Number.isFinite(rect.y)) continue
-      const scale = size(rect.scale)
       out[id] = {
         x: rect.x as number,
         y: rect.y as number,
         w: size(rect.w),
         h: size(rect.h),
-        scale: scale && Math.min(2, Math.max(0.75, scale)),
-        row: typeof rect.row === 'boolean' ? rect.row : undefined,
       }
     }
   } catch {

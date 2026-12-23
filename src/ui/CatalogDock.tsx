@@ -305,7 +305,7 @@ export function CatalogDock({
 
   const side = open && big
 
-  const besideToolbar = view === 'plan' && !layout?.rects.toolbar
+  const besideToolbar = view === 'plan'
 
   const dock = (
     <Paper
@@ -889,7 +889,6 @@ export function CatalogDock({
       <FloatingPanel
         id="dock"
         layout={layout}
-        resize="box"
         min={{ w: 240, h: 180 }}
         collapsed={!open}
         defaults={
