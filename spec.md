@@ -1602,6 +1602,21 @@ from 720px up; narrower than that there is no corner left beside the dock, so th
 - Starts open, closes to its header once a plan is picked. Shown in 2D and 3D.
 - The drawing hints share the corner: above the panel when it is shut, or open over an empty sheet.
 
+## Every menu can be moved and resized (2026-12-23)
+The owner's ask: the toolbar at the top of the right edge, and every menu free to move and to be made
+larger, smaller, wider or narrower. Supersedes "the toolbar stands against the dock" above.
+- `src/ui/FloatingPanel.tsx` wraps all four menus on `/design` (2D/3D + floors, plan gallery, toolbar,
+  catalogue dock): drag the grip to move, any edge or corner to resize, double-click the grip to put one
+  back. Arrow keys on a focused grip move it; Shift + arrows resize.
+- `resize`: `box` (gallery, dock) reflows; `scale` (2D/3D + floors) and `strip` (toolbar) grow as a whole,
+  0.75–2x, because buttons do not reflow. A strip pulled wider than it is tall lies down.
+- `useFloatingLayout` holds the positions, per browser, in `cg:designer-panels` (px from the drawing's
+  top-left; clamped on render, so a smaller window never loses a menu). A reset button appears beside
+  2D/3D once anything has been moved.
+- A drag is state of that panel alone until release, so the plan and the 3D scene do not re-render.
+- The dock's expand button still gives the full-height column; it clears the dock's own position.
+- **Below 720px the menus stay docked as before**: the dock is most of the width there.
+
 ## Current state
 **Article covers + diagrams + navbar link + a shareable 3D sample — branch `claude/articles-visuals-nav-3d`, opened as a PR for a human to merge (2026-12-14).** On top of the three new articles: each knock-down-house article now carries a real cover photo and one hand-drawn theme-aware bilingual SVG diagram; `/articles` is in the header nav; and the budget article links to a built-in 3D sample house (`/design/t/budget-1bed-6x4`) that opens for logged-out readers. All article-schema additions are append-only/optional. See the "Article covers, hand-drawn diagrams…" section above for details and verification (build + lint exit 0; browser-verified in light/dark and logged-out).
 

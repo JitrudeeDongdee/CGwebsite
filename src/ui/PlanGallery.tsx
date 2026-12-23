@@ -14,6 +14,8 @@ import { PLAN_TEMPLATES } from '../drawing/templates'
 import type { HouseFinish } from '../drawing/houseStyle'
 import type { DrawingState } from '../drawing/types'
 import { PlanFileError, parsePlanFile, parsePlanJson, planFileToJson } from '../drawing/planFile'
+import { FloatingPanel } from './FloatingPanel'
+import type { FloatingLayout } from './useFloatingLayout'
 import { IsoThumbnail } from './ItemPreview'
 import { useAuth } from '../auth/AuthProvider'
 import { useNavigate } from 'react-router-dom'
@@ -44,9 +46,9 @@ interface PlanGalleryProps {
   /** Every storey of the plan on screen, for the download. */
   currentFloors: DrawingState[]
   onLoadPlan: (floors: DrawingState | DrawingState[], finish?: HouseFinish) => void
-  /** A panel in the bottom-left corner of the drawing, rather than a bar. */
-  corner?: boolean
-  /** The drawing hints, which share that corner and sit above the panel. */
+  /** Set when there is room for a movable panel, bottom left, rather than a bar. */
+  layout?: FloatingLayout
+  /** The drawing hints, which sit above the panel until it is moved away. */
   hint?: ReactNode
 }
 
@@ -126,8 +128,9 @@ function PlanCard({
   )
 }
 
-export function PlanGallery({ currentFloors, onLoadPlan, corner = false, hint }: PlanGalleryProps) {
+export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGalleryProps) {
   const { t } = useTranslation()
+  const corner = layout !== undefined
   const { requireAuth } = useAuth()
   const navigate = useNavigate()
   const fileInput = useRef<HTMLInputElement>(null)
@@ -303,78 +306,75 @@ export function PlanGallery({ currentFloors, onLoadPlan, corner = false, hint }:
     />
   ))
 
-  if (corner) {
+  if (layout) {
     const open = view !== 'hidden'
+    // Over an open panel the hints would run across the drawing, so there they
+    // only show while the sheet is empty.
+    const showHint = hint && (!open || currentFloors.every((floor) => floor.walls.length === 0))
     return (
-      <>
-        {/* Over an open panel the hints would run across the drawing, so there
-            they only show while the sheet is empty. */}
-        {hint && (!open || currentFloors.every((floor) => floor.walls.length === 0)) && (
+      <FloatingPanel
+        id="gallery"
+        layout={layout}
+        resize="box"
+        collapsed={!open}
+        keepWidth
+        defaults={{
+          left: 12,
+          bottom: 12,
+          width: 'min(480px, calc(100% - 411px))',
+          // Never up into the storey buttons.
+          maxHeight: 'min(430px, 56vh, calc(100vh - 245px))',
+        }}
+        above={
+          showHint && (
+            // No room for both between the storey buttons and the panel.
+            <Box sx={open ? { '@media (max-height: 790px)': { display: 'none' } } : undefined}>
+              {hint}
+            </Box>
+          )
+        }
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, flexShrink: 0 }}>
+          <ButtonBase
+            aria-label={t('gallery.title')}
+            aria-expanded={open}
+            onClick={() => setView(open ? 'hidden' : 'full')}
+            sx={{ flexGrow: 1, minWidth: 0, height: 44, gap: 1, justifyContent: 'flex-start' }}
+          >
+            <KeyboardArrowUpIcon
+              fontSize="small"
+              color="action"
+              sx={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 120ms' }}
+            />
+            <Typography variant="subtitle2" noWrap>
+              {t('gallery.title')}
+            </Typography>
+          </ButtonBase>
+          {fileTools}
+        </Box>
+        {error && (
+          <Alert severity="error" onClose={() => setError(null)} sx={{ flexShrink: 0 }}>
+            {t('gallery.importError')}: {error}
+          </Alert>
+        )}
+        {open && (
           <Box
             sx={{
-              mb: 1,
-              pointerEvents: 'none',
-              // No room for both between the storey buttons and the panel.
-              ...(open && { '@media (max-height: 760px)': { display: 'none' } }),
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+              gap: 1,
+              px: 1.5,
+              pb: 1.5,
+              minHeight: 0,
+              overflowY: 'auto',
+              // Doubled to outrank the card's own fixed width.
+              '&& > *': { width: '100%', minWidth: 0 },
             }}
           >
-            {hint}
+            {cards}
           </Box>
         )}
-        <Paper
-          elevation={8}
-          sx={{
-            pointerEvents: 'auto',
-            display: 'flex',
-            flexDirection: 'column',
-            borderRadius: 2,
-            overflow: 'hidden',
-            // As tall as the dock may get, and never up into the storey buttons.
-            maxHeight: 'min(430px, 56vh, calc(100vh - 222px))',
-          }}
-        >
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, flexShrink: 0 }}>
-            <ButtonBase
-              aria-label={t('gallery.title')}
-              aria-expanded={open}
-              onClick={() => setView(open ? 'hidden' : 'full')}
-              sx={{ flexGrow: 1, minWidth: 0, height: 44, gap: 1, justifyContent: 'flex-start' }}
-            >
-              <KeyboardArrowUpIcon
-                fontSize="small"
-                color="action"
-                sx={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 120ms' }}
-              />
-              <Typography variant="subtitle2" noWrap>
-                {t('gallery.title')}
-              </Typography>
-            </ButtonBase>
-            {fileTools}
-          </Box>
-          {error && (
-            <Alert severity="error" onClose={() => setError(null)} sx={{ flexShrink: 0 }}>
-              {t('gallery.importError')}: {error}
-            </Alert>
-          )}
-          {open && (
-            <Box
-              sx={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
-                gap: 1,
-                px: 1.5,
-                pb: 1.5,
-                minHeight: 0,
-                overflowY: 'auto',
-                // Doubled to outrank the card's own fixed width.
-                '&& > *': { width: '100%', minWidth: 0 },
-              }}
-            >
-              {cards}
-            </Box>
-          )}
-        </Paper>
-      </>
+      </FloatingPanel>
     )
   }
 

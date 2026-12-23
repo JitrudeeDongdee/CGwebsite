@@ -30,6 +30,7 @@ export function FloorSwitcher({
   mode = '2d',
   shown,
   onShow,
+  floating = false,
 }: {
   count: number
   active: number
@@ -46,6 +47,8 @@ export function FloorSwitcher({
   /** 3D only: the top storey shown, or null for the whole house. */
   shown?: number | null
   onShow?: (level: number | null) => void
+  /** Inside a floating panel, which supplies the card and the position. */
+  floating?: boolean
 }) {
   const { t } = useTranslation()
   // Top storey first.
@@ -56,12 +59,9 @@ export function FloorSwitcher({
 
   return (
     <Paper
-      elevation={3}
+      elevation={floating ? 0 : 3}
       sx={{
-        position: 'absolute',
-        top: 58,
-        left: 12,
-        zIndex: 2,
+        ...(!floating && { position: 'absolute', top: 58, left: 12, zIndex: 2 }),
         p: 0.5,
         borderRadius: 2,
         display: 'flex',

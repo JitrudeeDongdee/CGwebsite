@@ -3,6 +3,9 @@ import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import Typography from '@mui/material/Typography'
+import IconButton from '@mui/material/IconButton'
+import Tooltip from '@mui/material/Tooltip'
+import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import Snackbar from '@mui/material/Snackbar'
 import Alert from '@mui/material/Alert'
 import { useDrawingState } from '../drawing/useDrawingState'
@@ -12,6 +15,8 @@ import { PlanEditor } from '../sheet/PlanEditor'
 import { LeadFormDialog } from '../ui/LeadFormDialog'
 import { CanvasContextMenu, type ContextTarget } from '../ui/CanvasContextMenu'
 import { CatalogDock } from '../ui/CatalogDock'
+import { FloatingPanel } from '../ui/FloatingPanel'
+import { useFloatingLayout } from '../ui/useFloatingLayout'
 import { FloorSwitcher } from '../ui/FloorSwitcher'
 import { wallTypeById } from '../drawing/wallTypes'
 import { findOpeningAt, placeOpenings } from '../drawing/openings'
@@ -404,12 +409,68 @@ export function DesignerPage() {
     [floorPlans, shownFloor],
   )
 
-  // Below this the dock and the toolbar leave the corner too narrow for plans.
-  const galleryInCorner = useMediaQuery('(min-width: 720px)', { noSsr: true })
+  // Below this the dock is most of the width, and there is nowhere to move a
+  // menu to: they stay docked.
+  const roomy = useMediaQuery('(min-width: 720px)', { noSsr: true })
+  // Too short for the toolbar to stand above the dock, so it starts lying down.
+  const short = useMediaQuery('(max-height: 779px)', { noSsr: true })
+  const panels = useFloatingLayout()
+  const layout = roomy ? panels : undefined
 
   const handleSelectWallType = (id: string) => {
     setTool({ type: 'draw', wallTypeId: id, thickness: wallTypeById(id).thickness })
   }
+
+  const viewToggle = (
+    <ToggleButtonGroup
+      exclusive
+      size="small"
+      value={view}
+      onChange={(_, next: 'plan' | 'three' | null) => {
+        if (!next) return
+        // Scene3D unmounts when the view leaves 3D, so coming back draws
+        // from scratch and the cover has to come back with it.
+        if (next === 'three') setSceneReady(false)
+        setView(next)
+      }}
+    >
+      <ToggleButton value="plan">{t('view.plan')}</ToggleButton>
+      <ToggleButton value="three">{t('view.three')}</ToggleButton>
+    </ToggleButtonGroup>
+  )
+
+  // Which storey is on the sheet. On the canvas, not in the dock: it decides
+  // what the canvas IS, not what you are about to place.
+  const floorSwitcher = (
+    <FloorSwitcher
+      floating={roomy}
+      count={floorCount}
+      active={activeFloor}
+      onSelect={selectFloor}
+      onAdd={addFloor}
+      onRemove={removeFloor}
+      mode={view === 'three' ? '3d' : '2d'}
+      shown={shownFloor}
+      onShow={setShownFloor}
+    />
+  )
+
+  const toolbar = (row?: boolean) => (
+    <CanvasToolbar
+      floating={row === undefined ? undefined : { row }}
+      tool={tool}
+      onSelectTool={(type) => setTool(type === 'draw' ? DRAW_TOOL : SELECT_TOOL)}
+      onUndo={undo}
+      onRedo={redo}
+      onFit={() => setFitToken((n) => n + 1)}
+      // Named once, on the first save; after that it just saves.
+      onSave={() => (planId && planName ? void handleSave(planName) : setNaming(true))}
+      saving={saveState === 'saving'}
+      onZoom={(factor) => zoomRef.current?.(factor)}
+      canUndo={canUndo}
+      canRedo={canRedo}
+    />
+  )
 
   const hint = (
     <Typography variant="caption" color="text.secondary" component="p">
@@ -435,41 +496,30 @@ export function DesignerPage() {
     >
       <Box sx={{ display: 'flex', flexGrow: 1, minHeight: 0 }}>
       <Box sx={{ position: 'relative', flexGrow: 1, minWidth: 0 }}>
-      <ToggleButtonGroup
-        exclusive
-        size="small"
-        value={view}
-        onChange={(_, next: 'plan' | 'three' | null) => {
-          if (!next) return
-          // Scene3D unmounts when the view leaves 3D, so coming back draws
-          // from scratch and the cover has to come back with it.
-          if (next === 'three') setSceneReady(false)
-          setView(next)
-        }}
-        sx={{
-          position: 'absolute',
-          top: 12,
-          left: 12,
-          zIndex: 2,
-          bgcolor: 'background.paper',
-        }}
-      >
-        <ToggleButton value="plan">{t('view.plan')}</ToggleButton>
-        <ToggleButton value="three">{t('view.three')}</ToggleButton>
-      </ToggleButtonGroup>
-
-      {/* Which storey is on the sheet. On the canvas, not in the dock: it
-          decides what the canvas IS, not what you are about to place. */}
-      <FloorSwitcher
-        count={floorCount}
-        active={activeFloor}
-        onSelect={selectFloor}
-        onAdd={addFloor}
-        onRemove={removeFloor}
-        mode={view === 'three' ? '3d' : '2d'}
-        shown={shownFloor}
-        onShow={setShownFloor}
-      />
+      {layout ? (
+        <FloatingPanel id="view" layout={layout} resize="scale" defaults={{ top: 12, left: 12 }}>
+          <Box sx={{ p: 0.5, display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              {viewToggle}
+              {layout.customised && (
+                <Tooltip title={t('panels.reset')}>
+                  <IconButton size="small" onClick={layout.reset} aria-label={t('panels.reset')}>
+                    <RestartAltIcon fontSize="small" />
+                  </IconButton>
+                </Tooltip>
+              )}
+            </Box>
+            {floorSwitcher}
+          </Box>
+        </FloatingPanel>
+      ) : (
+        <>
+          <Box sx={{ position: 'absolute', top: 12, left: 12, zIndex: 2, bgcolor: 'background.paper' }}>
+            {viewToggle}
+          </Box>
+          {floorSwitcher}
+        </>
+      )}
 
       {view === 'three' ? (
         <>
@@ -519,12 +569,32 @@ export function DesignerPage() {
         paintWall={paintWall}
       />
 
-      {!galleryInCorner && (
+      {(!layout || layout.rects.gallery) && (
         <Box sx={{ position: 'absolute', bottom: 16, left: 16, maxWidth: '55%', pointerEvents: 'none' }}>
           {hint}
         </Box>
       )}
       </>
+      )}
+
+      {layout && view === 'plan' && (
+        <FloatingPanel
+          id="toolbar"
+          layout={layout}
+          resize="strip"
+          row={short}
+          defaults={{ top: 'clamp(12px, calc(100vh - 813px), 47px)', right: 12 }}
+        >
+          {toolbar}
+        </FloatingPanel>
+      )}
+      {layout && (
+        <PlanGallery
+          layout={layout}
+          hint={view === 'plan' && !layout.rects.gallery ? hint : undefined}
+          currentFloors={floors}
+          onLoadPlan={handleLoadPlanState}
+        />
       )}
 
       {/* Everything you can pick, in one panel over the bottom-right corner
@@ -534,33 +604,8 @@ export function DesignerPage() {
       <CatalogDock
         view={view}
         // The plan's own tools; the 3D view has nothing for them to act on.
-        toolbar={
-          view === 'plan' ? (
-            <CanvasToolbar
-              tool={tool}
-              onSelectTool={(type) => setTool(type === 'draw' ? DRAW_TOOL : SELECT_TOOL)}
-              onUndo={undo}
-              onRedo={redo}
-              onFit={() => setFitToken((n) => n + 1)}
-              // Named once, on the first save; after that it just saves.
-              onSave={() => (planId && planName ? void handleSave(planName) : setNaming(true))}
-              saving={saveState === 'saving'}
-              onZoom={(factor) => zoomRef.current?.(factor)}
-              canUndo={canUndo}
-              canRedo={canRedo}
-            />
-          ) : null
-        }
-        leading={
-          galleryInCorner ? (
-            <PlanGallery
-              corner
-              hint={view === 'plan' ? hint : undefined}
-              currentFloors={floors}
-              onLoadPlan={handleLoadPlanState}
-            />
-          ) : null
-        }
+        toolbar={!layout && view === 'plan' ? toolbar() : null}
+        layout={layout}
         tool={tool}
         onSelectWallType={handleSelectWallType}
         onSelectOpening={(next) => setTool(next ? { type: 'opening', ...next } : DRAW_TOOL)}
@@ -586,7 +631,7 @@ export function DesignerPage() {
       </Box>
       </Box>
 
-      {!galleryInCorner && (
+      {!layout && (
         <PlanGallery currentFloors={floors} onLoadPlan={handleLoadPlanState} />
       )}
 

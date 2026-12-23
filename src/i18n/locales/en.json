@@ -280,6 +280,10 @@
     "fence": "Show the fence",
     "raiseOpt": { "none": "On the ground", "low": "Raised 45 cm", "high": "Raised 90 cm" }
   },
+  "panels": {
+    "move": "Drag to move, drag an edge to resize, double-click to put back",
+    "reset": "Put every menu back"
+  },
   "dock": {
     "walls": "Walls",
     "openings": "Doors",
