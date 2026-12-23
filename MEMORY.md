@@ -448,3 +448,19 @@ and its children's before reading the code — the numbers separate "not rendere
 "rendered somewhere you are not looking" in one call, and a screenshot cannot. Same lesson
 as the furniture and the sky entries above: three times now the thing was drawn correctly
 and the view was the problem.
+
+## A page opened mid-deploy stayed blank: a missing JS file was answered with HTML and cached
+
+**What happened**: right after #100 went live, `/design` rendered a white page in one browser and
+stayed white after a reload. Console: "Expected a JavaScript-or-Wasm module script but the server
+responded with a MIME type of text/html". Every asset fetched with `curl` was correct.
+
+**Root cause**: `/* /index.html 200` in `public/_redirects` also catches `/assets/*`. While a deploy is
+rolling out, the new HTML can name a hashed file the answering edge does not have yet, so the request
+gets the SPA shell with **200** and `cache-control: max-age=14400`. The browser then keeps HTML under
+that JS URL for up to 4 hours. `/version` showing the new sha does not mean every edge has it.
+
+**Correct behavior**: a missing `/assets/*` file must answer 404 with `no-store`, which
+`functions/_middleware.ts` now does, so a plain reload recovers. Still, after a deploy wait until `curl` of `/design` names the new bundle AND that bundle returns a
+JavaScript content type before opening the page. To repair a stuck browser, hard-refresh, or
+`fetch(<script url>, { cache: 'reload' })` and reload.
