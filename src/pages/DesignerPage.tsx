@@ -1,6 +1,7 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import Typography from '@mui/material/Typography'
 import Snackbar from '@mui/material/Snackbar'
 import Alert from '@mui/material/Alert'
@@ -403,9 +404,22 @@ export function DesignerPage() {
     [floorPlans, shownFloor],
   )
 
+  // Below this the dock and the toolbar leave the corner too narrow for plans.
+  const galleryInCorner = useMediaQuery('(min-width: 720px)', { noSsr: true })
+
   const handleSelectWallType = (id: string) => {
     setTool({ type: 'draw', wallTypeId: id, thickness: wallTypeById(id).thickness })
   }
+
+  const hint = (
+    <Typography variant="caption" color="text.secondary" component="p">
+      {t('canvas.hint')}
+      <br />
+      {t('canvas.hint2')}
+      <br />
+      {t('canvas.zoomHint')}
+    </Typography>
+  )
 
   return (
     <Box
@@ -414,8 +428,8 @@ export function DesignerPage() {
         flexDirection: 'column',
         flexGrow: 1,
         minHeight: 0,
-        // The page never scrolls (the owner's call): the editor takes what the
-        // gallery's bar leaves, and the plans open over it from that bar.
+        // The page never scrolls (the owner's call): everything, the plan
+        // gallery included, sits on or over the drawing.
         overflow: 'hidden',
       }}
     >
@@ -505,24 +519,11 @@ export function DesignerPage() {
         paintWall={paintWall}
       />
 
-      <Typography
-        variant="caption"
-        color="text.secondary"
-        sx={{
-          position: 'absolute',
-          bottom: 16,
-          left: 16,
-          // Stops short of the toolbar and the dock (441px plus gaps).
-          maxWidth: { xs: '55%', sm: 'min(55%, calc(100% - 475px))' },
-          pointerEvents: 'none',
-        }}
-      >
-        {t('canvas.hint')}
-        <br />
-        {t('canvas.hint2')}
-        <br />
-        {t('canvas.zoomHint')}
-      </Typography>
+      {!galleryInCorner && (
+        <Box sx={{ position: 'absolute', bottom: 16, left: 16, maxWidth: '55%', pointerEvents: 'none' }}>
+          {hint}
+        </Box>
+      )}
       </>
       )}
 
@@ -547,6 +548,16 @@ export function DesignerPage() {
               onZoom={(factor) => zoomRef.current?.(factor)}
               canUndo={canUndo}
               canRedo={canRedo}
+            />
+          ) : null
+        }
+        leading={
+          galleryInCorner ? (
+            <PlanGallery
+              corner
+              hint={view === 'plan' ? hint : undefined}
+              currentFloors={floors}
+              onLoadPlan={handleLoadPlanState}
             />
           ) : null
         }
@@ -575,7 +586,9 @@ export function DesignerPage() {
       </Box>
       </Box>
 
-      <PlanGallery currentFloors={floors} onLoadPlan={handleLoadPlanState} />
+      {!galleryInCorner && (
+        <PlanGallery currentFloors={floors} onLoadPlan={handleLoadPlanState} />
+      )}
 
       <CanvasContextMenu
         target={contextTarget}
