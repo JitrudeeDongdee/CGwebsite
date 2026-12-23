@@ -36,7 +36,6 @@ const Scene3D = lazy(() => import('../scene3d/Scene3D').then((m) => ({ default: 
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import { CanvasToolbar } from '../ui/CanvasToolbar'
-import { TOOLBAR_LYING } from '../ui/toolbarLayout'
 import { DRAW_TOOL, SELECT_TOOL, type ToolMode } from '../drawing/tools'
 import { estimatePrice } from '../pricing/estimate'
 import { PLACEHOLDER_PRICE_CONFIG, loadPriceConfig } from '../pricing/config'
@@ -415,12 +414,12 @@ export function DesignerPage() {
         flexDirection: 'column',
         flexGrow: 1,
         minHeight: 0,
-        overflowY: 'auto',
+        // The page never scrolls (the owner's call): the editor takes what the
+        // gallery's bar leaves, and the plans open over it from that bar.
+        overflow: 'hidden',
       }}
     >
-      {/* Editor fills the viewport; the gallery sits just below the fold so
-          it's reached by scrolling down, per the agreed layout. */}
-      <Box sx={{ display: 'flex', height: 'calc(100vh - 48px)', flexShrink: 0 }}>
+      <Box sx={{ display: 'flex', flexGrow: 1, minHeight: 0 }}>
       <Box sx={{ position: 'relative', flexGrow: 1, minWidth: 0 }}>
       <ToggleButtonGroup
         exclusive
@@ -445,54 +444,18 @@ export function DesignerPage() {
         <ToggleButton value="three">{t('view.three')}</ToggleButton>
       </ToggleButtonGroup>
 
-      {/* The left-hand stack, under the plan/3D toggle. Becomes a row when the
-          toolbar lies down; the gaps let the pointer through to the plan. */}
-      <Box
-        sx={{
-          position: 'absolute',
-          top: 58,
-          left: 12,
-          zIndex: 2,
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'flex-start',
-          gap: 1,
-          pointerEvents: 'none',
-          '& > *': { pointerEvents: 'auto' },
-          // Bounded and wrapping: with two storeys their buttons are wide
-          // enough to push the bar off a phone's right edge.
-          [TOOLBAR_LYING]: { flexDirection: 'row', flexWrap: 'wrap', right: 12 },
-        }}
-      >
-        {/* Which storey is on the sheet. On the canvas, not in the dock: it
-            decides what the canvas IS, not what you are about to place. */}
-        <FloorSwitcher
-          count={floorCount}
-          active={activeFloor}
-          onSelect={selectFloor}
-          onAdd={addFloor}
-          onRemove={removeFloor}
-          mode={view === 'three' ? '3d' : '2d'}
-          shown={shownFloor}
-          onShow={setShownFloor}
-        />
-        {/* The plan's own tools; the 3D view has nothing for them to act on. */}
-        {view === 'plan' && (
-          <CanvasToolbar
-            tool={tool}
-            onSelectTool={(type) => setTool(type === 'draw' ? DRAW_TOOL : SELECT_TOOL)}
-            onUndo={undo}
-            onRedo={redo}
-            onFit={() => setFitToken((n) => n + 1)}
-            // Named once, on the first save; after that it just saves.
-            onSave={() => (planId && planName ? void handleSave(planName) : setNaming(true))}
-            saving={saveState === 'saving'}
-            onZoom={(factor) => zoomRef.current?.(factor)}
-            canUndo={canUndo}
-            canRedo={canRedo}
-          />
-        )}
-      </Box>
+      {/* Which storey is on the sheet. On the canvas, not in the dock: it
+          decides what the canvas IS, not what you are about to place. */}
+      <FloorSwitcher
+        count={floorCount}
+        active={activeFloor}
+        onSelect={selectFloor}
+        onAdd={addFloor}
+        onRemove={removeFloor}
+        mode={view === 'three' ? '3d' : '2d'}
+        shown={shownFloor}
+        onShow={setShownFloor}
+      />
 
       {view === 'three' ? (
         <>
@@ -545,7 +508,14 @@ export function DesignerPage() {
       <Typography
         variant="caption"
         color="text.secondary"
-        sx={{ position: 'absolute', bottom: 16, left: 16, maxWidth: '55%', pointerEvents: 'none' }}
+        sx={{
+          position: 'absolute',
+          bottom: 16,
+          left: 16,
+          // Stops short of the toolbar and the dock (441px plus gaps).
+          maxWidth: { xs: '55%', sm: 'min(55%, calc(100% - 475px))' },
+          pointerEvents: 'none',
+        }}
       >
         {t('canvas.hint')}
         <br />
@@ -562,6 +532,24 @@ export function DesignerPage() {
           520px off the width of the house itself. */}
       <CatalogDock
         view={view}
+        // The plan's own tools; the 3D view has nothing for them to act on.
+        toolbar={
+          view === 'plan' ? (
+            <CanvasToolbar
+              tool={tool}
+              onSelectTool={(type) => setTool(type === 'draw' ? DRAW_TOOL : SELECT_TOOL)}
+              onUndo={undo}
+              onRedo={redo}
+              onFit={() => setFitToken((n) => n + 1)}
+              // Named once, on the first save; after that it just saves.
+              onSave={() => (planId && planName ? void handleSave(planName) : setNaming(true))}
+              saving={saveState === 'saving'}
+              onZoom={(factor) => zoomRef.current?.(factor)}
+              canUndo={canUndo}
+              canRedo={canRedo}
+            />
+          ) : null
+        }
         tool={tool}
         onSelectWallType={handleSelectWallType}
         onSelectOpening={(next) => setTool(next ? { type: 'opening', ...next } : DRAW_TOOL)}

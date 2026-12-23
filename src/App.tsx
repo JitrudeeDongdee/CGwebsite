@@ -67,7 +67,16 @@ function AdminShell() {
 
 function AppShell() {
   return (
-    <Box sx={{ height: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <Box
+      sx={{
+        height: '100vh',
+        // The designer does not scroll, so its bottom edge has to be the
+        // VISIBLE one: 100vh runs under a phone browser's own toolbar.
+        '@supports (height: 100dvh)': { height: '100dvh' },
+        display: 'flex',
+        flexDirection: 'column',
+      }}
+    >
       <SiteHeader />
       <Suspense fallback={<RouteFallback />}>
         <Outlet />
