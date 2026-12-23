@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react'
+import { useCallback, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -54,7 +54,6 @@ import { RoofShapePreview } from './RoofPreview'
 import { DockSection, Swatch, SwatchGrid, SWATCH_SMALL } from './Swatch'
 import { AreaSummary } from './AreaSummary'
 import { EstimatePanel } from './EstimatePanel'
-import { SHORT_SCREEN, TOOLBAR_CLEARANCE } from './dockLayout'
 
 /**
  * The catalogue dock.
@@ -143,9 +142,6 @@ export interface OpeningTool {
 }
 
 interface CatalogDockProps {
-  /** The canvas toolbar, which stands on this same side. Placed from here
-   *  because only the dock knows how much of the side it is taking. */
-  toolbar?: ReactNode
   view: 'plan' | 'three'
   /** 2D: what is armed right now. */
   tool: ToolMode
@@ -268,7 +264,6 @@ export function CatalogDock({
   estimate,
   onSubmitLead,
   usingPlaceholderRates,
-  toolbar,
 }: CatalogDockProps) {
   const { t } = useTranslation()
   const [tab, setTab] = useState<TabId>('walls')
@@ -301,21 +296,6 @@ export function CatalogDock({
   const activeWallTypeId = tool.type === 'draw' ? tool.wallTypeId : null
 
   return (
-    <>
-    {toolbar && (
-      <Box
-        sx={{
-          position: 'absolute',
-          zIndex: 2,
-          top: 12,
-          // Expanded, the dock IS the right-hand side, so the bar stands
-          // beside it rather than disappearing underneath.
-          right: open && big ? { xs: 8, sm: 'calc(max(33.333%, 360px) + 12px)' } : { xs: 8, sm: 12 },
-        }}
-      >
-        {toolbar}
-      </Box>
-    )}
     <Paper
       elevation={8}
       sx={{
@@ -420,17 +400,7 @@ export function CatalogDock({
           sx={{
             width: big ? 'auto' : { xs: 'auto', sm: 312 },
             flexGrow: big ? 1 : 0,
-            // The toolbar stands above the dock on the same side, so the panel
-            // gives way to it on a short screen instead of covering it.
-            maxHeight: big
-              ? 'none'
-              : toolbar
-                ? {
-                    xs: `min(40vh, calc(100vh - ${TOOLBAR_CLEARANCE + 66}px))`,
-                    sm: `min(56vh, 430px, calc(100vh - ${TOOLBAR_CLEARANCE}px))`,
-                  }
-                : { xs: '40vh', sm: 'min(56vh, 430px)' },
-            ...(toolbar && !big && { [SHORT_SCREEN]: { maxHeight: 'min(56vh, 430px)' } }),
+            maxHeight: big ? 'none' : { xs: '40vh', sm: 'min(56vh, 430px)' },
             overflowY: 'auto',
             p: 1.5,
           }}
@@ -905,6 +875,5 @@ export function CatalogDock({
         </Box>
       )}
     </Paper>
-    </>
   )
 }

@@ -15,7 +15,7 @@ import ZoomIn from '@mui/icons-material/ZoomIn'
 import ZoomOut from '@mui/icons-material/ZoomOut'
 import Save from '@mui/icons-material/Save'
 import type { ToolMode } from '../drawing/tools'
-import { SHORT_SCREEN } from './dockLayout'
+import { TOOLBAR_LYING } from './toolbarLayout'
 
 interface CanvasToolbarProps {
   tool: ToolMode
@@ -33,10 +33,11 @@ interface CanvasToolbarProps {
 }
 
 /**
- * The mode switch, undo/zoom and save, upright down the right-hand side.
+ * The mode switch, undo/zoom and save, on the left-hand side.
  *
- * It carries no position of its own: `CatalogDock` shares that side and is the
- * only thing that knows how much of it is taken, so the dock places it.
+ * It carries no position of its own: it follows the storey buttons in the
+ * page's left-hand stack, so adding a storey pushes it down rather than
+ * running into it.
  *
  * Placing a door/window from the side palette also counts as a mode, so
  * neither button reads as active while that's in progress.
@@ -54,8 +55,8 @@ export function CanvasToolbar({
   canRedo,
 }: CanvasToolbarProps) {
   const { t } = useTranslation()
-  const lying = useMediaQuery(SHORT_SCREEN)
-  const tip = lying ? 'bottom' : 'left'
+  const lying = useMediaQuery(TOOLBAR_LYING)
+  const tip = lying ? 'bottom' : 'right'
   const divider = (
     <Divider
       flexItem
@@ -71,7 +72,8 @@ export function CanvasToolbar({
         display: 'flex',
         flexDirection: lying ? 'row' : 'column',
         alignItems: 'center',
-        gap: 0.5,
+        // Tighter lying down: it shares a phone's width with the storey buttons.
+        gap: lying ? 0.25 : 0.5,
         p: 0.5,
         borderRadius: 2,
       }}
