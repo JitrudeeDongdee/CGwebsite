@@ -410,7 +410,7 @@ export function CatalogDock({
             // storey buttons.
             maxHeight: big || layout
               ? 'none'
-              : { xs: 'min(40vh, calc(100vh - 380px))', sm: 'min(56vh, 430px)' },
+              : { xs: 'min(40vh, calc(100vh - 412px))', sm: 'min(56vh, 430px)' },
             overflowY: 'auto',
             p: 1.5,
             '[data-sized=true] &': { width: 'auto', minWidth: 0, flexGrow: 1 },
