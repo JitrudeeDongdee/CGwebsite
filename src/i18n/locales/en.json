@@ -336,6 +336,7 @@
     "reset": "Reset view"
   },
   "gallery": {
+    "short": "House\nplans",
     "title": "Knock-down house plans",
     "hint": "Pick a plan to view or customize · your own designs can be uploaded too",
     "upload": "Upload a file",

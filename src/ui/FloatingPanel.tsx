@@ -42,8 +42,6 @@ interface FloatingPanelProps {
   defaults: Styles
   /** Shut: sizes to its contents and cannot be resized. */
   collapsed?: boolean
-  /** Keep a chosen width while shut. */
-  keepWidth?: boolean
   min?: { w: number; h: number }
   /** Floats above the panel without being part of its size. */
   above?: ReactNode
@@ -60,7 +58,6 @@ export function FloatingPanel({
   layout,
   defaults,
   collapsed = false,
-  keepWidth = false,
   min = { w: 200, h: 140 },
   above,
   children,
@@ -188,7 +185,6 @@ export function FloatingPanel({
         right: 'auto',
         bottom: 'auto',
         ...(sized && { width: rect.w, height: rect.h, minWidth: 0, maxWidth: '100%', maxHeight: '100%' }),
-        ...(collapsed && keepWidth && rect.w && { width: rect.w, maxWidth: '100%' }),
       }
     : {}
 

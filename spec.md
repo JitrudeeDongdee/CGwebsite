@@ -1617,7 +1617,14 @@ from 720px up; narrower than that there is no corner left beside the dock, so th
 Every menu could be, for a few hours; the owner then asked for the toolbar and the 2D/3D + floors card to
 stay put. Supersedes "the toolbar stands against the dock" above.
 - **Fixed**: the 2D/3D + floors card (top left) and the toolbar (top right), drawn by `DesignerPage` over
-  the movable panels so neither can be buried. The toolbar lies down on screens under 806px tall.
+  the movable panels so neither can be buried. The toolbar lies down on screens under 860px tall.
+- **The storey buttons are the toolbar's last section, in 2D and 3D** (`CanvasToolbar floors`), and 3D has the
+  toolbar too: undo, redo, reset camera, zoom, save. Move/draw are 2D only, as is removing a storey. The room the
+  toolbar takes is in `src/ui/toolbarSpace.ts`; the dock sizes itself from it. On a narrow phone on its side the
+  storeys go in the view card instead.
+- **Shut, the plan gallery is one icon** (`RailButton`, the same as a dock category) fixed in the bottom-left
+  corner, wherever the open panel was moved to; opening it brings back the panel's own place and size. Upload
+  and download are in the open panel. Below 720px it is still the bar along the bottom.
 - **Every menu shows its name** in the same `subtitle2` heading: มุมมอง (view card), เครื่องมือ (toolbar), the
   gallery title, and the dock's open tab. Below 720px the view card is the same card. Only exception: a narrow
   phone lying on its side (440px tall or less), where the toolbar has no height for a name.
