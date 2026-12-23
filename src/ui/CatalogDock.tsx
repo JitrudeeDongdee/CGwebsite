@@ -507,7 +507,7 @@ export function CatalogDock({
                       const selected = activeOpeningLabel === preset.labelKey
                       return (
                         <Swatch
-                          key={`${preset.kind}-${preset.width}`}
+                          key={preset.labelKey}
                           label={t(preset.labelKey)}
                           caption={t(preset.labelKey)}
                           selected={selected}
