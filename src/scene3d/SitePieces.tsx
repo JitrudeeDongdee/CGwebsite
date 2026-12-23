@@ -122,11 +122,19 @@ export function EntrySteps({
  * would cost a shadow map each and buy nothing in daylight, while the glow
  * is the part you actually see.
  */
-export function WallLights({ units, raise }: { units: OpeningUnit[]; raise: number }) {
+export function WallLights({
+  units,
+  raise,
+  night = false,
+}: {
+  units: OpeningUnit[]
+  raise: number
+  night?: boolean
+}) {
   const body = useSolid({ color: '#26282A', roughness: 0.5, metalness: 0.3 })
   const glow = useSolid(
     { color: '#FFE2B0', roughness: 1, metalness: 0 },
-    { emissive: new THREE.Color('#FFC46B'), emissiveIntensity: 1.4 },
+    { emissive: new THREE.Color('#FFC46B'), emissiveIntensity: night ? 3 : 1.4 },
   )
   const doors = units.filter((unit) => unit.kind === 'door' && unit.exterior && unit.outward)
 
@@ -160,6 +168,24 @@ export function WallLights({ units, raise }: { units: OpeningUnit[]; raise: numb
           </group>
         ))
       })}
+      {/* By night they do have to light something: one lamp per door, not per
+          sconce, no shadows, and capped — every light costs every pixel. */}
+      {night &&
+        doors
+          .slice(0, 3)
+          .map((door) => (
+            <pointLight
+              key={`lamp-${door.id}`}
+              position={[
+                door.x + door.outward!.x * 0.7,
+                raise + 2.1,
+                door.z + door.outward!.z * 0.7,
+              ]}
+              color="#FFC27A"
+              intensity={7}
+              distance={7}
+            />
+          ))}
     </>
   )
 }

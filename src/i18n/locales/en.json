@@ -329,7 +329,11 @@
   "view": {
     "title": "View",
     "plan": "2D plan",
-    "three": "3D"
+    "three": "3D",
+    "time": "Time of day",
+    "day": "Day",
+    "night": "Night",
+    "reset": "Reset view"
   },
   "gallery": {
     "title": "Knock-down house plans",

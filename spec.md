@@ -1602,6 +1602,17 @@ from 720px up; narrower than that there is no corner left beside the dock, so th
 - Starts open, closes to its header once a plan is picked. Shown in 2D and 3D.
 - The drawing hints share the corner: above the panel when it is shut, or open over an empty sheet.
 
+## Day / night, and the view card (2026-12-23)
+- **`Building3DOptions.night`**, a sun/moon toggle beside the 2D/3D one in `DesignerPage`. It is the mood of
+  the drawing, not the site theme, and is saved with the plan. In 3D: night gradient dome + environment, stars
+  as `<points>` (painted on the dome they read as smudges), a moon, cool light, glowing glazing, and warm point
+  lights in the largest rooms (max 5) and at exterior doors (max 3, needs `wallLights`). None cast shadows.
+  In 2D the sheet uses the dark theme through a nested `ThemeProvider`; on a site already in dark mode the day
+  sheet is therefore dark too.
+- **`FloorSwitcher`** shows "ชั้น 1" and a worded "+ เพิ่มชั้น" on a one-storey plan. In 3D it also holds
+  "ถอดหลังคา" (moved out of the dock's style tab) and "กลับมุมเริ่มต้น" (`resetToken` on `Scene3D`).
+  ⚠️ The reset spends the orbit's damping before moving the camera, or the leftover spin carries it off again.
+
 ## The gallery and the dock can be moved and resized (2026-12-23)
 Every menu could be, for a few hours; the owner then asked for the toolbar and the 2D/3D + floors card to
 stay put. Supersedes "the toolbar stands against the dock" above.

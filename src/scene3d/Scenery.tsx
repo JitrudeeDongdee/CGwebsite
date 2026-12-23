@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
 import type { Building3D } from '../drawing/building3d'
-import { skyDomeMap, skyEquirect } from './textures'
+import { nightDomeMap, nightEquirect, skyDomeMap, skyEquirect, starPositions } from './textures'
 
 /**
  * The direction the sun comes from. One constant, because the sky, the light
@@ -11,6 +11,12 @@ import { skyDomeMap, skyEquirect } from './textures'
  * everybody notices.
  */
 export const SUN_DIRECTION = new THREE.Vector3(0.55, 0.78, 0.42).normalize()
+
+/**
+ * Where the moon hangs: across the plot from the opening camera and low, so
+ * it sits in the strip of sky that view actually shows.
+ */
+const MOON_POSITION = new THREE.Vector3(-0.42, 0.1, -0.9).normalize().multiplyScalar(370)
 
 /** Radius of the sky dome, comfortably inside the camera's far plane. */
 const DOME_RADIUS = 400
@@ -26,8 +32,8 @@ const DOME_RADIUS = 400
  * of an entire architectural view around one backdrop. A gradient also costs
  * nothing and stays in step with the environment map by construction.
  */
-export function SkyDome() {
-  const map = useMemo(() => skyDomeMap(), [])
+export function SkyDome({ night = false }: { night?: boolean }) {
+  const map = useMemo(() => (night ? nightDomeMap() : skyDomeMap()), [night])
 
   return (
     <mesh renderOrder={-1}>
@@ -51,13 +57,13 @@ export function SkyDome() {
  * (which is what drei's `preset` environments do): the designer must keep
  * working offline and must not depend on someone else's asset host.
  */
-export function SkyEnvironment() {
+export function SkyEnvironment({ night = false }: { night?: boolean }) {
   const gl = useThree((three) => three.gl)
   const scene = useThree((three) => three.scene)
 
   useEffect(() => {
     const generator = new THREE.PMREMGenerator(gl)
-    const target = generator.fromEquirectangular(skyEquirect())
+    const target = generator.fromEquirectangular(night ? nightEquirect() : skyEquirect())
     scene.environment = target.texture
     // Reflections only — the sky mesh is what you actually see behind the
     // house, and a background set here would sit in front of it.
@@ -68,9 +74,40 @@ export function SkyEnvironment() {
       scene.environment = null
       target.dispose()
     }
-  }, [gl, scene])
+  }, [gl, scene, night])
 
   return null
+}
+
+/**
+ * Stars and moon. The stars are points, not part of the sky texture: painted
+ * on the dome each texel is several screen pixels wide and they read as smudges.
+ */
+export function NightSky() {
+  const stars = useMemo(() => starPositions(DOME_RADIUS * 0.97, 1400), [])
+
+  return (
+    <>
+    <points>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[stars, 3]} />
+      </bufferGeometry>
+      <pointsMaterial
+        color="#EAF0FF"
+        size={2}
+        sizeAttenuation={false}
+        transparent
+        opacity={0.85}
+        toneMapped={false}
+        depthWrite={false}
+      />
+    </points>
+    <mesh position={MOON_POSITION}>
+      <sphereGeometry args={[7, 24, 16]} />
+      <meshBasicMaterial color="#F4F1E2" toneMapped={false} />
+    </mesh>
+    </>
+  )
 }
 
 interface Spot {

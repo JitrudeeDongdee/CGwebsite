@@ -39,7 +39,7 @@ import { OpeningsView } from './Openings'
 import { FurnitureView } from './Furniture'
 import { useFixtureDrag } from './useFixtureDrag'
 import type { Point } from '../drawing/types'
-import { Planting, SUN_DIRECTION, SkyDome, SkyEnvironment } from './Scenery'
+import { NightSky, Planting, SUN_DIRECTION, SkyDome, SkyEnvironment } from './Scenery'
 import {
   EntrySteps,
   Fence,
@@ -90,6 +90,8 @@ export interface Building3DOptions {
   /** A gable in a different finish from the walls — a timber gable end. */
   gableWall?: WallMaterial
   gableColor?: string
+  /** After dark: moonlight, stars, and the lamps on in the house. */
+  night: boolean
 }
 
 /**
@@ -142,12 +144,15 @@ function Orbit({
   span,
   eaves,
   cutaway,
+  resetToken,
   controls,
 }: {
   target: [number, number, number]
   span: number
   eaves: number
   cutaway: boolean
+  /** Bumped to put the camera back where it opened. */
+  resetToken: number
   /** Handed out so a furniture drag can switch the camera off imperatively. */
   controls?: React.RefObject<OrbitControls | null>
 }) {
@@ -168,6 +173,23 @@ function Orbit({
     camera.position.set(...cameraFor(span, eaves, cutaway))
     ref.current?.update()
   }, [camera, cutaway, span, eaves])
+
+  // The target too, not just the position: panning moves both.
+  const lastReset = useRef(resetToken)
+  useEffect(() => {
+    if (lastReset.current === resetToken) return
+    lastReset.current = resetToken
+    const controls = ref.current
+    if (!controls) return
+    // An orbit still coasting would carry on from the new position. Updating
+    // once with damping off spends what is left of it first.
+    controls.enableDamping = false
+    controls.update()
+    camera.position.set(...cameraFor(span, eaves, cutaway))
+    controls.target.set(0, eaves * 0.75, 0)
+    controls.update()
+    controls.enableDamping = true
+  }, [resetToken, camera, cutaway, span, eaves])
 
   return (
     <orbitControls
@@ -572,10 +594,47 @@ function Furnishings({
   )
 }
 
+/** Every light costs every pixel, so a big house lights its largest rooms. */
+const MAX_ROOM_LAMPS = 5
+
+/** A warm lamp in each room, for the night view. No shadows: they are fill. */
+function RoomLamps({ floors }: { floors: FloorPlan[] }) {
+  const lamps = useMemo(
+    () =>
+      floors
+        .flatMap((floor, level) =>
+          (floor.rooms ?? []).map(({ polygon }) => ({
+            x: polygon.reduce((sum, p) => sum + p.x, 0) / polygon.length,
+            z: polygon.reduce((sum, p) => sum + p.y, 0) / polygon.length,
+            y: level * LEVEL_HEIGHT + 2.2,
+            area: Math.abs(shoelace(polygon)),
+          })),
+        )
+        .sort((a, b) => b.area - a.area)
+        .slice(0, MAX_ROOM_LAMPS),
+    [floors],
+  )
+
+  return (
+    <>
+      {lamps.map((lamp, i) => (
+        <pointLight
+          key={i}
+          position={[lamp.x, lamp.y, lamp.z]}
+          color="#FFC98A"
+          intensity={6 + Math.min(lamp.area, 30) * 0.4}
+          distance={9}
+        />
+      ))}
+    </>
+  )
+}
+
 export function Scene3D({
   floors,
   options,
   onReady,
+  resetToken = 0,
   activeFloor = 0,
   onFixtureDragStart,
   onFixtureDrag,
@@ -586,6 +645,8 @@ export function Scene3D({
   options: Building3DOptions
   /** Called once the first real frame has been drawn. */
   onReady?: () => void
+  /** Bump to send the camera back to its opening position. */
+  resetToken?: number
   /**
    * Which storey is being edited. Only its furniture can be dragged — a move
    * is applied to the active floor's plan, so dragging another storey's sofa
@@ -618,6 +679,7 @@ export function Scene3D({
     : 10
 
   const { eaves } = building
+  const { night } = options
   const raise = RAISE_HEIGHTS[options.raise] ?? 0
   const wallPattern = WALL_FINISH[options.wall].pattern
   /** Lit from one side so the massing reads, filled from the other. */
@@ -643,9 +705,10 @@ export function Scene3D({
       <FirstFrame onReady={onReady} />
 
       {/* Behind the sky, so there is something sane for the first frame. */}
-      <color attach="background" args={[sceneColors.background]} />
-      <SkyDome />
-      <SkyEnvironment />
+      <color attach="background" args={[night ? '#0B1533' : sceneColors.background]} />
+      <SkyDome night={night} />
+      <SkyEnvironment night={night} />
+      {night && <NightSky />}
 
       {/* The sky carries most of the ambient, so the hemisphere only tops it
           up — left at its old strength everything washed out. With the roof
@@ -653,9 +716,9 @@ export function Scene3D({
           each room into a black triangle, and the point of that view is to
           see the rooms. */}
       <hemisphereLight
-        intensity={options.showRoof ? 0.3 : 0.8}
-        color="#dceaf5"
-        groundColor="#8a8275"
+        intensity={night ? 0.55 : options.showRoof ? 0.3 : 0.8}
+        color={night ? '#7F9AD6' : '#dceaf5'}
+        groundColor={night ? '#2A3040' : '#8a8275'}
       />
       <directionalLight
         position={[
@@ -663,7 +726,10 @@ export function Scene3D({
           SUN_DIRECTION.y * sun,
           SUN_DIRECTION.z * sun,
         ]}
-        intensity={options.showRoof ? 2 : 1.25}
+        // By night this is the moon: same direction, so the elevation the
+        // customer is looking at stays readable, but cool and faint.
+        color={night ? '#A9BFF2' : '#ffffff'}
+        intensity={night ? 0.55 : options.showRoof ? 2 : 1.25}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-bias={-0.0004}
@@ -675,7 +741,7 @@ export function Scene3D({
         shadow-camera-bottom={-shadowExtent}
       />
       {/* Fill from the shaded side, so a north wall is not a black slab. */}
-      <directionalLight position={[-sun, sun * 0.7, -sun * 0.8]} intensity={0.35} />
+      <directionalLight position={[-sun, sun * 0.7, -sun * 0.8]} intensity={night ? 0.12 : 0.35} />
 
       <Orbit
         // Aimed above the middle of the walls, which drops the house in the
@@ -684,6 +750,7 @@ export function Scene3D({
         span={span}
         eaves={eaves}
         cutaway={!options.showRoof}
+        resetToken={resetToken}
         controls={orbitRef}
       />
 
@@ -701,12 +768,15 @@ export function Scene3D({
         <Piers bounds={building.bounds} raise={raise} />
         <RaisedSkirt bounds={building.bounds} raise={raise} />
         <EntrySteps units={building.openings} raise={raise} />
-        {options.wallLights && <WallLights units={building.openings} raise={raise} />}
+        {options.wallLights && (
+          <WallLights units={building.openings} raise={raise} night={night} />
+        )}
 
         {/* The house itself rides on the piers. Ground, planting, fence and
             the steps up to it stay where they are, so only the building
             moves — which is what lifting a house on piers means. */}
         <group position={[0, raise, 0]}>
+        {night && <RoomLamps floors={floors} />}
         {/* Lining the covered bay, under the roof, on the top storey —
             the only storey with the roof directly over it. */}
         {options.showRoof && (
@@ -748,6 +818,7 @@ export function Scene3D({
             units={building.openings}
             frame={options.frame}
             curtains={options.curtains}
+            night={night}
           />
         </Cutaway>
 

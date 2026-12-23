@@ -1,10 +1,14 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
+import Divider from '@mui/material/Divider'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
+import CameraswitchIcon from '@mui/icons-material/Cameraswitch'
+import RoofingIcon from '@mui/icons-material/Roofing'
 import { MAX_FLOORS } from '../drawing/floors'
 
 /**
@@ -16,9 +20,10 @@ import { MAX_FLOORS } from '../drawing/floors'
  * and it is stacked top storey first, the way a building is drawn in section,
  * so "ชั้น 2" is above "ชั้น 1" rather than beside it.
  *
- * With one floor it shows nothing but the add button: a lone "ชั้น 1" chip on
- * a single-storey house is a control that explains a concept nobody asked
- * about yet.
+ * In 2D the lone "ชั้น 1" chip shows even on a single-storey house, because
+ * the bare "+" it used to leave behind said nothing about what it would add.
+ * In 3D the same card holds the two controls that change what you are looking
+ * at: taking the roof off, and putting the camera back.
  */
 export function FloorSwitcher({
   count,
@@ -29,6 +34,9 @@ export function FloorSwitcher({
   mode = '2d',
   shown,
   onShow,
+  roofOff = false,
+  onRoofOff,
+  onResetView,
 }: {
   count: number
   active: number
@@ -45,6 +53,11 @@ export function FloorSwitcher({
   /** 3D only: the top storey shown, or null for the whole house. */
   shown?: number | null
   onShow?: (level: number | null) => void
+  /** 3D only: the roof is lifted off to look at the rooms. */
+  roofOff?: boolean
+  onRoofOff?: (off: boolean) => void
+  /** 3D only: camera back to where the view opened. */
+  onResetView?: () => void
 }) {
   const { t } = useTranslation()
   // Top storey first.
@@ -91,7 +104,7 @@ export function FloorSwitcher({
         </Tooltip>
       )}
 
-      {count > 1 &&
+      {(count > 1 || !threeD) &&
         levels.map((level) => {
           const selected = level === current
           const title = threeD
@@ -125,31 +138,72 @@ export function FloorSwitcher({
           )
         })}
 
-      <Box sx={{ display: 'flex', gap: 0.25, justifyContent: 'center' }}>
-        {!threeD && count < MAX_FLOORS && (
-          <Tooltip title={t('floors.add')} placement="right">
-            <ButtonBase
-              onClick={onAdd}
-              aria-label={t('floors.add')}
-              sx={{ p: 0.5, borderRadius: 1.5, color: 'text.secondary' }}
-            >
-              <AddIcon sx={{ fontSize: 18 }} />
-            </ButtonBase>
-          </Tooltip>
-        )}
-        {/* The ground floor cannot go: a house has one. */}
-        {!threeD && count > 1 && active > 0 && (
-          <Tooltip title={t('floors.remove', { n: active + 1 })} placement="right">
-            <ButtonBase
-              onClick={onRemove}
-              aria-label={t('floors.remove', { n: active + 1 })}
-              sx={{ p: 0.5, borderRadius: 1.5, color: 'text.secondary' }}
-            >
-              <DeleteIcon sx={{ fontSize: 18 }} />
-            </ButtonBase>
-          </Tooltip>
-        )}
-      </Box>
+      {!threeD && count < MAX_FLOORS && (
+        <PanelAction icon={<AddIcon sx={{ fontSize: 18 }} />} label={t('floors.add')} onClick={onAdd} />
+      )}
+      {/* The ground floor cannot go: a house has one. */}
+      {!threeD && count > 1 && active > 0 && (
+        <PanelAction
+          icon={<DeleteIcon sx={{ fontSize: 18 }} />}
+          label={t('floors.remove', { n: active + 1 })}
+          onClick={onRemove}
+        />
+      )}
+
+      {threeD && (
+        <>
+          {count > 1 && <Divider sx={{ my: 0.25 }} />}
+          <PanelAction
+            icon={<RoofingIcon sx={{ fontSize: 18 }} />}
+            label={t('building3d.cutaway')}
+            pressed={roofOff}
+            onClick={() => onRoofOff?.(!roofOff)}
+          />
+          <PanelAction
+            icon={<CameraswitchIcon sx={{ fontSize: 18 }} />}
+            label={t('view.reset')}
+            onClick={() => onResetView?.()}
+          />
+        </>
+      )}
     </Box>
+  )
+}
+
+/** An icon and its words, on one line of the card. */
+function PanelAction({
+  icon,
+  label,
+  onClick,
+  pressed,
+}: {
+  icon: ReactNode
+  label: string
+  onClick: () => void
+  /** Set for a toggle; left out for a plain action. */
+  pressed?: boolean
+}) {
+  return (
+    <ButtonBase
+      onClick={onClick}
+      aria-pressed={pressed}
+      sx={{
+        px: 1,
+        py: 0.5,
+        gap: 0.75,
+        justifyContent: 'flex-start',
+        borderRadius: 1.5,
+        border: 1,
+        borderColor: pressed ? 'primary.main' : 'transparent',
+        bgcolor: pressed ? 'action.selected' : 'transparent',
+        color: pressed ? 'primary.main' : 'text.secondary',
+        '&:hover': { bgcolor: 'action.hover' },
+      }}
+    >
+      {icon}
+      <Typography variant="caption" sx={{ fontWeight: pressed ? 700 : 400, lineHeight: 1.2 }}>
+        {label}
+      </Typography>
+    </ButtonBase>
   )
 }
