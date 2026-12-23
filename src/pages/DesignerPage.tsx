@@ -490,8 +490,11 @@ export function DesignerPage() {
       count={floorCount}
       active={activeFloor}
       onSelect={selectFloor}
-      onAdd={() => {
-        addFloor()
+      // Nothing drawn below: both starts are the same empty sheet.
+      choose={state.walls.length > 0}
+      onAdd={(start) => {
+        addFloor(start)
+        setFitToken((n) => n + 1)
         setShownFloor(null) // in 3D, show the storey just added
       }}
       onRemove={removeFloor}
@@ -624,6 +627,8 @@ export function DesignerPage() {
       <PlanEditor
         state={state}
         underlay={floorBelow}
+        title={floorCount > 1 ? t('floors.planOf', { n: activeFloor + 1 }) : undefined}
+        upper={activeFloor > 0}
         rooms={rooms}
         exteriorWallIds={exteriorWallIds}
         addWall={addWall}

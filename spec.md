@@ -1638,6 +1638,17 @@ stay put. Supersedes "the toolbar stands against the dock" above.
 - The dock's expand button still gives the full-height column; it clears the dock's own position.
 - **Below 720px the menus stay docked as before**: the dock is most of the width there.
 
+## A new storey no longer looks like the one below (2026-12-23)
+Supersedes "a new storey is a deep COPY" (2026-11-13): a full copy was indistinguishable from floor 1.
+- **"เพิ่มชั้น" asks what to start from** (`FloorStart`): `shell` = the outer walls only (`outerShell` in
+  `drawing/floors.ts`; joints left by interior walls are merged back into one wall) or `copy` = everything.
+  An empty ground floor, or one with nothing closed yet, is copied as is.
+- **With two storeys the sheet is titled** "แปลนชั้น N" above the grid bubbles (`PlanSheet title`), the upper one
+  is on a tinted sheet (`scene.backgroundUpper`, light and dark), and the storey below is traced in dashes.
+  `fitView(bounds, titled)` leaves room for the title; adding a storey re-frames the plan.
+- **A shell has no windows or doors**, so in 3D the upper storey is blank walls until they are added.
+- Not built: stairs, and turning the plan in 90 degree steps.
+
 ## Current state
 **Article covers + diagrams + navbar link + a shareable 3D sample — branch `claude/articles-visuals-nav-3d`, opened as a PR for a human to merge (2026-12-14).** On top of the three new articles: each knock-down-house article now carries a real cover photo and one hand-drawn theme-aware bilingual SVG diagram; `/articles` is in the header nav; and the budget article links to a built-in 3D sample house (`/design/t/budget-1bed-6x4`) that opens for logged-out readers. All article-schema additions are append-only/optional. See the "Article covers, hand-drawn diagrams…" section above for details and verification (build + lint exit 0; browser-verified in light/dark and logged-out).
 
