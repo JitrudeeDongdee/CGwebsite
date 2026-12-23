@@ -39,23 +39,6 @@ const BANNER_HEIGHT = {
   lg: `min(600px, ${BANNER_MAX})`,
 }
 
-/**
- * Clamp Thai copy to `lines`.
- *
- * `maxHeight` sits deliberately SHORT of the exact line boundary: Thai tone
- * marks and upper vowels are drawn well above their baseline, so a clamp at
- * exactly N line-heights lets the top of the next line poke through the cut
- * (see MEMORY.md).
- */
-const clamp = (lines: number, lineHeight: number) => ({
-  display: '-webkit-box',
-  WebkitBoxOrient: 'vertical' as const,
-  WebkitLineClamp: lines,
-  overflow: 'hidden',
-  lineHeight,
-  maxHeight: `${(lines * lineHeight - 0.15).toFixed(2)}em`,
-})
-
 export function HeroBanner({
   hero,
   heroImages,
@@ -135,7 +118,10 @@ export function HeroBanner({
                 {hero.eyebrow}
               </Typography>
 
-              {/* Stays the page's h1 — the local-search headline lives here. */}
+              {/* Stays the page's h1 — the local-search headline lives here.
+                  Deliberately not clamped: a clip box cut the lower vowels off
+                  the last line, and on a phone it dropped the end of the longer
+                  titles. The copy is fixed, and even four lines fit the banner. */}
               <Typography
                 variant="h1"
                 sx={{
@@ -144,7 +130,7 @@ export function HeroBanner({
                   fontWeight: 700,
                   letterSpacing: '-0.01em',
                   textShadow: '0 2px 18px rgba(0,0,0,0.45)',
-                  ...clamp(2, 1.2),
+                  lineHeight: 1.3,
                 }}
               >
                 {hero.title}

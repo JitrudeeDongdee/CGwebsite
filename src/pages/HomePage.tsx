@@ -179,7 +179,7 @@ export function HomePage() {
       <StatsSection stats={stats} />
       {/* <FinalCtaSection cat={cat} ctaTo={ctaTo} ctaPrimary={hero.ctaPrimary} />
           — needs `ctaTo` back (see the hero comment above). */}
-      {/* Floating quick-switch: hides on scroll-down, reappears on scroll-up. */}
+      {/* Floating quick-switch: on screen once the strip at the top is not. */}
       <FloatingServiceBar services={services} cat={cat} />
     </Box>
   )
