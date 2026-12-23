@@ -5,6 +5,7 @@ import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Tooltip from '@mui/material/Tooltip'
 import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
+import useMediaQuery from '@mui/material/useMediaQuery'
 import OpenWith from '@mui/icons-material/OpenWith'
 import Edit from '@mui/icons-material/Edit'
 import Undo from '@mui/icons-material/Undo'
@@ -14,8 +15,9 @@ import ZoomIn from '@mui/icons-material/ZoomIn'
 import ZoomOut from '@mui/icons-material/ZoomOut'
 import Save from '@mui/icons-material/Save'
 import type { ToolMode } from '../drawing/tools'
+import { SHORT_SCREEN } from './dockLayout'
 
-interface BottomToolbarProps {
+interface CanvasToolbarProps {
   tool: ToolMode
   onSelectTool: (type: 'select' | 'draw') => void
   onUndo: () => void
@@ -31,12 +33,15 @@ interface BottomToolbarProps {
 }
 
 /**
- * The mode switch, floating over the bottom of the canvas.
+ * The mode switch, undo/zoom and save, upright down the right-hand side.
+ *
+ * It carries no position of its own: `CatalogDock` shares that side and is the
+ * only thing that knows how much of it is taken, so the dock places it.
  *
  * Placing a door/window from the side palette also counts as a mode, so
  * neither button reads as active while that's in progress.
  */
-export function BottomToolbar({
+export function CanvasToolbar({
   tool,
   onSelectTool,
   onUndo,
@@ -47,19 +52,24 @@ export function BottomToolbar({
   saving,
   canUndo,
   canRedo,
-}: BottomToolbarProps) {
+}: CanvasToolbarProps) {
   const { t } = useTranslation()
+  const lying = useMediaQuery(SHORT_SCREEN)
+  const tip = lying ? 'bottom' : 'left'
+  const divider = (
+    <Divider
+      flexItem
+      orientation={lying ? 'vertical' : 'horizontal'}
+      sx={lying ? { mx: 0.25 } : { my: 0.25 }}
+    />
+  )
 
   return (
     <Paper
       elevation={3}
       sx={{
-        position: 'absolute',
-        bottom: 16,
-        // Left, not centred: the catalogue dock owns the bottom-right corner,
-        // and a centred bar drifts under it as the dock widens.
-        left: 16,
         display: 'flex',
+        flexDirection: lying ? 'row' : 'column',
         alignItems: 'center',
         gap: 0.5,
         p: 0.5,
@@ -68,65 +78,66 @@ export function BottomToolbar({
     >
       <ToggleButtonGroup
         exclusive
+        orientation={lying ? 'horizontal' : 'vertical'}
         size="small"
         value={tool.type === 'opening' ? null : tool.type}
         onChange={(_, next: 'select' | 'draw' | null) => {
           if (next) onSelectTool(next)
         }}
       >
-        <ToggleButton value="select" sx={{ px: 1.5 }}>
-          <Tooltip title={t('tools.select')}>
+        <ToggleButton value="select" sx={{ p: 0.75 }}>
+          <Tooltip placement={tip} title={t('tools.select')}>
             <OpenWith fontSize="small" />
           </Tooltip>
         </ToggleButton>
-        <ToggleButton value="draw" sx={{ px: 1.5 }}>
-          <Tooltip title={t('tools.draw')}>
+        <ToggleButton value="draw" sx={{ p: 0.75 }}>
+          <Tooltip placement={tip} title={t('tools.draw')}>
             <Edit fontSize="small" />
           </Tooltip>
         </ToggleButton>
       </ToggleButtonGroup>
 
-      <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
+      {divider}
 
-      <Tooltip title={t('contextMenu.undo')}>
+      <Tooltip placement={tip} title={t('contextMenu.undo')}>
         <span>
           <IconButton size="small" disabled={!canUndo} onClick={onUndo}>
             <Undo fontSize="small" />
           </IconButton>
         </span>
       </Tooltip>
-      <Tooltip title={t('contextMenu.redo')}>
+      <Tooltip placement={tip} title={t('contextMenu.redo')}>
         <span>
           <IconButton size="small" disabled={!canRedo} onClick={onRedo}>
             <Redo fontSize="small" />
           </IconButton>
         </span>
       </Tooltip>
-      <Tooltip title={t('tools.fit')}>
+      <Tooltip placement={tip} title={t('tools.fit')}>
         <IconButton size="small" onClick={onFit}>
           <CenterFocusStrong fontSize="small" />
         </IconButton>
       </Tooltip>
 
-      <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
+      {divider}
 
       {/* Zoom has to be here now: a plain wheel scrolls the page so the
           sample plans below can be reached, which left the pointer with no
           way to zoom but ctrl/⌘ + wheel. */}
-      <Tooltip title={t('tools.zoomOut')}>
+      <Tooltip placement={tip} title={t('tools.zoomOut')}>
         <IconButton size="small" onClick={() => onZoom(1.25)}>
           <ZoomOut fontSize="small" />
         </IconButton>
       </Tooltip>
-      <Tooltip title={t('tools.zoomIn')}>
+      <Tooltip placement={tip} title={t('tools.zoomIn')}>
         <IconButton size="small" onClick={() => onZoom(1 / 1.25)}>
           <ZoomIn fontSize="small" />
         </IconButton>
       </Tooltip>
 
-      <Divider orientation="vertical" flexItem sx={{ mx: 0.5 }} />
+      {divider}
 
-      <Tooltip title={t('plans.save')}>
+      <Tooltip placement={tip} title={t('plans.save')}>
         <span>
           <IconButton size="small" onClick={onSave} disabled={saving} color="primary">
             <Save fontSize="small" />
