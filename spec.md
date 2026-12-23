@@ -1626,7 +1626,7 @@ stay put. Supersedes "the toolbar stands against the dock" above.
   corner, wherever the open panel was moved to; opening it brings back the panel's own place and size. Upload
   and download are in the open panel. Below 720px it is still the bar along the bottom.
 - **Every menu shows its name** in the same `subtitle2` heading: มุมมอง (view card), เครื่องมือ (toolbar), the
-  gallery title, and the dock's open tab. Below 720px the view card is the same card. Only exception: a narrow
+  gallery title, and ตกแต่ง (the dock), whose open category is named below it, or beside it on a phone. Below 720px the view card is the same card. Only exception: a narrow
   phone lying on its side (440px tall or less), where the toolbar has no height for a name.
 - **Movable**: `src/ui/FloatingPanel.tsx` wraps the plan gallery and the catalogue dock. Drag the grip to
   move, any edge or corner to resize, double-click the grip to put one back. Arrow keys on a focused grip
