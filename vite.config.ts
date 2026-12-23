@@ -178,6 +178,11 @@ function secretGuard(mode: string): Plugin {
 export default defineConfig(({ mode }) => ({
   // devApi is development-only (apply: 'serve') — see vite-dev-api.mts.
   plugins: [secretGuard(mode), react(), siteMeta(), devApi()],
+  // Bump the number to give every bundle a new URL. File names are content
+  // hashes, so a browser that cached a bad response under one keeps it until
+  // that file changes; a new folder is the only way to reach it. Must stay
+  // under assets/, which functions/_middleware.ts guards.
+  build: { assetsDir: 'assets/2' },
   // Honour the PORT the launcher assigns (autoPort); fall back to Vite's default.
   server: { port: process.env.PORT ? Number(process.env.PORT) : undefined },
 }))

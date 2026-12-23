@@ -463,4 +463,6 @@ that JS URL for up to 4 hours. `/version` showing the new sha does not mean ever
 **Correct behavior**: a missing `/assets/*` file must answer 404 with `no-store`, which
 `functions/_middleware.ts` now does, so a plain reload recovers. Still, after a deploy wait until `curl` of `/design` names the new bundle AND that bundle returns a
 JavaScript content type before opening the page. To repair a stuck browser, hard-refresh, or
-`fetch(<script url>, { cache: 'reload' })` and reload.
+`fetch(<script url>, { cache: 'reload' })` and reload. That repairs one browser. The
+404 does nothing for browsers that already cached the HTML, because an unchanged bundle keeps its name:
+bump `build.assetsDir` in `vite.config.ts` (`assets/2` → `assets/3`) so every bundle gets a new URL.
