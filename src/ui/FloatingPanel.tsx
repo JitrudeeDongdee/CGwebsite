@@ -30,8 +30,6 @@ interface Start {
   h: number
   cw: number
   ch: number
-  scale: number
-  row: boolean
   rect: PanelRect | undefined
 }
 
@@ -42,14 +40,6 @@ interface FloatingPanelProps {
   layout: FloatingLayout
   /** Where it sits, and how large it may get, until the visitor moves it. */
   defaults: Styles
-  /**
-   * What resizing does. `box`: any width and height, contents reflow (they can
-   * style themselves on `[data-sized=true] &`). `scale`: grows as a whole.
-   * `strip`: as `scale`, and pulled wider than it is tall it lies down.
-   */
-  resize: 'box' | 'scale' | 'strip'
-  /** `strip` only: lying down by default. */
-  row?: boolean
   /** Shut: sizes to its contents and cannot be resized. */
   collapsed?: boolean
   /** Keep a chosen width while shut. */
@@ -57,7 +47,8 @@ interface FloatingPanelProps {
   min?: { w: number; h: number }
   /** Floats above the panel without being part of its size. */
   above?: ReactNode
-  children: ReactNode | ((row: boolean) => ReactNode)
+  /** Can style itself on `[data-sized=true] &`, once a size has been chosen. */
+  children: ReactNode
 }
 
 /**
@@ -68,8 +59,6 @@ export function FloatingPanel({
   id,
   layout,
   defaults,
-  resize,
-  row: defaultRow = false,
   collapsed = false,
   keepWidth = false,
   min = { w: 200, h: 140 },
@@ -106,9 +95,7 @@ export function FloatingPanel({
   }, [])
 
   const rect = live ?? layout.rects[id]
-  const row = rect?.row ?? defaultRow
-  const scale = rect?.scale ?? 1
-  const sized = resize === 'box' && !collapsed && rect?.w !== undefined
+  const sized = !collapsed && rect?.w !== undefined
 
   const snapshot = (handle: Handle | null): Start | null => {
     const node = el.current
@@ -122,8 +109,6 @@ export function FloatingPanel({
       h: node.offsetHeight,
       cw: parent.clientWidth,
       ch: parent.clientHeight,
-      scale,
-      row,
       rect: layout.rects[id],
     }
   }
@@ -142,29 +127,11 @@ export function FloatingPanel({
     const roomH = hy < 0 ? s.y + s.h : s.ch - s.y
     let w = s.w + hx * dx
     let h = s.h + hy * dy
-    let extra: Partial<PanelRect>
-    if (resize === 'box') {
-      w = clamp(w, Math.min(min.w, roomW), roomW)
-      h = clamp(h, Math.min(min.h, roomH), roomH)
-      extra = { w, h }
-    } else {
-      const natural = { w: s.w / s.scale, h: s.h / s.scale }
-      const lying = resize === 'strip' ? w > h : s.row
-      const flipped = lying !== s.row
-      if (flipped) [natural.w, natural.h] = [natural.h, natural.w]
-      const byW = w / natural.w
-      const byH = h / natural.h
-      // Follow whichever edge is being pulled; once it has turned, its length.
-      const wanted = flipped
-        ? lying ? byW : byH
-        : Math.abs(byW - s.scale) > Math.abs(byH - s.scale) ? byW : byH
-      const next = Math.max(0.75, Math.min(2, wanted, s.cw / natural.w, s.ch / natural.h))
-      w = natural.w * next
-      h = natural.h * next
-      extra = { scale: next, row: resize === 'strip' ? lying : undefined }
-    }
+    w = clamp(w, Math.min(min.w, roomW), roomW)
+    h = clamp(h, Math.min(min.h, roomH), roomH)
     return {
-      ...extra,
+      w,
+      h,
       x: clamp(hx < 0 ? s.x + s.w - w : s.x, 0, Math.max(0, s.cw - w)),
       y: clamp(hy < 0 ? s.y + s.h - h : s.y, 0, Math.max(0, s.ch - h)),
     }
@@ -224,7 +191,6 @@ export function FloatingPanel({
         ...(collapsed && keepWidth && rect.w && { width: rect.w, maxWidth: '100%' }),
       }
     : {}
-  const sideGrip = resize === 'strip' && row
 
   return (
     <Box
@@ -248,7 +214,7 @@ export function FloatingPanel({
         elevation={6}
         sx={{
           display: 'flex',
-          flexDirection: sideGrip ? 'row' : 'column',
+          flexDirection: 'column',
           flex: '1 1 auto',
           minHeight: 0,
           borderRadius: 2,
@@ -268,7 +234,7 @@ export function FloatingPanel({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            ...(sideGrip ? { width: 16 } : { height: 16 }),
+            height: 16,
             cursor: live ? 'grabbing' : 'grab',
             touchAction: 'none',
             bgcolor: 'action.hover',
@@ -278,7 +244,8 @@ export function FloatingPanel({
           <Box
             component="span"
             sx={{
-              ...(sideGrip ? { width: 4, height: 22 } : { width: 28, height: 4 }),
+              width: 28,
+              height: 4,
               borderRadius: 2,
               bgcolor: 'text.disabled',
             }}
@@ -291,10 +258,9 @@ export function FloatingPanel({
             minWidth: 0,
             display: 'flex',
             flexDirection: 'column',
-            zoom: scale,
           }}
         >
-          {typeof children === 'function' ? children(row) : children}
+          {children}
         </Box>
       </Paper>
 

@@ -315,7 +315,6 @@ export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGal
       <FloatingPanel
         id="gallery"
         layout={layout}
-        resize="box"
         collapsed={!open}
         keepWidth
         defaults={{
