@@ -9,7 +9,7 @@
   "canvas": {
     "hint": "Click to start a wall · move, then click again to place it · Esc or right-click to cancel",
     "hint2": "Drag a corner to move it · right-click (when not drawing) to delete/copy · Ctrl+Z to undo",
-    "zoomHint": "Scroll or pinch to zoom · sample plans are in the bar at the bottom"
+    "zoomHint": "Scroll or pinch to zoom · sample plans are at the bottom"
   },
   "templates": {
     "title": "Starter plans",

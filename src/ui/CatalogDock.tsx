@@ -144,6 +144,8 @@ export interface OpeningTool {
 interface CatalogDockProps {
   /** The canvas toolbar, laid out against the dock's left edge. */
   toolbar?: ReactNode
+  /** Fills the space left of the toolbar. */
+  leading?: ReactNode
   view: 'plan' | 'three'
   /** 2D: what is armed right now. */
   tool: ToolMode
@@ -248,6 +250,7 @@ function PillRow<T extends string | number>({
 
 export function CatalogDock({
   toolbar,
+  leading,
   view,
   tool,
   onSelectWallType,
@@ -301,7 +304,7 @@ export function CatalogDock({
   const side = open && big
 
   return (
-    // One row (a column on a phone): the toolbar, then the dock. Laid out
+    // One row (a column on a phone): the plan gallery, the toolbar, the dock. Laid out
     // together so the bar always stands against the dock, whatever width the
     // dock is at. The row itself lets the pointer through to the drawing.
     <Box
@@ -327,6 +330,21 @@ export function CatalogDock({
             }),
       }}
     >
+      {leading && (
+        <Box
+          sx={{
+            flex: '1 1 0',
+            minWidth: 0,
+            maxWidth: 480,
+            mr: 'auto', // out to the left edge, away from the toolbar
+            // Doubled to outrank the row's own rule for its children.
+            '&&': { pointerEvents: 'none' },
+            ...(side && { ml: 1.5, mb: 1.5 }),
+          }}
+        >
+          {leading}
+        </Box>
+      )}
       {toolbar && (
         <Box sx={{ flexShrink: 0, ...(side && { mb: { sm: 1.5 }, mr: { xs: 1, sm: 0 } }) }}>
           {toolbar}

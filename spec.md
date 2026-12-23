@@ -1594,6 +1594,14 @@ and "A plain wheel scrolls the page again" (both 2026-11-13).
   `cg:designer-gallery-view` is no longer read. Upload/download stay on the bar, icons only below `md`.
 - **A plain wheel zooms the plan** now that there is no page to scroll; pinch and ctrl/⌘ + wheel still do.
 
+## The plan gallery is a panel in the bottom-left corner (2026-12-23)
+The owner drew the box: left of the toolbar, bottom of the drawing. Replaces the bottom bar above
+from 720px up; narrower than that there is no corner left beside the dock, so the bar stays.
+- `PlanGallery corner` is passed to `CatalogDock` as `leading`, the first item of the row that already
+  holds the toolbar and the dock, so the three cannot overlap (max 480px wide, 430px tall).
+- Starts open, closes to its header once a plan is picked. Shown in 2D and 3D.
+- The drawing hints share the corner: above the panel when it is shut, or open over an empty sheet.
+
 ## Current state
 **Article covers + diagrams + navbar link + a shareable 3D sample — branch `claude/articles-visuals-nav-3d`, opened as a PR for a human to merge (2026-12-14).** On top of the three new articles: each knock-down-house article now carries a real cover photo and one hand-drawn theme-aware bilingual SVG diagram; `/articles` is in the header nav; and the budget article links to a built-in 3D sample house (`/design/t/budget-1bed-6x4`) that opens for logged-out readers. All article-schema additions are append-only/optional. See the "Article covers, hand-drawn diagrams…" section above for details and verification (build + lint exit 0; browser-verified in light/dark and logged-out).
 

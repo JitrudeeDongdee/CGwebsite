@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Paper from '@mui/material/Paper'
 import Box from '@mui/material/Box'
@@ -44,15 +44,20 @@ interface PlanGalleryProps {
   /** Every storey of the plan on screen, for the download. */
   currentFloors: DrawingState[]
   onLoadPlan: (floors: DrawingState | DrawingState[], finish?: HouseFinish) => void
+  /** A panel in the bottom-left corner of the drawing, rather than a bar. */
+  corner?: boolean
+  /** The drawing hints, which share that corner and sit above the panel. */
+  hint?: ReactNode
 }
 
 /**
  * How much of the gallery is showing.
  *
- * The page does not scroll, so the gallery is a slim bar along the bottom and
- * the plans open OVER the drawing: a click (or a drag up) shows one row, a
- * further drag up the full grid. It always starts closed and closes once a
- * plan is picked, since open it covers the toolbar and the dock.
+ * In the corner it is open (`full`) or shut, and starts open. On a screen too
+ * narrow for that it is a slim bar along the bottom and the plans open OVER the
+ * drawing: a click (or a drag up) shows one row, a further drag up the full
+ * grid. That one starts shut, since open it covers the toolbar and the dock.
+ * Both close once a plan is picked.
  */
 type GalleryView = 'hidden' | 'row' | 'full'
 const VIEW_ORDER: GalleryView[] = ['hidden', 'row', 'full']
@@ -121,7 +126,7 @@ function PlanCard({
   )
 }
 
-export function PlanGallery({ currentFloors, onLoadPlan }: PlanGalleryProps) {
+export function PlanGallery({ currentFloors, onLoadPlan, corner = false, hint }: PlanGalleryProps) {
   const { t } = useTranslation()
   const { requireAuth } = useAuth()
   const navigate = useNavigate()
@@ -129,7 +134,7 @@ export function PlanGallery({ currentFloors, onLoadPlan }: PlanGalleryProps) {
   const [customPlans, setCustomPlans] = useState<GalleryPlan[]>([])
   const [savedPlans, setSavedPlans] = useState<GalleryPlan[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [view, setView] = useState<GalleryView>('hidden')
+  const [view, setView] = useState<GalleryView>(corner ? 'full' : 'hidden')
 
   // The gesture's own bookkeeping. Refs, not state: these are read inside
   // pointer handlers during the same gesture that writes them, and a state
@@ -250,6 +255,128 @@ export function PlanGallery({ currentFloors, onLoadPlan }: PlanGalleryProps) {
   const handleDownload = () =>
     requireAuth(() => downloadJson('house-plan.json', planFileToJson(currentFloors, 'My plan')))
 
+  const fileTools = (
+    <>
+      {[
+        { label: t('gallery.upload'), Icon: UploadFileIcon, onClick: handleUploadClick },
+        { label: t('gallery.download'), Icon: DownloadIcon, onClick: handleDownload },
+      ].map(({ label, Icon, onClick }) => (
+        <Button
+          key={label}
+          size="small"
+          variant="outlined"
+          aria-label={label}
+          title={label}
+          onClick={onClick}
+          sx={{ flexShrink: 0, minWidth: 0, gap: 0.5 }}
+        >
+          <Icon fontSize="small" />
+          {/* Icons alone where the words would crowd out the title. */}
+          <Box component="span" sx={{ display: corner ? 'none' : { xs: 'none', md: 'inline' } }}>
+            {label}
+          </Box>
+          <LockIcon sx={{ fontSize: 14, opacity: 0.6 }} />
+        </Button>
+      ))}
+
+      <input
+        ref={fileInput}
+        type="file"
+        accept=".json,application/json"
+        hidden
+        onChange={handleFile}
+      />
+    </>
+  )
+
+  const cards = [...savedPlans, ...customPlans, ...builtInPlans].map((plan) => (
+    <PlanCard
+      key={plan.key}
+      plan={plan}
+      label={plan.translate ? t(plan.name) : plan.name}
+      onClick={() => {
+        // Open, it would sit over the plan just picked.
+        setView('hidden')
+        if (plan.savedId) navigate(`/design/${plan.savedId}`)
+        else onLoadPlan(plan.floors ?? plan.state, plan.finish)
+      }}
+    />
+  ))
+
+  if (corner) {
+    const open = view !== 'hidden'
+    return (
+      <>
+        {/* Over an open panel the hints would run across the drawing, so there
+            they only show while the sheet is empty. */}
+        {hint && (!open || currentFloors.every((floor) => floor.walls.length === 0)) && (
+          <Box
+            sx={{
+              mb: 1,
+              pointerEvents: 'none',
+              // No room for both between the storey buttons and the panel.
+              ...(open && { '@media (max-height: 760px)': { display: 'none' } }),
+            }}
+          >
+            {hint}
+          </Box>
+        )}
+        <Paper
+          elevation={8}
+          sx={{
+            pointerEvents: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            borderRadius: 2,
+            overflow: 'hidden',
+            // As tall as the dock may get, and never up into the storey buttons.
+            maxHeight: 'min(430px, 56vh, calc(100vh - 222px))',
+          }}
+        >
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, flexShrink: 0 }}>
+            <ButtonBase
+              aria-label={t('gallery.title')}
+              aria-expanded={open}
+              onClick={() => setView(open ? 'hidden' : 'full')}
+              sx={{ flexGrow: 1, minWidth: 0, height: 44, gap: 1, justifyContent: 'flex-start' }}
+            >
+              <KeyboardArrowUpIcon
+                fontSize="small"
+                color="action"
+                sx={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 120ms' }}
+              />
+              <Typography variant="subtitle2" noWrap>
+                {t('gallery.title')}
+              </Typography>
+            </ButtonBase>
+            {fileTools}
+          </Box>
+          {error && (
+            <Alert severity="error" onClose={() => setError(null)} sx={{ flexShrink: 0 }}>
+              {t('gallery.importError')}: {error}
+            </Alert>
+          )}
+          {open && (
+            <Box
+              sx={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+                gap: 1,
+                px: 1.5,
+                pb: 1.5,
+                minHeight: 0,
+                overflowY: 'auto',
+                '& > *': { width: 'auto', minWidth: 0 },
+              }}
+            >
+              {cards}
+            </Box>
+          )}
+        </Paper>
+      </>
+    )
+  }
+
   return (
     <Paper
       elevation={0}
@@ -322,35 +449,7 @@ export function PlanGallery({ currentFloors, onLoadPlan }: PlanGalleryProps) {
         </Typography>
       </ButtonBase>
 
-      {[
-        { label: t('gallery.upload'), Icon: UploadFileIcon, onClick: handleUploadClick },
-        { label: t('gallery.download'), Icon: DownloadIcon, onClick: handleDownload },
-      ].map(({ label, Icon, onClick }) => (
-        <Button
-          key={label}
-          size="small"
-          variant="outlined"
-          aria-label={label}
-          title={label}
-          onClick={onClick}
-          sx={{ flexShrink: 0, minWidth: 0, gap: 0.5 }}
-        >
-          <Icon fontSize="small" />
-          {/* Icons alone where the words would crowd out the title. */}
-          <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
-            {label}
-          </Box>
-          <LockIcon sx={{ fontSize: 14, opacity: 0.6 }} />
-        </Button>
-      ))}
-
-      <input
-        ref={fileInput}
-        type="file"
-        accept=".json,application/json"
-        hidden
-        onChange={handleFile}
-      />
+      {fileTools}
 
       {(error || view !== 'hidden') && (
         <Paper
@@ -375,18 +474,7 @@ export function PlanGallery({ currentFloors, onLoadPlan }: PlanGalleryProps) {
                   : { overflowX: 'auto', pb: 1, '::-webkit-scrollbar': { height: 8 } }),
               }}
             >
-              {[...savedPlans, ...customPlans, ...builtInPlans].map((plan) => (
-                <PlanCard
-                  key={plan.key}
-                  plan={plan}
-                  label={plan.translate ? t(plan.name) : plan.name}
-                  onClick={() => {
-                    setView('hidden')
-                    if (plan.savedId) navigate(`/design/${plan.savedId}`)
-                    else onLoadPlan(plan.floors ?? plan.state, plan.finish)
-                  }}
-                />
-              ))}
+              {cards}
             </Box>
           )}
         </Paper>
