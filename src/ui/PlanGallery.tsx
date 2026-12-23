@@ -366,7 +366,8 @@ export function PlanGallery({ currentFloors, onLoadPlan, corner = false, hint }:
                 pb: 1.5,
                 minHeight: 0,
                 overflowY: 'auto',
-                '& > *': { width: 'auto', minWidth: 0 },
+                // Doubled to outrank the card's own fixed width.
+                '&& > *': { width: '100%', minWidth: 0 },
               }}
             >
               {cards}
