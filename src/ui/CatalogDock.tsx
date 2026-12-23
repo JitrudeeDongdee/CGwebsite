@@ -22,6 +22,8 @@ import OpenInFullIcon from '@mui/icons-material/OpenInFull'
 import CloseFullscreenIcon from '@mui/icons-material/CloseFullscreen'
 
 import { WALL_TYPES } from '../drawing/wallTypes'
+import { FloatingPanel } from './FloatingPanel'
+import type { FloatingLayout } from './useFloatingLayout'
 import { OPENING_PRESETS } from '../drawing/openings'
 import { FIXTURE_CATALOG, FIXTURE_GROUPS } from '../drawing/fixtures'
 import { HOUSE_STYLES } from '../drawing/houseStyle'
@@ -144,8 +146,8 @@ export interface OpeningTool {
 interface CatalogDockProps {
   /** The canvas toolbar, laid out against the dock's left edge. */
   toolbar?: ReactNode
-  /** Fills the space left of the toolbar. */
-  leading?: ReactNode
+  /** Set when there is room for the dock to be a movable panel of its own. */
+  layout?: FloatingLayout
   view: 'plan' | 'three'
   /** 2D: what is armed right now. */
   tool: ToolMode
@@ -250,7 +252,7 @@ function PillRow<T extends string | number>({
 
 export function CatalogDock({
   toolbar,
-  leading,
+  layout,
   view,
   tool,
   onSelectWallType,
@@ -303,8 +305,623 @@ export function CatalogDock({
 
   const side = open && big
 
+  const besideToolbar = view === 'plan' && !layout?.rects.toolbar
+
+  const dock = (
+    <Paper
+      elevation={layout ? 0 : 8}
+      sx={{
+        display: 'flex',
+        flexDirection: { xs: 'column-reverse', sm: 'row' },
+        flexShrink: 0,
+        overflow: 'hidden',
+        width: { xs: '100%', sm: 'auto' },
+        borderRadius: 2,
+        ...(layout && { minHeight: 0, borderRadius: 0, '[data-sized=true] &': { flexGrow: 1 } }),
+        ...(layout && side && { flexGrow: 1 }),
+        ...(!layout && side && {
+          alignSelf: 'stretch',
+          width: { xs: '100%', sm: '33.333%' },
+          minWidth: { sm: 360 },
+          // On a phone it takes the height the toolbar leaves.
+          flex: { xs: '1 1 0', sm: '0 0 auto' },
+          minHeight: 0,
+          borderRadius: 0,
+          borderLeft: { sm: 1 },
+          borderColor: 'divider',
+        }),
+      }}
+    >
+      {/* The category rail: a column beside the panel on a desktop, a bar
+          under it on a phone, where a vertical rail would eat the width. */}
+      <Stack
+        direction={{ xs: 'row', sm: 'column' }}
+        sx={{
+          flexShrink: 0,
+          bgcolor: 'action.hover',
+          borderRight: { sm: 1 },
+          borderTop: { xs: 1, sm: 0 },
+          borderColor: { xs: 'divider', sm: 'divider' },
+          p: 0.5,
+          gap: 0.25,
+          overflowY: { sm: 'auto' },
+        }}
+      >
+        {tabs.map(({ id, labelKey, Icon }) => {
+          const selected = open && id === active
+          return (
+            <Tooltip key={id} title={t(labelKey)} placement="left">
+              <ButtonBase
+                onClick={() => {
+                  // Pressing the open category puts the house back in full
+                  // view; pressing any other one switches to it.
+                  if (open && id === active) setOpen(false)
+                  else {
+                    setTab(id)
+                    setOpen(true)
+                  }
+                }}
+                aria-label={t(labelKey)}
+                aria-pressed={selected}
+                sx={{
+                  flexDirection: 'column',
+                  gap: 0.125,
+                  flex: { xs: 1, sm: '0 0 auto' },
+                  width: { xs: 'auto', sm: 58 },
+                  // Thai labels wrap to two lines where English does not, so
+                  // the buttons are a fixed height rather than a ragged rail.
+                  minHeight: 50,
+                  py: 0.75,
+                  borderRadius: 1.5,
+                  color: selected ? 'primary.main' : 'text.secondary',
+                  bgcolor: selected ? 'background.paper' : 'transparent',
+                }}
+              >
+                <Icon fontSize="small" />
+                <Typography
+                  sx={{
+                    fontSize: 9.5,
+                    lineHeight: 1.15,
+                    fontWeight: selected ? 600 : 400,
+                    textAlign: 'center',
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                    // Short of the line boundary: a Thai tone mark on the
+                    // second line otherwise pokes through the cut (MEMORY.md).
+                    maxHeight: '2.15em',
+                  }}
+                >
+                  {t(labelKey)}
+                </Typography>
+              </ButtonBase>
+            </Tooltip>
+          )
+        })}
+      </Stack>
+
+      {open && (
+        <Box
+          sx={{
+            width: big ? 'auto' : { xs: 'auto', sm: 312 },
+            flexGrow: big ? 1 : 0,
+            // On a small phone, leave room above for the toolbar and the
+            // storey buttons.
+            maxHeight: big || layout
+              ? 'none'
+              : { xs: 'min(40vh, calc(100vh - 380px))', sm: 'min(56vh, 430px)' },
+            overflowY: 'auto',
+            p: 1.5,
+            '[data-sized=true] &': { width: 'auto', minWidth: 0, flexGrow: 1 },
+          }}
+        >
+          <Stack direction="row" sx={{ alignItems: 'center', mb: 1 }}>
+            <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
+              {t(tabs.find((item) => item.id === active)!.labelKey)}
+            </Typography>
+            <Tooltip title={t(big ? 'dock.shrink' : 'dock.expand')}>
+              <ButtonBase
+                onClick={() => {
+                    setBig(!big)
+                    // Both sizes have a place of their own.
+                    layout?.place('dock', null)
+                  }}
+                aria-label={t(big ? 'dock.shrink' : 'dock.expand')}
+                sx={{
+                  borderRadius: '50%',
+                  p: 0.5,
+                  color: 'text.secondary',
+                  display: { xs: 'none', sm: 'inline-flex' },
+                }}
+              >
+                {big ? (
+                  <CloseFullscreenIcon sx={{ fontSize: 16 }} />
+                ) : (
+                  <OpenInFullIcon sx={{ fontSize: 16 }} />
+                )}
+              </ButtonBase>
+            </Tooltip>
+            <Tooltip title={t('dock.collapse')}>
+              <ButtonBase
+                onClick={() => setOpen(false)}
+                aria-label={t('dock.collapse')}
+                sx={{ borderRadius: '50%', p: 0.5, color: 'text.secondary' }}
+              >
+                <KeyboardArrowDownIcon fontSize="small" />
+              </ButtonBase>
+            </Tooltip>
+          </Stack>
+
+          <Stack spacing={2}>
+            {active === 'walls' && (
+              <DockSection label={t('wallTypes.title')} hint={t('wallTypes.hint')}>
+                <SwatchGrid>
+                  {WALL_TYPES.map((wallType) => (
+                    <Swatch
+                      key={wallType.id}
+                      label={t(wallType.labelKey)}
+                      caption={t(wallType.labelKey)}
+                      hint={
+                        wallType.thickness
+                          ? `${(wallType.thickness * 100).toFixed(0)} cm`
+                          : t('wallTypes.autoHint')
+                      }
+                      selected={activeWallTypeId === wallType.id}
+                      onClick={() => onSelectWallType(wallType.id)}
+                    >
+                      <Box sx={{ transform: 'scale(1.4)' }}>
+                        <WallTypePreview thickness={wallType.thickness} />
+                      </Box>
+                    </Swatch>
+                  ))}
+                </SwatchGrid>
+              </DockSection>
+            )}
+
+            {active === 'openings' && (
+              <DockSection
+                label={t('openings.title')}
+                hint={activeOpening ? t('openings.placeHint') : t('openings.hint')}
+              >
+                <SwatchGrid>
+                  {OPENING_PRESETS.map((preset) => {
+                    // Keyed on the label, not kind+width: two presets can
+                    // share both and differ only by a flag.
+                    const selected = activeOpeningLabel === preset.labelKey
+                    return (
+                      <Swatch
+                        key={preset.labelKey}
+                        label={t(preset.labelKey)}
+                        caption={t(preset.labelKey)}
+                        selected={selected}
+                        onClick={() =>
+                          onSelectOpening(
+                            selected
+                              ? null
+                              : {
+                                  kind: preset.kind,
+                                  width: preset.width,
+                                  tall: preset.tall,
+                                  sliding: preset.sliding,
+                                  fullWall: preset.fullWall,
+                                  open: preset.open,
+                                  labelKey: preset.labelKey,
+                                },
+                          )
+                        }
+                      >
+                        <Box sx={{ transform: 'scale(1.4)' }}>
+                          <OpeningPreview kind={preset.kind} width={preset.width} />
+                        </Box>
+                      </Swatch>
+                    )
+                  })}
+                </SwatchGrid>
+              </DockSection>
+            )}
+
+            {active === 'furniture' && (
+              <>
+                <Typography variant="caption" color="text.secondary">
+                  {t('fixtures.hint')}
+                </Typography>
+                {/* One drawer per group, in catalogue order. Sixteen pieces in
+                    a single undivided grid meant hunting for the fridge among
+                    the beds; the split is the one the shop already uses. */}
+                {FIXTURE_GROUPS.map((group) => {
+                  const items = FIXTURE_CATALOG.filter((spec) => spec.group === group.id)
+                  if (items.length === 0) return null
+                  return (
+                    <DockSection key={group.id} label={t(group.labelKey)}>
+                      <SwatchGrid>
+                        {items.map((spec) => (
+                          <Swatch
+                            key={spec.kind}
+                            label={t(spec.labelKey)}
+                            caption={t(spec.labelKey)}
+                            hint={`${spec.width}×${spec.depth} m`}
+                            selected={activeFixture === spec.kind}
+                            onClick={() =>
+                              onSelectFixture(activeFixture === spec.kind ? null : spec.kind)
+                            }
+                          >
+                            <Box sx={{ transform: 'scale(1.4)' }}>
+                              {/* Follows the view, so the palette never shows
+                                  flat plan symbols beside a 3D house. */}
+                              <FixturePreview
+                                kind={spec.kind}
+                                view={view === 'three' ? '3d' : '2d'}
+                              />
+                            </Box>
+                          </Swatch>
+                        ))}
+                      </SwatchGrid>
+                    </DockSection>
+                  )
+                })}
+              </>
+            )}
+
+            {active === 'paint' && (
+              <>
+                <Typography variant="caption" color="text.secondary">
+                  {t('paint.hint')}
+                </Typography>
+
+                {/* Which face the brush writes. Inside and outside are kept
+                    apart because they always are: a brick elevation does not
+                    mean a brick living room. */}
+                <PillRow
+                  label={t('paint.face')}
+                  value={paintFace}
+                  values={['outside', 'inside'] as const}
+                  render={(item) => t(`paint.${item}`)}
+                  onChange={setPaintFace}
+                />
+
+                {paintFace === 'outside' && (
+                  <DockSection label={t('building3d.wallMaterial')}>
+                    <SwatchGrid>
+                      {WALL_MATERIALS.map((material) => (
+                        <Swatch
+                          key={material}
+                          label={t(`building3d.wallMat.${material}`)}
+                          caption={t(`building3d.wallMat.${material}`)}
+                          selected={paintMaterial === material}
+                          onClick={() => setPaintMaterial(material)}
+                        >
+                          <MaterialPreview
+                            pattern={WALL_FINISH[material].pattern}
+                            color={WALL_FINISH[material].defaultColor}
+                          />
+                        </Swatch>
+                      ))}
+                    </SwatchGrid>
+                  </DockSection>
+                )}
+
+                <DockSection label={t('paint.pickColor')}>
+                  <SwatchGrid>
+                    {WALL_COLORS.map((option) => {
+                      const armed =
+                        tool.type === 'paint' &&
+                        tool.face === paintFace &&
+                        tool.finish.color?.toLowerCase() === option.hex.toLowerCase()
+                      return (
+                        <Swatch
+                          key={option.id}
+                          size={SWATCH_SMALL}
+                          label={t(`building3d.color.${option.id}`)}
+                          color={option.hex}
+                          selected={armed}
+                          onClick={() =>
+                            onSelectPaint(
+                              armed
+                                ? null
+                                : {
+                                    face: paintFace,
+                                    finish: {
+                                      color: option.hex,
+                                      material: paintFace === 'outside' ? paintMaterial : undefined,
+                                    },
+                                  },
+                            )
+                          }
+                        />
+                      )
+                    })}
+                  </SwatchGrid>
+                </DockSection>
+
+                {tool.type === 'paint' && (
+                  <Typography variant="caption" color="primary" sx={{ fontWeight: 600 }}>
+                    {t('paint.armed')}
+                  </Typography>
+                )}
+
+                <Button size="small" variant="outlined" onClick={onResetPaint}>
+                  {t('paint.reset')}
+                </Button>
+              </>
+            )}
+
+            {active === 'style' && (
+              <>
+                <DockSection label={t('building3d.style')}>
+                  <SwatchGrid>
+                    {HOUSE_STYLES.map((style) => (
+                      <Swatch
+                        key={style.id}
+                        label={t(style.labelKey)}
+                        caption={t(style.labelKey)}
+                        // A style is a jump, not a toggle: every control below
+                        // stays live afterwards, so none of them is "the"
+                        // current style and nothing here reads as selected.
+                        selected={false}
+                        onClick={() => set(style.finish)}
+                        color={style.finish.wallColor}
+                      >
+                        <MaterialPreview
+                          pattern={WALL_FINISH[style.finish.wall ?? options.wall].pattern}
+                          color={style.finish.wallColor ?? options.wallColor}
+                        />
+                      </Swatch>
+                    ))}
+                  </SwatchGrid>
+                </DockSection>
+
+                <PillRow
+                  label={t('building3d.raise')}
+                  value={options.raise}
+                  values={['none', 'low', 'high'] as const}
+                  render={(item) => t(`building3d.raiseOpt.${item}`)}
+                  onChange={(raise) => set({ raise })}
+                />
+
+                <Stack>
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        size="small"
+                        checked={options.furniture}
+                        onChange={(event) => set({ furniture: event.target.checked })}
+                      />
+                    }
+                    label={<Typography variant="body2">{t('building3d.furniture')}</Typography>}
+                    sx={{ mr: 0 }}
+                  />
+                  <FormControlLabel
+                    control={
+                      <Switch
+                        size="small"
+                        checked={options.scenery}
+                        onChange={(event) => set({ scenery: event.target.checked })}
+                      />
+                    }
+                    label={<Typography variant="body2">{t('building3d.scenery')}</Typography>}
+                    sx={{ mr: 0 }}
+                  />
+                  {(
+                    [
+                      ['curtains', 'building3d.curtains'],
+                      ['wallLights', 'building3d.wallLights'],
+                      ['fence', 'building3d.fence'],
+                    ] as const
+                  ).map(([key, labelKey]) => (
+                    <FormControlLabel
+                      key={key}
+                      control={
+                        <Switch
+                          size="small"
+                          checked={options[key]}
+                          onChange={(event) => set({ [key]: event.target.checked })}
+                        />
+                      }
+                      label={<Typography variant="body2">{t(labelKey)}</Typography>}
+                      sx={{ mr: 0 }}
+                    />
+                  ))}
+                </Stack>
+              </>
+            )}
+
+            {active === 'roof' && (
+              <>
+                <DockSection label={t('building3d.roofShape')}>
+                  <SwatchGrid>
+                    {ROOF_SHAPES.map((shape) => (
+                      <Swatch
+                        key={shape}
+                        label={t(`building3d.roof.${shape}`)}
+                        caption={t(`building3d.roof.${shape}`)}
+                        selected={options.roof === shape}
+                        onClick={() => set({ roof: shape })}
+                      >
+                        <RoofShapePreview shape={shape} />
+                      </Swatch>
+                    ))}
+                  </SwatchGrid>
+                </DockSection>
+
+                {options.roof !== 'flat' && (
+                  <PillRow<RoofPitch>
+                    label={t('building3d.pitch')}
+                    value={options.pitch}
+                    values={ROOF_PITCHES}
+                    render={(item) => t(`building3d.pitches.${item}`)}
+                    onChange={(pitch) => set({ pitch })}
+                  />
+                )}
+
+                <PillRow<EavesDepth>
+                  label={t('building3d.eaves')}
+                  value={options.eaves}
+                  values={EAVES_DEPTHS}
+                  render={(item) => t(`building3d.eavesOpt.${item}`)}
+                  onChange={(eaves) => set({ eaves })}
+                />
+
+                <DockSection label={t('building3d.roofMaterial')}>
+                  <SwatchGrid>
+                    {ROOF_MATERIALS.map((material) => (
+                      <Swatch
+                        key={material}
+                        label={t(`building3d.roofMat.${material}`)}
+                        caption={t(`building3d.roofMat.${material}`)}
+                        selected={options.roofMaterial === material}
+                        onClick={() =>
+                          set({
+                            roofMaterial: material,
+                            // The colour this finish usually comes in; the row
+                            // below can still override it.
+                            roofColor: ROOF_FINISH[material].defaultColor,
+                          })
+                        }
+                      >
+                        <MaterialPreview
+                          pattern={ROOF_FINISH[material].pattern}
+                          color={
+                            options.roofMaterial === material
+                              ? options.roofColor
+                              : ROOF_FINISH[material].defaultColor
+                          }
+                        />
+                      </Swatch>
+                    ))}
+                  </SwatchGrid>
+                </DockSection>
+
+                <ColorRow
+                  label={t('building3d.roofColor')}
+                  value={options.roofColor}
+                  colors={ROOF_COLORS}
+                  onChange={(roofColor) => set({ roofColor })}
+                />
+              </>
+            )}
+
+            {active === 'surfaces' && (
+              <>
+                <DockSection label={t('building3d.wallMaterial')}>
+                  <SwatchGrid>
+                    {WALL_MATERIALS.map((material) => (
+                      <Swatch
+                        key={material}
+                        label={t(`building3d.wallMat.${material}`)}
+                        caption={t(`building3d.wallMat.${material}`)}
+                        selected={options.wall === material}
+                        onClick={() =>
+                          set({ wall: material, wallColor: WALL_FINISH[material].defaultColor })
+                        }
+                      >
+                        <MaterialPreview
+                          pattern={WALL_FINISH[material].pattern}
+                          color={
+                            options.wall === material
+                              ? options.wallColor
+                              : WALL_FINISH[material].defaultColor
+                          }
+                        />
+                      </Swatch>
+                    ))}
+                  </SwatchGrid>
+                </DockSection>
+
+                <ColorRow
+                  label={t('building3d.wallColor')}
+                  value={options.wallColor}
+                  colors={WALL_COLORS}
+                  onChange={(wallColor) => set({ wallColor })}
+                />
+
+                <DockSection label={t('building3d.frameMaterial')}>
+                  <SwatchGrid>
+                    {FRAME_MATERIALS.map((material) => (
+                      <Swatch
+                        key={material}
+                        label={t(`building3d.frameMat.${material}`)}
+                        caption={t(`building3d.frameMat.${material}`)}
+                        selected={options.frame === material}
+                        onClick={() => set({ frame: material })}
+                        // A frame finish is a colour, so the tile is that
+                        // colour — no pattern to draw.
+                        color={FRAME_SURFACE[material].color}
+                      />
+                    ))}
+                  </SwatchGrid>
+                </DockSection>
+
+                <Typography variant="caption" color="text.secondary">
+                  {t('building3d.note')}
+                </Typography>
+              </>
+            )}
+
+            {active === 'summary' && (
+              <>
+                <AreaSummary
+                  bare
+                  area={area}
+                  floorAreas={floorAreas}
+                  activeFloor={activeFloor}
+                  roomCount={roomCount}
+                  wallCount={wallCount}
+                />
+                <EstimatePanel
+                  bare
+                  grade={grade}
+                  onGradeChange={onGradeChange}
+                  estimate={estimate}
+                  onSubmit={onSubmitLead}
+                  usingPlaceholderRates={usingPlaceholderRates}
+                />
+              </>
+            )}
+          </Stack>
+        </Box>
+      )}
+    </Paper>
+  )
+
+  if (layout) {
+    return (
+      <FloatingPanel
+        id="dock"
+        layout={layout}
+        resize="box"
+        min={{ w: 240, h: 180 }}
+        collapsed={!open}
+        defaults={
+          // Expanded, a column down the right-hand side, a third of the width:
+          // the customer asked for a bigger catalogue "ข้างๆ", beside the
+          // house, not on it. Otherwise a box in the corner, short enough to
+          // leave the toolbar above it.
+          side
+            ? {
+                top: 0,
+                // Beside the toolbar where that stands, under it where it lies.
+                right: besideToolbar ? 66 : 0,
+                bottom: 0,
+                width: '33.333%',
+                minWidth: 360,
+                ...(besideToolbar && { '@media (max-height: 779px)': { top: 66, right: 0 } }),
+              }
+            : {
+                right: 12,
+                bottom: 12,
+                maxHeight: 'min(56vh, 430px, calc(100vh - 401px))',
+                '@media (max-height: 779px)': { maxHeight: 'min(56vh, 430px, calc(100vh - 135px))' },
+              }
+        }
+      >
+        {dock}
+      </FloatingPanel>
+    )
+  }
+
   return (
-    // One row (a column on a phone): the plan gallery, the toolbar, the dock. Laid out
+    // A row (a column on a phone): the toolbar, then the dock. Laid out
     // together so the bar always stands against the dock, whatever width the
     // dock is at. The row itself lets the pointer through to the drawing.
     <Box
@@ -318,9 +935,6 @@ export function CatalogDock({
         gap: 1,
         pointerEvents: 'none',
         '& > *': { pointerEvents: 'auto' },
-        // Expanded, the dock stops being a box over the corner and becomes a
-        // column down the right-hand side, a third of the width — the customer
-        // asked for a bigger catalogue "ข้างๆ", beside the house, not on it.
         ...(side
           ? { inset: 0 }
           : {
@@ -330,592 +944,12 @@ export function CatalogDock({
             }),
       }}
     >
-      {leading && (
-        <Box
-          sx={{
-            flex: '1 1 0',
-            minWidth: 0,
-            maxWidth: 480,
-            mr: 'auto', // out to the left edge, away from the toolbar
-            // Doubled to outrank the row's own rule for its children.
-            '&&': { pointerEvents: 'none' },
-            ...(side && { ml: 1.5, mb: 1.5 }),
-          }}
-        >
-          {leading}
-        </Box>
-      )}
       {toolbar && (
         <Box sx={{ flexShrink: 0, ...(side && { mb: { sm: 1.5 }, mr: { xs: 1, sm: 0 } }) }}>
           {toolbar}
         </Box>
       )}
-      <Paper
-        elevation={8}
-        sx={{
-          display: 'flex',
-          flexDirection: { xs: 'column-reverse', sm: 'row' },
-          flexShrink: 0,
-          overflow: 'hidden',
-          width: { xs: '100%', sm: 'auto' },
-          borderRadius: 2,
-          ...(side && {
-            alignSelf: 'stretch',
-            width: { xs: '100%', sm: '33.333%' },
-            minWidth: { sm: 360 },
-            // On a phone it takes the height the toolbar leaves.
-            flex: { xs: '1 1 0', sm: '0 0 auto' },
-            minHeight: 0,
-            borderRadius: 0,
-            borderLeft: { sm: 1 },
-            borderColor: 'divider',
-          }),
-        }}
-      >
-        {/* The category rail: a column beside the panel on a desktop, a bar
-            under it on a phone, where a vertical rail would eat the width. */}
-        <Stack
-          direction={{ xs: 'row', sm: 'column' }}
-          sx={{
-            flexShrink: 0,
-            bgcolor: 'action.hover',
-            borderRight: { sm: 1 },
-            borderTop: { xs: 1, sm: 0 },
-            borderColor: { xs: 'divider', sm: 'divider' },
-            p: 0.5,
-            gap: 0.25,
-          }}
-        >
-          {tabs.map(({ id, labelKey, Icon }) => {
-            const selected = open && id === active
-            return (
-              <Tooltip key={id} title={t(labelKey)} placement="left">
-                <ButtonBase
-                  onClick={() => {
-                    // Pressing the open category puts the house back in full
-                    // view; pressing any other one switches to it.
-                    if (open && id === active) setOpen(false)
-                    else {
-                      setTab(id)
-                      setOpen(true)
-                    }
-                  }}
-                  aria-label={t(labelKey)}
-                  aria-pressed={selected}
-                  sx={{
-                    flexDirection: 'column',
-                    gap: 0.125,
-                    flex: { xs: 1, sm: '0 0 auto' },
-                    width: { xs: 'auto', sm: 58 },
-                    // Thai labels wrap to two lines where English does not, so
-                    // the buttons are a fixed height rather than a ragged rail.
-                    minHeight: 50,
-                    py: 0.75,
-                    borderRadius: 1.5,
-                    color: selected ? 'primary.main' : 'text.secondary',
-                    bgcolor: selected ? 'background.paper' : 'transparent',
-                  }}
-                >
-                  <Icon fontSize="small" />
-                  <Typography
-                    sx={{
-                      fontSize: 9.5,
-                      lineHeight: 1.15,
-                      fontWeight: selected ? 600 : 400,
-                      textAlign: 'center',
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
-                      // Short of the line boundary: a Thai tone mark on the
-                      // second line otherwise pokes through the cut (MEMORY.md).
-                      maxHeight: '2.15em',
-                    }}
-                  >
-                    {t(labelKey)}
-                  </Typography>
-                </ButtonBase>
-              </Tooltip>
-            )
-          })}
-        </Stack>
-
-        {open && (
-          <Box
-            sx={{
-              width: big ? 'auto' : { xs: 'auto', sm: 312 },
-              flexGrow: big ? 1 : 0,
-              // On a small phone, leave room above for the toolbar and the
-              // storey buttons.
-              maxHeight: big
-                ? 'none'
-                : { xs: 'min(40vh, calc(100vh - 380px))', sm: 'min(56vh, 430px)' },
-              overflowY: 'auto',
-              p: 1.5,
-            }}
-          >
-            <Stack direction="row" sx={{ alignItems: 'center', mb: 1 }}>
-              <Typography variant="subtitle2" sx={{ flexGrow: 1 }}>
-                {t(tabs.find((item) => item.id === active)!.labelKey)}
-              </Typography>
-              <Tooltip title={t(big ? 'dock.shrink' : 'dock.expand')}>
-                <ButtonBase
-                  onClick={() => setBig(!big)}
-                  aria-label={t(big ? 'dock.shrink' : 'dock.expand')}
-                  sx={{
-                    borderRadius: '50%',
-                    p: 0.5,
-                    color: 'text.secondary',
-                    display: { xs: 'none', sm: 'inline-flex' },
-                  }}
-                >
-                  {big ? (
-                    <CloseFullscreenIcon sx={{ fontSize: 16 }} />
-                  ) : (
-                    <OpenInFullIcon sx={{ fontSize: 16 }} />
-                  )}
-                </ButtonBase>
-              </Tooltip>
-              <Tooltip title={t('dock.collapse')}>
-                <ButtonBase
-                  onClick={() => setOpen(false)}
-                  aria-label={t('dock.collapse')}
-                  sx={{ borderRadius: '50%', p: 0.5, color: 'text.secondary' }}
-                >
-                  <KeyboardArrowDownIcon fontSize="small" />
-                </ButtonBase>
-              </Tooltip>
-            </Stack>
-
-            <Stack spacing={2}>
-              {active === 'walls' && (
-                <DockSection label={t('wallTypes.title')} hint={t('wallTypes.hint')}>
-                  <SwatchGrid>
-                    {WALL_TYPES.map((wallType) => (
-                      <Swatch
-                        key={wallType.id}
-                        label={t(wallType.labelKey)}
-                        caption={t(wallType.labelKey)}
-                        hint={
-                          wallType.thickness
-                            ? `${(wallType.thickness * 100).toFixed(0)} cm`
-                            : t('wallTypes.autoHint')
-                        }
-                        selected={activeWallTypeId === wallType.id}
-                        onClick={() => onSelectWallType(wallType.id)}
-                      >
-                        <Box sx={{ transform: 'scale(1.4)' }}>
-                          <WallTypePreview thickness={wallType.thickness} />
-                        </Box>
-                      </Swatch>
-                    ))}
-                  </SwatchGrid>
-                </DockSection>
-              )}
-
-              {active === 'openings' && (
-                <DockSection
-                  label={t('openings.title')}
-                  hint={activeOpening ? t('openings.placeHint') : t('openings.hint')}
-                >
-                  <SwatchGrid>
-                    {OPENING_PRESETS.map((preset) => {
-                      // Keyed on the label, not kind+width: two presets can
-                      // share both and differ only by a flag.
-                      const selected = activeOpeningLabel === preset.labelKey
-                      return (
-                        <Swatch
-                          key={preset.labelKey}
-                          label={t(preset.labelKey)}
-                          caption={t(preset.labelKey)}
-                          selected={selected}
-                          onClick={() =>
-                            onSelectOpening(
-                              selected
-                                ? null
-                                : {
-                                    kind: preset.kind,
-                                    width: preset.width,
-                                    tall: preset.tall,
-                                    sliding: preset.sliding,
-                                    fullWall: preset.fullWall,
-                                    open: preset.open,
-                                    labelKey: preset.labelKey,
-                                  },
-                            )
-                          }
-                        >
-                          <Box sx={{ transform: 'scale(1.4)' }}>
-                            <OpeningPreview kind={preset.kind} width={preset.width} />
-                          </Box>
-                        </Swatch>
-                      )
-                    })}
-                  </SwatchGrid>
-                </DockSection>
-              )}
-
-              {active === 'furniture' && (
-                <>
-                  <Typography variant="caption" color="text.secondary">
-                    {t('fixtures.hint')}
-                  </Typography>
-                  {/* One drawer per group, in catalogue order. Sixteen pieces in
-                      a single undivided grid meant hunting for the fridge among
-                      the beds; the split is the one the shop already uses. */}
-                  {FIXTURE_GROUPS.map((group) => {
-                    const items = FIXTURE_CATALOG.filter((spec) => spec.group === group.id)
-                    if (items.length === 0) return null
-                    return (
-                      <DockSection key={group.id} label={t(group.labelKey)}>
-                        <SwatchGrid>
-                          {items.map((spec) => (
-                            <Swatch
-                              key={spec.kind}
-                              label={t(spec.labelKey)}
-                              caption={t(spec.labelKey)}
-                              hint={`${spec.width}×${spec.depth} m`}
-                              selected={activeFixture === spec.kind}
-                              onClick={() =>
-                                onSelectFixture(activeFixture === spec.kind ? null : spec.kind)
-                              }
-                            >
-                              <Box sx={{ transform: 'scale(1.4)' }}>
-                                {/* Follows the view, so the palette never shows
-                                    flat plan symbols beside a 3D house. */}
-                                <FixturePreview
-                                  kind={spec.kind}
-                                  view={view === 'three' ? '3d' : '2d'}
-                                />
-                              </Box>
-                            </Swatch>
-                          ))}
-                        </SwatchGrid>
-                      </DockSection>
-                    )
-                  })}
-                </>
-              )}
-
-              {active === 'paint' && (
-                <>
-                  <Typography variant="caption" color="text.secondary">
-                    {t('paint.hint')}
-                  </Typography>
-
-                  {/* Which face the brush writes. Inside and outside are kept
-                      apart because they always are: a brick elevation does not
-                      mean a brick living room. */}
-                  <PillRow
-                    label={t('paint.face')}
-                    value={paintFace}
-                    values={['outside', 'inside'] as const}
-                    render={(item) => t(`paint.${item}`)}
-                    onChange={setPaintFace}
-                  />
-
-                  {paintFace === 'outside' && (
-                    <DockSection label={t('building3d.wallMaterial')}>
-                      <SwatchGrid>
-                        {WALL_MATERIALS.map((material) => (
-                          <Swatch
-                            key={material}
-                            label={t(`building3d.wallMat.${material}`)}
-                            caption={t(`building3d.wallMat.${material}`)}
-                            selected={paintMaterial === material}
-                            onClick={() => setPaintMaterial(material)}
-                          >
-                            <MaterialPreview
-                              pattern={WALL_FINISH[material].pattern}
-                              color={WALL_FINISH[material].defaultColor}
-                            />
-                          </Swatch>
-                        ))}
-                      </SwatchGrid>
-                    </DockSection>
-                  )}
-
-                  <DockSection label={t('paint.pickColor')}>
-                    <SwatchGrid>
-                      {WALL_COLORS.map((option) => {
-                        const armed =
-                          tool.type === 'paint' &&
-                          tool.face === paintFace &&
-                          tool.finish.color?.toLowerCase() === option.hex.toLowerCase()
-                        return (
-                          <Swatch
-                            key={option.id}
-                            size={SWATCH_SMALL}
-                            label={t(`building3d.color.${option.id}`)}
-                            color={option.hex}
-                            selected={armed}
-                            onClick={() =>
-                              onSelectPaint(
-                                armed
-                                  ? null
-                                  : {
-                                      face: paintFace,
-                                      finish: {
-                                        color: option.hex,
-                                        material: paintFace === 'outside' ? paintMaterial : undefined,
-                                      },
-                                    },
-                              )
-                            }
-                          />
-                        )
-                      })}
-                    </SwatchGrid>
-                  </DockSection>
-
-                  {tool.type === 'paint' && (
-                    <Typography variant="caption" color="primary" sx={{ fontWeight: 600 }}>
-                      {t('paint.armed')}
-                    </Typography>
-                  )}
-
-                  <Button size="small" variant="outlined" onClick={onResetPaint}>
-                    {t('paint.reset')}
-                  </Button>
-                </>
-              )}
-
-              {active === 'style' && (
-                <>
-                  <DockSection label={t('building3d.style')}>
-                    <SwatchGrid>
-                      {HOUSE_STYLES.map((style) => (
-                        <Swatch
-                          key={style.id}
-                          label={t(style.labelKey)}
-                          caption={t(style.labelKey)}
-                          // A style is a jump, not a toggle: every control below
-                          // stays live afterwards, so none of them is "the"
-                          // current style and nothing here reads as selected.
-                          selected={false}
-                          onClick={() => set(style.finish)}
-                          color={style.finish.wallColor}
-                        >
-                          <MaterialPreview
-                            pattern={WALL_FINISH[style.finish.wall ?? options.wall].pattern}
-                            color={style.finish.wallColor ?? options.wallColor}
-                          />
-                        </Swatch>
-                      ))}
-                    </SwatchGrid>
-                  </DockSection>
-
-                  <PillRow
-                    label={t('building3d.raise')}
-                    value={options.raise}
-                    values={['none', 'low', 'high'] as const}
-                    render={(item) => t(`building3d.raiseOpt.${item}`)}
-                    onChange={(raise) => set({ raise })}
-                  />
-
-                  <Stack>
-                    <FormControlLabel
-                      control={
-                        <Switch
-                          size="small"
-                          checked={options.furniture}
-                          onChange={(event) => set({ furniture: event.target.checked })}
-                        />
-                      }
-                      label={<Typography variant="body2">{t('building3d.furniture')}</Typography>}
-                      sx={{ mr: 0 }}
-                    />
-                    <FormControlLabel
-                      control={
-                        <Switch
-                          size="small"
-                          checked={options.scenery}
-                          onChange={(event) => set({ scenery: event.target.checked })}
-                        />
-                      }
-                      label={<Typography variant="body2">{t('building3d.scenery')}</Typography>}
-                      sx={{ mr: 0 }}
-                    />
-                    {(
-                      [
-                        ['curtains', 'building3d.curtains'],
-                        ['wallLights', 'building3d.wallLights'],
-                        ['fence', 'building3d.fence'],
-                      ] as const
-                    ).map(([key, labelKey]) => (
-                      <FormControlLabel
-                        key={key}
-                        control={
-                          <Switch
-                            size="small"
-                            checked={options[key]}
-                            onChange={(event) => set({ [key]: event.target.checked })}
-                          />
-                        }
-                        label={<Typography variant="body2">{t(labelKey)}</Typography>}
-                        sx={{ mr: 0 }}
-                      />
-                    ))}
-                  </Stack>
-                </>
-              )}
-
-              {active === 'roof' && (
-                <>
-                  <DockSection label={t('building3d.roofShape')}>
-                    <SwatchGrid>
-                      {ROOF_SHAPES.map((shape) => (
-                        <Swatch
-                          key={shape}
-                          label={t(`building3d.roof.${shape}`)}
-                          caption={t(`building3d.roof.${shape}`)}
-                          selected={options.roof === shape}
-                          onClick={() => set({ roof: shape })}
-                        >
-                          <RoofShapePreview shape={shape} />
-                        </Swatch>
-                      ))}
-                    </SwatchGrid>
-                  </DockSection>
-
-                  {options.roof !== 'flat' && (
-                    <PillRow<RoofPitch>
-                      label={t('building3d.pitch')}
-                      value={options.pitch}
-                      values={ROOF_PITCHES}
-                      render={(item) => t(`building3d.pitches.${item}`)}
-                      onChange={(pitch) => set({ pitch })}
-                    />
-                  )}
-
-                  <PillRow<EavesDepth>
-                    label={t('building3d.eaves')}
-                    value={options.eaves}
-                    values={EAVES_DEPTHS}
-                    render={(item) => t(`building3d.eavesOpt.${item}`)}
-                    onChange={(eaves) => set({ eaves })}
-                  />
-
-                  <DockSection label={t('building3d.roofMaterial')}>
-                    <SwatchGrid>
-                      {ROOF_MATERIALS.map((material) => (
-                        <Swatch
-                          key={material}
-                          label={t(`building3d.roofMat.${material}`)}
-                          caption={t(`building3d.roofMat.${material}`)}
-                          selected={options.roofMaterial === material}
-                          onClick={() =>
-                            set({
-                              roofMaterial: material,
-                              // The colour this finish usually comes in; the row
-                              // below can still override it.
-                              roofColor: ROOF_FINISH[material].defaultColor,
-                            })
-                          }
-                        >
-                          <MaterialPreview
-                            pattern={ROOF_FINISH[material].pattern}
-                            color={
-                              options.roofMaterial === material
-                                ? options.roofColor
-                                : ROOF_FINISH[material].defaultColor
-                            }
-                          />
-                        </Swatch>
-                      ))}
-                    </SwatchGrid>
-                  </DockSection>
-
-                  <ColorRow
-                    label={t('building3d.roofColor')}
-                    value={options.roofColor}
-                    colors={ROOF_COLORS}
-                    onChange={(roofColor) => set({ roofColor })}
-                  />
-                </>
-              )}
-
-              {active === 'surfaces' && (
-                <>
-                  <DockSection label={t('building3d.wallMaterial')}>
-                    <SwatchGrid>
-                      {WALL_MATERIALS.map((material) => (
-                        <Swatch
-                          key={material}
-                          label={t(`building3d.wallMat.${material}`)}
-                          caption={t(`building3d.wallMat.${material}`)}
-                          selected={options.wall === material}
-                          onClick={() =>
-                            set({ wall: material, wallColor: WALL_FINISH[material].defaultColor })
-                          }
-                        >
-                          <MaterialPreview
-                            pattern={WALL_FINISH[material].pattern}
-                            color={
-                              options.wall === material
-                                ? options.wallColor
-                                : WALL_FINISH[material].defaultColor
-                            }
-                          />
-                        </Swatch>
-                      ))}
-                    </SwatchGrid>
-                  </DockSection>
-
-                  <ColorRow
-                    label={t('building3d.wallColor')}
-                    value={options.wallColor}
-                    colors={WALL_COLORS}
-                    onChange={(wallColor) => set({ wallColor })}
-                  />
-
-                  <DockSection label={t('building3d.frameMaterial')}>
-                    <SwatchGrid>
-                      {FRAME_MATERIALS.map((material) => (
-                        <Swatch
-                          key={material}
-                          label={t(`building3d.frameMat.${material}`)}
-                          caption={t(`building3d.frameMat.${material}`)}
-                          selected={options.frame === material}
-                          onClick={() => set({ frame: material })}
-                          // A frame finish is a colour, so the tile is that
-                          // colour — no pattern to draw.
-                          color={FRAME_SURFACE[material].color}
-                        />
-                      ))}
-                    </SwatchGrid>
-                  </DockSection>
-
-                  <Typography variant="caption" color="text.secondary">
-                    {t('building3d.note')}
-                  </Typography>
-                </>
-              )}
-
-              {active === 'summary' && (
-                <>
-                  <AreaSummary
-                    bare
-                    area={area}
-                    floorAreas={floorAreas}
-                    activeFloor={activeFloor}
-                    roomCount={roomCount}
-                    wallCount={wallCount}
-                  />
-                  <EstimatePanel
-                    bare
-                    grade={grade}
-                    onGradeChange={onGradeChange}
-                    estimate={estimate}
-                    onSubmit={onSubmitLead}
-                    usingPlaceholderRates={usingPlaceholderRates}
-                  />
-                </>
-              )}
-            </Stack>
-          </Box>
-        )}
-      </Paper>
+      {dock}
     </Box>
   )
 }

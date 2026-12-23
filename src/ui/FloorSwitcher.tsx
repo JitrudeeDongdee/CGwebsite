@@ -7,7 +7,7 @@ import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
-import RestartAltIcon from '@mui/icons-material/RestartAlt'
+import CameraswitchIcon from '@mui/icons-material/Cameraswitch'
 import RoofingIcon from '@mui/icons-material/Roofing'
 import { MAX_FLOORS } from '../drawing/floors'
 
@@ -37,6 +37,7 @@ export function FloorSwitcher({
   roofOff = false,
   onRoofOff,
   onResetView,
+  floating = false,
 }: {
   count: number
   active: number
@@ -58,6 +59,8 @@ export function FloorSwitcher({
   onRoofOff?: (off: boolean) => void
   /** 3D only: camera back to where the view opened. */
   onResetView?: () => void
+  /** Inside a floating panel, which supplies the card and the position. */
+  floating?: boolean
 }) {
   const { t } = useTranslation()
   // Top storey first.
@@ -68,12 +71,9 @@ export function FloorSwitcher({
 
   return (
     <Paper
-      elevation={3}
+      elevation={floating ? 0 : 3}
       sx={{
-        position: 'absolute',
-        top: 58,
-        left: 12,
-        zIndex: 2,
+        ...(!floating && { position: 'absolute', top: 58, left: 12, zIndex: 2 }),
         p: 0.5,
         borderRadius: 2,
         display: 'flex',
@@ -166,7 +166,7 @@ export function FloorSwitcher({
             onClick={() => onRoofOff?.(!roofOff)}
           />
           <PanelAction
-            icon={<RestartAltIcon sx={{ fontSize: 18 }} />}
+            icon={<CameraswitchIcon sx={{ fontSize: 18 }} />}
             label={t('view.reset')}
             onClick={() => onResetView?.()}
           />
