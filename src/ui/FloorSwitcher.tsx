@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
+import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
 import Divider from '@mui/material/Divider'
-import Paper from '@mui/material/Paper'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
@@ -15,7 +15,7 @@ import { MAX_FLOORS } from '../drawing/floors'
  * Which storey you are drawing.
  *
  * Each floor is its own plan now, so there has to be somewhere to say which
- * one is on screen. It sits on the canvas rather than in the catalogue dock
+ * one is on screen. It sits in the page's view card rather than in the catalogue dock
  * because it decides what the canvas IS, not what you are about to place —
  * and it is stacked top storey first, the way a building is drawn in section,
  * so "ชั้น 2" is above "ชั้น 1" rather than beside it.
@@ -37,7 +37,6 @@ export function FloorSwitcher({
   roofOff = false,
   onRoofOff,
   onResetView,
-  floating = false,
 }: {
   count: number
   active: number
@@ -59,8 +58,6 @@ export function FloorSwitcher({
   onRoofOff?: (off: boolean) => void
   /** 3D only: camera back to where the view opened. */
   onResetView?: () => void
-  /** Inside the page's own card, which supplies the card and the position. */
-  floating?: boolean
 }) {
   const { t } = useTranslation()
   // Top storey first.
@@ -70,12 +67,9 @@ export function FloorSwitcher({
   const pick = (level: number) => (threeD ? onShow?.(level) : onSelect(level))
 
   return (
-    <Paper
-      elevation={floating ? 0 : 3}
+    <Box
       sx={{
-        ...(!floating && { position: 'absolute', top: 58, left: 12, zIndex: 2 }),
         p: 0.5,
-        borderRadius: 2,
         display: 'flex',
         flexDirection: 'column',
         gap: 0.25,
@@ -172,7 +166,7 @@ export function FloorSwitcher({
           />
         </>
       )}
-    </Paper>
+    </Box>
   )
 }
 

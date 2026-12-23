@@ -424,7 +424,7 @@ export function DesignerPage() {
   // menu to: they stay docked.
   const roomy = useMediaQuery('(min-width: 720px)', { noSsr: true })
   // Too short for the toolbar to stand above the dock, so it starts lying down.
-  const short = useMediaQuery('(max-height: 779px)', { noSsr: true })
+  const short = useMediaQuery('(max-height: 805px)', { noSsr: true })
   const panels = useFloatingLayout()
   const layout = roomy ? panels : undefined
 
@@ -479,7 +479,6 @@ export function DesignerPage() {
   // what the canvas IS, not what you are about to place.
   const floorSwitcher = (
     <FloorSwitcher
-      floating={roomy}
       count={floorCount}
       active={activeFloor}
       onSelect={selectFloor}
@@ -540,43 +539,37 @@ export function DesignerPage() {
     >
       <Box sx={{ display: 'flex', flexGrow: 1, minHeight: 0 }}>
       <Box sx={{ position: 'relative', flexGrow: 1, minWidth: 0 }}>
-      {layout ? (
-        // Fixed, like the toolbar (the owner's call), and over the movable
-        // panels, so neither can be buried under one.
-        <Paper
-          elevation={3}
-          sx={{
-            position: 'absolute',
-            top: 12,
-            left: 12,
-            zIndex: 5,
-            p: 0.5,
-            borderRadius: 2,
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'flex-start',
-          }}
-        >
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-              {viewToggle}
-              {layout.customised && (
-                <Tooltip title={t('panels.reset')}>
-                  <IconButton size="small" onClick={layout.reset} aria-label={t('panels.reset')}>
-                    <RestartAltIcon fontSize="small" />
-                  </IconButton>
-                </Tooltip>
-              )}
-            </Box>
-            {floorSwitcher}
-        </Paper>
-      ) : (
-        <>
-          <Box sx={{ position: 'absolute', top: 12, left: 12, zIndex: 2 }}>
-            {viewToggle}
-          </Box>
-          {floorSwitcher}
-        </>
-      )}
+      {/* Fixed, like the toolbar (the owner's call), and over the movable
+          panels, so neither can be buried under one. */}
+      <Paper
+        elevation={3}
+        sx={{
+          position: 'absolute',
+          top: 12,
+          left: 12,
+          zIndex: layout ? 5 : 2,
+          p: 0.5,
+          borderRadius: 2,
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'flex-start',
+        }}
+      >
+        <Typography variant="subtitle2" sx={{ px: 0.75, py: 0.25 }}>
+          {t('view.title')}
+        </Typography>
+        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+          {viewToggle}
+          {layout?.customised && (
+            <Tooltip title={t('panels.reset')}>
+              <IconButton size="small" onClick={layout.reset} aria-label={t('panels.reset')}>
+                <RestartAltIcon fontSize="small" />
+              </IconButton>
+            </Tooltip>
+          )}
+        </Box>
+        {floorSwitcher}
+      </Paper>
 
       {view === 'three' ? (
         <>
@@ -639,7 +632,7 @@ export function DesignerPage() {
         <Box
           sx={{
             position: 'absolute',
-            top: 'clamp(12px, calc(100vh - 813px), 47px)',
+            top: 'clamp(12px, calc(100vh - 839px), 47px)',
             right: 12,
             zIndex: 5,
           }}

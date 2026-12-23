@@ -134,6 +134,7 @@
     "themeDark": "Dark"
   },
   "tools": {
+    "title": "Tools",
     "select": "Move (creates nothing)",
     "draw": "Draw walls",
     "fit": "Fit to view",
@@ -326,6 +327,7 @@
     "mine": "Saved plans"
   },
   "view": {
+    "title": "View",
     "plan": "2D plan",
     "three": "3D",
     "time": "Time of day",
