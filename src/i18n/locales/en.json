@@ -303,6 +303,11 @@
     "nth": "Floor {{n}}",
     "show": "Show floor {{n}}",
     "add": "Add a floor",
+    "shell": "Outer walls only (recommended)",
+    "shellHint": "Lay out the new floor's rooms, doors, windows and furniture yourself",
+    "copy": "Same as the floor below",
+    "copyHint": "Copy everything, then change what differs",
+    "planOf": "Floor {{n}} plan",
     "remove": "Remove floor {{n}}",
     "whole": "Whole house",
     "upTo": "Show up to floor {{n}}"

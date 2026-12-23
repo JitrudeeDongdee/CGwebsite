@@ -1,5 +1,6 @@
 import type { DrawingState } from './types'
 import { createInitialState } from './state'
+import { findRooms } from './rooms'
 
 /**
  * A house is a STACK of plans, one per storey, not one plan repeated.
@@ -42,19 +43,73 @@ export function mapFloor(floors: Floors, at: number, edit: (floor: DrawingState)
   return floors.map((floor, i) => (i === index ? edit(floor) : floor))
 }
 
+/** What a new storey starts from: just the outer walls, or everything below. */
+export type FloorStart = 'shell' | 'copy'
+
+/** Interior corners leave a joint in the outer wall; two halves in line become one again. */
+function joinStraightWalls(state: DrawingState): DrawingState {
+  const nodes = { ...state.nodes }
+  let walls = state.walls
+  for (const node of Object.values(state.nodes)) {
+    const [first, second, ...more] = walls.filter((w) => w.a === node.id || w.b === node.id)
+    if (!first || !second || more.length > 0) continue
+    if (first.thickness !== second.thickness) continue
+    if (JSON.stringify(first.finish) !== JSON.stringify(second.finish)) continue
+    const from = nodes[first.a === node.id ? first.b : first.a]
+    const to = nodes[second.a === node.id ? second.b : second.a]
+    if (!from || !to || from.id === to.id) continue
+    const ax = node.x - from.x
+    const ay = node.y - from.y
+    const bx = to.x - node.x
+    const by = to.y - node.y
+    const straight =
+      Math.abs(ax * by - ay * bx) < 1e-6 * Math.hypot(ax, ay) * Math.hypot(bx, by) &&
+      ax * bx + ay * by > 0
+    if (!straight) continue
+    walls = walls
+      .filter((w) => w !== second)
+      .map((w) => (w === first ? { ...first, a: from.id, b: to.id } : w))
+    delete nodes[node.id]
+  }
+  return { ...state, nodes, walls }
+}
+
+/** The outer walls alone: no rooms, openings, furniture or names. */
+export function outerShell(state: DrawingState): DrawingState {
+  const { exteriorWallIds } = findRooms(state)
+  const walls = state.walls.filter((wall) => exteriorWallIds.has(wall.id))
+  // Nothing closed yet, so there is no outside to keep.
+  if (walls.length === 0) return state
+  const used = new Set(walls.flatMap((wall) => [wall.a, wall.b]))
+  const shell = joinStraightWalls({
+    nodes: Object.fromEntries(Object.entries(state.nodes).filter(([id]) => used.has(id))),
+    walls,
+    openings: [],
+    fixtures: [],
+    roomLabels: [],
+  })
+  return {
+    ...shell,
+    // The structural columns at the corners that are left.
+    fixtures: state.fixtures.filter((f) => f.nodeId && shell.nodes[f.nodeId]),
+  }
+}
+
 /**
- * Adds a storey above `copyFrom`, as a COPY of it rather than an empty sheet.
+ * Adds a storey above `copyFrom`, from its outer walls or as a full copy,
+ * rather than as an empty sheet.
  *
  * Almost every two-storey house starts from the footprint below — the outer
- * walls line up because they carry the load — so a copy is a few edits from
- * right, where a blank floor is a redraw. The copy is deep: the two floors
+ * walls line up because they carry the load — so a blank floor is a redraw. A
+ * full copy looks identical to the floor below, though, so the shell is what
+ * the menu offers first. Either way it is deep: the two floors
  * must not share node or wall objects, or dragging a corner upstairs would
  * move the one below it.
  */
-export function addFloor(floors: Floors, copyFrom: number): Floors {
+export function addFloor(floors: Floors, copyFrom: number, start: FloorStart): Floors {
   if (floors.length >= MAX_FLOORS) return floors
   const source = floors[floorIndex(floors, copyFrom)]
-  return [...floors, structuredClone(source)]
+  return [...floors, structuredClone(start === 'shell' ? outerShell(source) : source)]
 }
 
 /** Removes a storey. The ground floor cannot be removed — a house has one. */

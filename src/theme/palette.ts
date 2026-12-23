@@ -56,6 +56,8 @@ export const brand = {
  */
 export interface SceneColors {
   background: string
+  /** The sheet of an upper storey, so it cannot be mistaken for the ground floor. */
+  backgroundUpper: string
   gridMajor: string
   gridMinor: string
   wall: string
@@ -69,6 +71,7 @@ export interface SceneColors {
 export const sceneColors: Record<'light' | 'dark', SceneColors> = {
   light: {
     background: brand.neutral[50],
+    backgroundUpper: '#E6EFF7',
     gridMajor: '#C9C5BC',
     gridMinor: '#E3E0D9',
     wall: brand.blueprint[700],
@@ -79,6 +82,7 @@ export const sceneColors: Record<'light' | 'dark', SceneColors> = {
   },
   dark: {
     background: brand.neutral[950],
+    backgroundUpper: '#132434',
     gridMajor: '#3A3F4A',
     gridMinor: '#262A33',
     wall: '#8892A0',

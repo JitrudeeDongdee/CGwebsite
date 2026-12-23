@@ -1,12 +1,15 @@
-import type { ReactNode } from 'react'
+import { useState, type MouseEvent, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
+import ListItemText from '@mui/material/ListItemText'
+import Menu from '@mui/material/Menu'
+import MenuItem from '@mui/material/MenuItem'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteIcon from '@mui/icons-material/Delete'
-import { MAX_FLOORS } from '../drawing/floors'
+import { MAX_FLOORS, type FloorStart } from '../drawing/floors'
 
 /**
  * Which storey you are drawing.
@@ -21,6 +24,7 @@ export function FloorSwitcher({
   active,
   onSelect,
   onAdd,
+  choose = true,
   onRemove,
   mode = '2d',
   shown,
@@ -30,7 +34,9 @@ export function FloorSwitcher({
   count: number
   active: number
   onSelect: (index: number) => void
-  onAdd: () => void
+  onAdd: (start: FloorStart) => void
+  /** Ask what the new storey starts from; false adds it straight away. */
+  choose?: boolean
   onRemove: () => void
   /**
    * In 2D a floor is the one you EDIT; in 3D it is how far up the house is
@@ -46,6 +52,7 @@ export function FloorSwitcher({
   row?: boolean
 }) {
   const { t } = useTranslation()
+  const [addAnchor, setAddAnchor] = useState<HTMLElement | null>(null)
   const threeD = mode === '3d'
   const levels = Array.from({ length: count }, (_, i) => (row ? i : count - 1 - i))
   const tip = row ? 'bottom' : 'left'
@@ -85,8 +92,36 @@ export function FloorSwitcher({
       ))}
 
       {count < MAX_FLOORS && (
-        <PanelAction icon={<AddIcon sx={{ fontSize: 14 }} />} label={t('floors.add')} onClick={onAdd} tight />
+        <PanelAction
+          icon={<AddIcon sx={{ fontSize: 14 }} />}
+          label={t('floors.add')}
+          onClick={(e) => (choose ? setAddAnchor(e.currentTarget) : onAdd('copy'))}
+          tight
+        />
       )}
+      <Menu
+        anchorEl={addAnchor}
+        open={addAnchor !== null}
+        onClose={() => setAddAnchor(null)}
+        slotProps={{ paper: { sx: { maxWidth: 300 } }, list: { 'aria-label': t('floors.add') } }}
+      >
+        {(['shell', 'copy'] as const).map((start) => (
+          <MenuItem
+            key={start}
+            onClick={() => {
+              setAddAnchor(null)
+              onAdd(start)
+            }}
+            sx={{ whiteSpace: 'normal' }}
+          >
+            <ListItemText
+              primary={t(`floors.${start}`)}
+              secondary={t(`floors.${start}Hint`)}
+              slotProps={{ primary: { variant: 'body2' }, secondary: { variant: 'caption' } }}
+            />
+          </MenuItem>
+        ))}
+      </Menu>
       {/* The ground floor cannot go: a house has one. In 3D nothing says which
           storey is being edited, so removing one stays with the plan. */}
       {!threeD && count > 1 && active > 0 && (
@@ -149,7 +184,7 @@ export function PanelAction({
 }: {
   icon: ReactNode
   label: string
-  onClick: () => void
+  onClick: (e: MouseEvent<HTMLButtonElement>) => void
   /** Set for a toggle; left out for a plain action. */
   pressed?: boolean
   /** In the toolbar, which is only as wide as its buttons. */

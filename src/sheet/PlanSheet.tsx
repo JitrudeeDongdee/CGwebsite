@@ -4,7 +4,7 @@ import { useTheme } from '@mui/material/styles'
 import type { DrawingState, Point } from '../drawing/types'
 import { computeWallOutlines } from '../drawing/wallOutline'
 import { placeOpenings } from '../drawing/openings'
-import { pointInPolygon, type Room } from '../drawing/rooms'
+import { findRooms, pointInPolygon, type Room } from '../drawing/rooms'
 import { FixtureSymbol } from './fixtureSymbols'
 import {
   dimensionChain,
@@ -62,6 +62,9 @@ const DIM_OFFSET = 1.0
 /** Grid bubbles sit beyond the dimension run. */
 const BUBBLE_OFFSET = 1.9
 const BUBBLE_RADIUS = 0.34
+/** The storey's name stands above the grid bubbles. */
+const TITLE_OFFSET = 2.6
+const TITLE_SIZE = 0.6
 
 function fmt(metres: number): string {
   return metres.toFixed(2)
@@ -80,17 +83,20 @@ function ptsToPath(points: Point[]): string {
  * furniture from another floor would read as part of this one.
  */
 function Underlay({ state }: { state: DrawingState }) {
-  const outlines = useMemo(() => computeWallOutlines(state, new Set<string>()), [state])
+  const outlines = useMemo(() => computeWallOutlines(state, findRooms(state).exteriorWallIds), [state])
   const palette = usePalette()
 
   return (
-    <g fill={palette.ink} stroke="none" opacity={0.14} pointerEvents="none">
+    <g fill={palette.ink} fillOpacity={0.08} stroke={palette.dim} pointerEvents="none">
       {outlines.map((outline) => {
         const [c0, c1, c2, c3] = outline.corners
         return (
           <path
             key={outline.wallId}
             d={`M ${c0.x} ${c0.y} L ${c1.x} ${c1.y} L ${c2.x} ${c2.y} L ${c3.x} ${c3.y} Z`}
+            strokeWidth={1}
+            strokeDasharray="5 4"
+            vectorEffect="non-scaling-stroke"
           />
         )
       })}
@@ -444,6 +450,10 @@ export interface PlanSheetProps {
   exteriorWallIds: ReadonlySet<string>
   /** The storey below, traced faintly underneath so walls can be aligned. */
   underlay?: DrawingState | null
+  /** The storey's name, written large above the plan. */
+  title?: string
+  /** An upper storey: drawn on a tinted sheet. */
+  upper?: boolean
   /** The fixture the Delete key would remove. */
   selectedFixtureId?: string | null
   /** The fixture under the cursor. */
@@ -468,29 +478,31 @@ export interface PlanSheetProps {
 }
 
 /** The auto-fit viewBox around the plan, or a small empty sheet at origin. */
-export function fitView(bounds: SheetBounds | null): SheetView {
+export function fitView(bounds: SheetBounds | null, titled = false): SheetView {
+  const top = titled ? TITLE_OFFSET + TITLE_SIZE * 1.6 : MARGIN
   return bounds
     ? {
         minX: bounds.minX - MARGIN,
-        minY: bounds.minY - MARGIN,
+        minY: bounds.minY - top,
         width: bounds.maxX - bounds.minX + MARGIN * 2,
-        height: bounds.maxY - bounds.minY + MARGIN * 2,
+        height: bounds.maxY - bounds.minY + top + MARGIN,
       }
     : { minX: -5, minY: -4, width: 10, height: 8 }
 }
 
 /** Maps the shared three.js scene colours onto the sheet's ink/paper roles. */
-function useThemeSheetPalette(): SheetPalette {
+function useThemeSheetPalette(upper: boolean): SheetPalette {
   const { scene } = useTheme()
+  const paper = upper ? scene.backgroundUpper : scene.background
   return useMemo(
     () => ({
-      paper: scene.background,
+      paper,
       ink: scene.wall,
       dim: scene.dimension,
       grid: scene.gridMajor,
       accent: scene.node,
     }),
-    [scene.background, scene.wall, scene.dimension, scene.gridMajor, scene.node],
+    [paper, scene.wall, scene.dimension, scene.gridMajor, scene.node],
   )
 }
 
@@ -503,6 +515,8 @@ export function PlanSheet({
   rooms,
   exteriorWallIds,
   underlay,
+  title,
+  upper = false,
   selectedFixtureId,
   hoverFixtureId,
   hoverWallId,
@@ -513,12 +527,12 @@ export function PlanSheet({
   svgProps,
   style,
 }: PlanSheetProps) {
-  const themePalette = useThemeSheetPalette()
+  const themePalette = useThemeSheetPalette(upper)
   const active = palette ?? themePalette
   const bounds = useMemo(() => sheetBounds(state), [state])
 
   // Controlled viewBox (editor pan/zoom) wins; otherwise auto-fit the plan.
-  const view = viewBox ?? fitView(bounds)
+  const view = viewBox ?? fitView(bounds, Boolean(title))
 
   const xs = bounds ? planGrid(state).verticals.map((v) => v.at) : []
   const ys = bounds ? planGrid(state).horizontals.map((h) => h.at) : []
@@ -533,6 +547,19 @@ export function PlanSheet({
         style={{ width: '100%', height: '100%', background: active.paper, display: 'block', ...style, ...svgProps?.style }}
       >
         {underlay && <Underlay state={underlay} />}
+        {title && bounds && (
+          <text
+            x={(bounds.minX + bounds.maxX) / 2}
+            y={bounds.minY - TITLE_OFFSET}
+            fontSize={TITLE_SIZE}
+            fontWeight={700}
+            textAnchor="middle"
+            fill={active.ink}
+            pointerEvents="none"
+          >
+            {title}
+          </text>
+        )}
         {bounds && (
           <>
             <Grid state={state} bounds={bounds} />

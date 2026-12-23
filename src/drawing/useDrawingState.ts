@@ -2,6 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react'
 import type { DrawingState, Point } from './types'
 import {
   addFloor as addFloorTo,
+  type FloorStart,
   createInitialFloors,
   floorIndex,
   mapFloor,
@@ -263,10 +264,10 @@ export function useDrawingState() {
   const floors = history.present
   const state = floors[activeFloor]
 
-  const addFloor = useCallback(() => {
-    // The new storey copies the one you are standing on, then opens on it:
+  const addFloor = useCallback((start: FloorStart) => {
+    // The new storey starts from the one you are standing on, then opens on it:
     // adding a floor and being left looking at the old one is a dead end.
-    commitStack((stack) => addFloorTo(stack, activeRef.current))
+    commitStack((stack) => addFloorTo(stack, activeRef.current, start))
     setWantedFloor((n) => n + 1)
   }, [commitStack])
 

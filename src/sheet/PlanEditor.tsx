@@ -17,6 +17,10 @@ interface PlanEditorProps {
   exteriorWallIds: ReadonlySet<string>
   /** The storey below, traced faintly under this one. */
   underlay?: DrawingState | null
+  /** The storey's name, written on the sheet. */
+  title?: string
+  /** An upper storey: drawn on a tinted sheet. */
+  upper?: boolean
   addWall: (start: Point, end: Point, thickness?: number) => void
   beginNodeDrag: () => void
   updateNodePosition: (nodeId: string, point: Point) => void
@@ -60,6 +64,8 @@ export function PlanEditor({
   rooms,
   exteriorWallIds,
   underlay,
+  title,
+  upper,
   addWall,
   beginNodeDrag,
   updateNodePosition,
@@ -100,7 +106,7 @@ export function PlanEditor({
   })
   cancelRef.current = cancelDrawing
 
-  const [view, setView] = useState<SheetView>(() => fitView(sheetBounds(state)))
+  const [view, setView] = useState<SheetView>(() => fitView(sheetBounds(state), Boolean(title)))
 
   // Zoom about the middle of what is on screen, which is what a button does;
   // the wheel zooms to the cursor instead, because it has one.
@@ -124,8 +130,8 @@ export function PlanEditor({
   useEffect(() => {
     if (lastFit.current === fitToken) return
     lastFit.current = fitToken
-    setView(fitView(sheetBounds(state)))
-  }, [fitToken, state])
+    setView(fitView(sheetBounds(state), Boolean(title)))
+  }, [fitToken, state, title])
 
   /** Screen pixel → world metres, via the SVG's live coordinate matrix. */
   const toWorld = useCallback((clientX: number, clientY: number): Point | null => {
@@ -252,6 +258,8 @@ export function PlanEditor({
     <PlanSheet
       state={state}
       underlay={underlay}
+      title={title}
+      upper={upper}
       selectedFixtureId={selectedFixtureId}
       hoverFixtureId={hover.fixtureId}
       hoverWallId={hover.wallId}
