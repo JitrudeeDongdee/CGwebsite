@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 import Paper from '@mui/material/Paper'
 import Box from '@mui/material/Box'
-import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
 import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
@@ -10,6 +9,7 @@ import Alert from '@mui/material/Alert'
 import UploadFileIcon from '@mui/icons-material/UploadFile'
 import DownloadIcon from '@mui/icons-material/Download'
 import LockIcon from '@mui/icons-material/Lock'
+import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
 import { PLAN_TEMPLATES } from '../drawing/templates'
 import type { HouseFinish } from '../drawing/houseStyle'
 import type { DrawingState } from '../drawing/types'
@@ -49,13 +49,13 @@ interface PlanGalleryProps {
 /**
  * How much of the gallery is showing.
  *
- * It opens on ONE row, because the editor above it is the point of the page
- * and a wall of sample plans pushes the house off the screen. From there the
- * grab bar drags down to nothing or up to the full grid.
+ * The page does not scroll, so the gallery is a slim bar along the bottom and
+ * the plans open OVER the drawing: a click (or a drag up) shows one row, a
+ * further drag up the full grid. It always starts closed and closes once a
+ * plan is picked, since open it covers the toolbar and the dock.
  */
 type GalleryView = 'hidden' | 'row' | 'full'
 const VIEW_ORDER: GalleryView[] = ['hidden', 'row', 'full']
-const VIEW_KEY = 'cg:designer-gallery-view'
 /** Pixels of drag that move it one step. */
 const DRAG_STEP = 44
 
@@ -129,24 +129,7 @@ export function PlanGallery({ currentFloors, onLoadPlan }: PlanGalleryProps) {
   const [customPlans, setCustomPlans] = useState<GalleryPlan[]>([])
   const [savedPlans, setSavedPlans] = useState<GalleryPlan[]>([])
   const [error, setError] = useState<string | null>(null)
-  const [view, setViewState] = useState<GalleryView>(() => {
-    try {
-      const saved = localStorage.getItem(VIEW_KEY)
-      if (saved === 'hidden' || saved === 'row' || saved === 'full') return saved
-    } catch {
-      /* blocked site data throws — fall through to the default */
-    }
-    return 'row'
-  })
-
-  const setView = (next: GalleryView) => {
-    setViewState(next)
-    try {
-      localStorage.setItem(VIEW_KEY, next)
-    } catch {
-      /* the choice just will not survive a reload */
-    }
-  }
+  const [view, setView] = useState<GalleryView>('hidden')
 
   // The gesture's own bookkeeping. Refs, not state: these are read inside
   // pointer handlers during the same gesture that writes them, and a state
@@ -271,14 +254,22 @@ export function PlanGallery({ currentFloors, onLoadPlan }: PlanGalleryProps) {
     <Paper
       elevation={0}
       square
-      sx={{ borderTop: 1, borderColor: 'divider', px: 2, pb: 2, pt: 0.5, flexShrink: 0 }}
+      sx={{
+        position: 'relative',
+        zIndex: 4, // over the toolbar and the dock when open
+        flexShrink: 0,
+        display: 'flex',
+        alignItems: 'center',
+        gap: 1,
+        px: { xs: 1, sm: 2 },
+        borderTop: 1,
+        borderColor: 'divider',
+      }}
     >
-      {/* Grab bar. Drag up for the full grid, down to tuck the samples away;
-          a plain click is the same toggle for anyone who does not try to
-          drag a thing that does not look draggable. */}
-      <Box
-        role="separator"
-        aria-label={t('gallery.resize')}
+      {/* The handle: click to open or close, drag for the steps between. */}
+      <ButtonBase
+        aria-label={t('gallery.title')}
+        aria-expanded={view !== 'hidden'}
         onPointerDown={(e) => {
           dragFrom.current = e.clientY
           dragged.current = false
@@ -295,51 +286,63 @@ export function PlanGallery({ currentFloors, onLoadPlan }: PlanGalleryProps) {
         onPointerUp={() => {
           dragFrom.current = null
         }}
-        onClick={() => {
-          if (dragged.current) return // that was a drag, it already acted
-          step(view === 'hidden' ? 1 : -1)
+        onPointerCancel={() => {
+          dragFrom.current = null
+        }}
+        onClick={(e) => {
+          // A drag already acted. `detail` is 0 for a keyboard press, which
+          // never has a drag before it.
+          if (dragged.current && e.detail !== 0) return
+          setView(view === 'hidden' ? 'row' : 'hidden')
         }}
         sx={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          height: 18,
-          mb: 0.5,
-          cursor: 'ns-resize',
-          touchAction: 'none', // or the browser scrolls the page instead
-          '&:hover > span': { bgcolor: 'primary.main' },
+          flexGrow: 1,
+          minWidth: 0,
+          height: 40,
+          gap: 1,
+          justifyContent: 'flex-start',
+          touchAction: 'none', // the browser would take the drag for itself
         }}
       >
-        <Box
-          component="span"
-          sx={{ width: 44, height: 4, borderRadius: 2, bgcolor: 'divider', transition: 'background-color 120ms' }}
+        <KeyboardArrowUpIcon
+          fontSize="small"
+          color="action"
+          sx={{ transform: view === 'hidden' ? 'none' : 'rotate(180deg)', transition: 'transform 120ms' }}
         />
-      </Box>
+        <Typography variant="subtitle2" noWrap>
+          {t('gallery.title')}
+        </Typography>
+        <Typography
+          variant="caption"
+          color="text.secondary"
+          noWrap
+          sx={{ display: { xs: 'none', md: 'block' } }}
+        >
+          {view === 'hidden' ? t('gallery.hiddenHint') : t('gallery.hint')}
+        </Typography>
+      </ButtonBase>
 
-      <Stack
-        direction="row"
-        sx={{ alignItems: 'center', justifyContent: 'space-between', mb: 0.5, gap: 2, flexWrap: 'wrap' }}
-      >
-        <Box>
-          <Typography variant="overline" color="text.secondary">
-            {t('gallery.title')}
-          </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>
-            {view === 'hidden' ? t('gallery.hiddenHint') : t('gallery.hint')}
-          </Typography>
-        </Box>
-
-        <Stack direction="row" spacing={1}>
-          <Button size="small" variant="outlined" startIcon={<UploadFileIcon />} onClick={handleUploadClick}>
-            {t('gallery.upload')}
-            <LockIcon sx={{ fontSize: 14, ml: 0.5, opacity: 0.6 }} />
-          </Button>
-          <Button size="small" variant="outlined" startIcon={<DownloadIcon />} onClick={handleDownload}>
-            {t('gallery.download')}
-            <LockIcon sx={{ fontSize: 14, ml: 0.5, opacity: 0.6 }} />
-          </Button>
-        </Stack>
-      </Stack>
+      {[
+        { label: t('gallery.upload'), Icon: UploadFileIcon, onClick: handleUploadClick },
+        { label: t('gallery.download'), Icon: DownloadIcon, onClick: handleDownload },
+      ].map(({ label, Icon, onClick }) => (
+        <Button
+          key={label}
+          size="small"
+          variant="outlined"
+          aria-label={label}
+          title={label}
+          onClick={onClick}
+          sx={{ flexShrink: 0, minWidth: 0, gap: 0.5 }}
+        >
+          <Icon fontSize="small" />
+          {/* Icons alone where the words would crowd out the title. */}
+          <Box component="span" sx={{ display: { xs: 'none', md: 'inline' } }}>
+            {label}
+          </Box>
+          <LockIcon sx={{ fontSize: 14, opacity: 0.6 }} />
+        </Button>
+      ))}
 
       <input
         ref={fileInput}
@@ -349,51 +352,44 @@ export function PlanGallery({ currentFloors, onLoadPlan }: PlanGalleryProps) {
         onChange={handleFile}
       />
 
-      {error && (
-        <Alert severity="error" onClose={() => setError(null)} sx={{ mb: 1 }}>
-          {t('gallery.importError')}: {error}
-        </Alert>
-      )}
-
-      {view !== 'hidden' && (
-        <Box
-          sx={
-            view === 'full'
-              ? {
-                  // Every plan at once, wrapped — the cards keep their own
-                  // width so a card is the same size in both views.
-                  display: 'flex',
-                  flexWrap: 'wrap',
-                  gap: 1.5,
-                  pb: 1,
-                  pt: 0.5,
-                  maxHeight: '48vh',
-                  overflowY: 'auto',
-                }
-              : {
-                  // One row that scrolls sideways, which is the default.
-                  display: 'flex',
-                  gap: 1.5,
-                  overflowX: 'auto',
-                  pb: 1,
-                  pt: 0.5,
-                  '::-webkit-scrollbar': { height: 8 },
-                }
-          }
+      {(error || view !== 'hidden') && (
+        <Paper
+          elevation={8}
+          square
+          sx={{ position: 'absolute', left: 0, right: 0, bottom: '100%', px: 2, py: 1.5 }}
         >
-          {[...savedPlans, ...customPlans, ...builtInPlans].map((plan) => (
-            <PlanCard
-              key={plan.key}
-              plan={plan}
-              label={plan.translate ? t(plan.name) : plan.name}
-              onClick={() =>
-                plan.savedId
-                  ? navigate(`/design/${plan.savedId}`)
-                  : onLoadPlan(plan.floors ?? plan.state, plan.finish)
-              }
-            />
-          ))}
-        </Box>
+          {error && (
+            <Alert severity="error" onClose={() => setError(null)}>
+              {t('gallery.importError')}: {error}
+            </Alert>
+          )}
+          {view !== 'hidden' && (
+            <Box
+              sx={{
+                display: 'flex',
+                gap: 1.5,
+                // One row that scrolls sideways, or every plan at once. The
+                // cards keep their own width, so they match in both.
+                ...(view === 'full'
+                  ? { flexWrap: 'wrap', maxHeight: '60vh', overflowY: 'auto' }
+                  : { overflowX: 'auto', pb: 1, '::-webkit-scrollbar': { height: 8 } }),
+              }}
+            >
+              {[...savedPlans, ...customPlans, ...builtInPlans].map((plan) => (
+                <PlanCard
+                  key={plan.key}
+                  plan={plan}
+                  label={plan.translate ? t(plan.name) : plan.name}
+                  onClick={() => {
+                    setView('hidden')
+                    if (plan.savedId) navigate(`/design/${plan.savedId}`)
+                    else onLoadPlan(plan.floors ?? plan.state, plan.finish)
+                  }}
+                />
+              ))}
+            </Box>
+          )}
+        </Paper>
       )}
     </Paper>
   )

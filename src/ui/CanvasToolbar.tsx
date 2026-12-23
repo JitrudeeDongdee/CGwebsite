@@ -6,6 +6,7 @@ import Tooltip from '@mui/material/Tooltip'
 import Divider from '@mui/material/Divider'
 import IconButton from '@mui/material/IconButton'
 import useMediaQuery from '@mui/material/useMediaQuery'
+import type { Theme } from '@mui/material/styles'
 import OpenWith from '@mui/icons-material/OpenWith'
 import Edit from '@mui/icons-material/Edit'
 import Undo from '@mui/icons-material/Undo'
@@ -15,7 +16,6 @@ import ZoomIn from '@mui/icons-material/ZoomIn'
 import ZoomOut from '@mui/icons-material/ZoomOut'
 import Save from '@mui/icons-material/Save'
 import type { ToolMode } from '../drawing/tools'
-import { TOOLBAR_LYING } from './toolbarLayout'
 
 interface CanvasToolbarProps {
   tool: ToolMode
@@ -33,11 +33,11 @@ interface CanvasToolbarProps {
 }
 
 /**
- * The mode switch, undo/zoom and save, on the left-hand side.
+ * The mode switch, undo/zoom and save, standing against the catalogue dock.
  *
- * It carries no position of its own: it follows the storey buttons in the
- * page's left-hand stack, so adding a storey pushes it down rather than
- * running into it.
+ * It carries no position of its own: `CatalogDock` lays it out next to itself,
+ * so it follows the dock as that collapses or expands. On a phone the dock is
+ * the full width, so the bar lies down on top of it instead of beside it.
  *
  * Placing a door/window from the side palette also counts as a mode, so
  * neither button reads as active while that's in progress.
@@ -55,13 +55,15 @@ export function CanvasToolbar({
   canRedo,
 }: CanvasToolbarProps) {
   const { t } = useTranslation()
-  const lying = useMediaQuery(TOOLBAR_LYING)
-  const tip = lying ? 'bottom' : 'right'
+  const lying = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'))
+  // A phone on its side: just enough height for the bar with the air let out.
+  const tight = useMediaQuery('(max-height: 440px)')
+  const tip = lying ? 'top' : 'left'
   const divider = (
     <Divider
       flexItem
       orientation={lying ? 'vertical' : 'horizontal'}
-      sx={lying ? { mx: 0.25 } : { my: 0.25 }}
+      sx={lying ? { mx: 0.25 } : { my: tight ? 0 : 0.25 }}
     />
   )
 
@@ -72,9 +74,8 @@ export function CanvasToolbar({
         display: 'flex',
         flexDirection: lying ? 'row' : 'column',
         alignItems: 'center',
-        // Tighter lying down: it shares a phone's width with the storey buttons.
-        gap: lying ? 0.25 : 0.5,
-        p: 0.5,
+        gap: tight ? 0 : 0.5,
+        p: tight ? 0.25 : 0.5,
         borderRadius: 2,
       }}
     >
@@ -123,9 +124,6 @@ export function CanvasToolbar({
 
       {divider}
 
-      {/* Zoom has to be here now: a plain wheel scrolls the page so the
-          sample plans below can be reached, which left the pointer with no
-          way to zoom but ctrl/⌘ + wheel. */}
       <Tooltip placement={tip} title={t('tools.zoomOut')}>
         <IconButton size="small" onClick={() => onZoom(1.25)}>
           <ZoomOut fontSize="small" />

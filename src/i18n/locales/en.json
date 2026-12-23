@@ -9,7 +9,7 @@
   "canvas": {
     "hint": "Click to start a wall · move, then click again to place it · Esc or right-click to cancel",
     "hint2": "Drag a corner to move it · right-click (when not drawing) to delete/copy · Ctrl+Z to undo",
-    "zoomHint": "Pinch, or Ctrl/⌘ + scroll, to zoom · plain scroll moves down the page"
+    "zoomHint": "Scroll or pinch to zoom · sample plans are in the bar at the bottom"
   },
   "templates": {
     "title": "Starter plans",
@@ -331,8 +331,7 @@
     "upload": "Upload a file",
     "download": "Download current plan",
     "importError": "Couldn't open that plan file",
-    "resize": "Drag up to see them all, down to hide",
-    "hiddenHint": "Drag the bar up, or click it, to see the sample plans"
+    "hiddenHint": "Click to see the sample plans"
   },
   "auth": {
     "login": "Sign in",

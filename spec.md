@@ -1575,17 +1575,24 @@ two RED Core Web Vitals. Both fixed, cause pulled from Lighthouse's own audits (
   `c238c2d`; `/version` on live confirms the sha.
 
 
-## The canvas toolbar stands on the left (2026-12-23)
-The bottom toolbar (move / draw, undo / redo, fit, zoom, save) went to the right-hand side in PR #93,
-then to the **left** the same day at the owner's request. It is `src/ui/CanvasToolbar.tsx` (was
-`BottomToolbar`), plan view only.
-- `DesignerPage` owns a **left-hand stack** under the plan/3D toggle: `FloorSwitcher`, then the toolbar.
-  Neither positions itself, so adding a storey pushes the bar down instead of running into it.
-- `TOOLBAR_LYING` (`src/ui/toolbarLayout.ts`): on a phone or a window up to 680px tall the bar lies
-  down beside the storey buttons, wrapping under them when two storeys make those too wide.
-- `CatalogDock` is back to knowing nothing about the toolbar; on a phone it sits at `bottom: 8`.
-- Measured with two storeys, no overlap and nothing off screen: 1440x900, 1440x768 (dock expanded),
-  1280x690, 1280x640, 768x1024, 375x812, 360x640.
+## The canvas toolbar stands against the catalogue dock (2026-12-23)
+The bottom toolbar (move / draw, undo / redo, fit, zoom, save) was tried top-right (PR #93) and on the
+left (PR #94) before settling **beside the dock, against its "ผนัง" rail**, at the owner's request. It is
+`src/ui/CanvasToolbar.tsx` (was `BottomToolbar`), plan view only.
+- `CatalogDock` takes it as `toolbar` and lays the two out in **one flex row** anchored bottom-right, so
+  the bar follows the dock as it collapses, opens or expands, with no widths to keep in step.
+- On a phone the dock is the full width, so the bar lies down on top of it instead of beside it.
+- The drawing hints' `maxWidth` stops short of the pair.
+
+## `/design` does not scroll (2026-12-23)
+The owner's call: the page must not move up and down. Supersedes "The plan gallery opens on one row"
+and "A plain wheel scrolls the page again" (both 2026-11-13).
+- The editor takes the height the header and the gallery's bar leave (`DesignerPage`, `overflow: hidden`).
+  `AppShell` is `100dvh`, or a phone browser's own toolbar would cover the bottom bar.
+- **`PlanGallery` is a 41px bar along the bottom**; the plans open OVER the drawing from it (click = one
+  row, drag up = full grid). It always starts closed and closes when a plan is picked;
+  `cg:designer-gallery-view` is no longer read. Upload/download stay on the bar, icons only below `md`.
+- **A plain wheel zooms the plan** now that there is no page to scroll; pinch and ctrl/⌘ + wheel still do.
 
 ## Current state
 **Article covers + diagrams + navbar link + a shareable 3D sample — branch `claude/articles-visuals-nav-3d`, opened as a PR for a human to merge (2026-12-14).** On top of the three new articles: each knock-down-house article now carries a real cover photo and one hand-drawn theme-aware bilingual SVG diagram; `/articles` is in the header nav; and the budget article links to a built-in 3D sample house (`/design/t/budget-1bed-6x4`) that opens for logged-out readers. All article-schema additions are append-only/optional. See the "Article covers, hand-drawn diagrams…" section above for details and verification (build + lint exit 0; browser-verified in light/dark and logged-out).
