@@ -47,7 +47,7 @@ export function FloorSwitcher({
   /** 3D only: the top storey shown, or null for the whole house. */
   shown?: number | null
   onShow?: (level: number | null) => void
-  /** Inside a floating panel, which supplies the card and the position. */
+  /** Inside the page's own card, which supplies the card and the position. */
   floating?: boolean
 }) {
   const { t } = useTranslation()

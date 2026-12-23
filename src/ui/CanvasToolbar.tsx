@@ -30,16 +30,16 @@ interface CanvasToolbarProps {
   saving?: boolean
   canUndo: boolean
   canRedo: boolean
-  /** Set inside a floating panel, which supplies the card and the direction. */
-  floating?: { row: boolean }
+  /** Lying down rather than standing. Left out, it follows the screen width. */
+  row?: boolean
 }
 
 /**
  * The mode switch, undo/zoom and save.
  *
- * It carries no position of its own. On a wide screen it is a `FloatingPanel`;
- * on a narrow one `CatalogDock` lays it out against itself, and on a phone,
- * where the dock is the full width, it lies down on top of it.
+ * It carries no position of its own. On a wide screen the page fixes it at the
+ * top of the right edge; on a narrow one `CatalogDock` lays it out against
+ * itself, and on a phone, where the dock is the full width, it lies on top.
  *
  * Placing a door/window from the side palette also counts as a mode, so
  * neither button reads as active while that's in progress.
@@ -55,13 +55,13 @@ export function CanvasToolbar({
   saving,
   canUndo,
   canRedo,
-  floating,
+  row,
 }: CanvasToolbarProps) {
   const { t } = useTranslation()
   const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'))
-  const lying = floating ? floating.row : phone
+  const lying = row ?? phone
   // A phone on its side: just enough height for the bar with the air let out.
-  const tight = useMediaQuery('(max-height: 440px)') && !floating
+  const tight = useMediaQuery('(max-height: 440px)') && row === undefined
   const tip = lying ? 'top' : 'left'
   const divider = (
     <Divider
@@ -73,7 +73,7 @@ export function CanvasToolbar({
 
   return (
     <Paper
-      elevation={floating ? 0 : 3}
+      elevation={3}
       sx={{
         display: 'flex',
         flexDirection: lying ? 'row' : 'column',
