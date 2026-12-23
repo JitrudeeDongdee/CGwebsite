@@ -1575,6 +1575,17 @@ two RED Core Web Vitals. Both fixed, cause pulled from Lighthouse's own audits (
   `c238c2d`; `/version` on live confirms the sha.
 
 
+## The canvas toolbar stands on the right (2026-12-23)
+The owner asked for the bottom toolbar (move / draw, undo / redo, fit, zoom, save) on the right-hand
+side of `/design`. `BottomToolbar` is now **`src/ui/CanvasToolbar.tsx`**, upright at the top right.
+- **`CatalogDock` places it** (`toolbar` prop), because the two share that side and only the dock knows
+  how much of it is taken: expanded to a side column, the bar stands beside it. Plan view only, as before.
+- `src/ui/dockLayout.ts` holds the two numbers they agree on: `TOOLBAR_CLEARANCE` (the dock's panel
+  shortens to leave room) and `SHORT_SCREEN` (from 600px wide and up to 720px tall, the bar lies down
+  along the top instead). This also ended the old overlap where the dock covered the bar's right end.
+- Measured with no overlap against the dock or the plan/3D toggle: 1440x900 (dock normal and expanded),
+  1440x768, 1280x730, 1280x720, 768x1024, 375x812, 375x667.
+
 ## Current state
 **Article covers + diagrams + navbar link + a shareable 3D sample — branch `claude/articles-visuals-nav-3d`, opened as a PR for a human to merge (2026-12-14).** On top of the three new articles: each knock-down-house article now carries a real cover photo and one hand-drawn theme-aware bilingual SVG diagram; `/articles` is in the header nav; and the budget article links to a built-in 3D sample house (`/design/t/budget-1bed-6x4`) that opens for logged-out readers. All article-schema additions are append-only/optional. See the "Article covers, hand-drawn diagrams…" section above for details and verification (build + lint exit 0; browser-verified in light/dark and logged-out).
 

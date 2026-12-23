@@ -35,7 +35,7 @@ import { ROOF_FINISH, WALL_FINISH } from '../drawing/materials'
 const Scene3D = lazy(() => import('../scene3d/Scene3D').then((m) => ({ default: m.Scene3D })))
 import ToggleButton from '@mui/material/ToggleButton'
 import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
-import { BottomToolbar } from '../ui/BottomToolbar'
+import { CanvasToolbar } from '../ui/CanvasToolbar'
 import { DRAW_TOOL, SELECT_TOOL, type ToolMode } from '../drawing/tools'
 import { estimatePrice } from '../pricing/estimate'
 import { PLACEHOLDER_PRICE_CONFIG, loadPriceConfig } from '../pricing/config'
@@ -508,8 +508,7 @@ export function DesignerPage() {
       <Typography
         variant="caption"
         color="text.secondary"
-        // Above the toolbar, which now sits in this corner too.
-        sx={{ position: 'absolute', bottom: 72, left: 16, maxWidth: '55%', pointerEvents: 'none' }}
+        sx={{ position: 'absolute', bottom: 16, left: 16, maxWidth: '55%', pointerEvents: 'none' }}
       >
         {t('canvas.hint')}
         <br />
@@ -517,19 +516,6 @@ export function DesignerPage() {
         <br />
         {t('canvas.zoomHint')}
       </Typography>
-      <BottomToolbar
-        tool={tool}
-        onSelectTool={(type) => setTool(type === 'draw' ? DRAW_TOOL : SELECT_TOOL)}
-        onUndo={undo}
-        onRedo={redo}
-        onFit={() => setFitToken((n) => n + 1)}
-        // Named once, on the first save; after that it just saves.
-        onSave={() => (planId && planName ? void handleSave(planName) : setNaming(true))}
-        saving={saveState === 'saving'}
-        onZoom={(factor) => zoomRef.current?.(factor)}
-        canUndo={canUndo}
-        canRedo={canRedo}
-      />
       </>
       )}
 
@@ -539,6 +525,24 @@ export function DesignerPage() {
           520px off the width of the house itself. */}
       <CatalogDock
         view={view}
+        // The plan's own tools; the 3D view has nothing for them to act on.
+        toolbar={
+          view === 'plan' ? (
+            <CanvasToolbar
+              tool={tool}
+              onSelectTool={(type) => setTool(type === 'draw' ? DRAW_TOOL : SELECT_TOOL)}
+              onUndo={undo}
+              onRedo={redo}
+              onFit={() => setFitToken((n) => n + 1)}
+              // Named once, on the first save; after that it just saves.
+              onSave={() => (planId && planName ? void handleSave(planName) : setNaming(true))}
+              saving={saveState === 'saving'}
+              onZoom={(factor) => zoomRef.current?.(factor)}
+              canUndo={canUndo}
+              canRedo={canRedo}
+            />
+          ) : null
+        }
         tool={tool}
         onSelectWallType={handleSelectWallType}
         onSelectOpening={(next) => setTool(next ? { type: 'opening', ...next } : DRAW_TOOL)}
