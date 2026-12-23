@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Paper from '@mui/material/Paper'
 import ToggleButton from '@mui/material/ToggleButton'
@@ -20,11 +21,13 @@ import Save from '@mui/icons-material/Save'
 import type { ToolMode } from '../drawing/tools'
 
 interface CanvasToolbarProps {
-  tool: ToolMode
+  /** Left out in 3D, where nothing is drawn. */
+  tool?: ToolMode
   onSelectTool: (type: 'select' | 'draw') => void
   onUndo: () => void
   onRedo: () => void
   onFit: () => void
+  fitLabel?: string
   /** Scales the plan view about its centre. */
   onZoom: (factor: number) => void
   onSave: () => void
@@ -34,6 +37,8 @@ interface CanvasToolbarProps {
   canRedo: boolean
   /** Lying down rather than standing. Left out, it follows the screen width. */
   row?: boolean
+  /** The storey buttons, below everything else. Told which way the bar lies. */
+  floors?: (row: boolean) => ReactNode
 }
 
 /**
@@ -52,12 +57,14 @@ export function CanvasToolbar({
   onUndo,
   onRedo,
   onFit,
+  fitLabel,
   onZoom,
   onSave,
   saving,
   canUndo,
   canRedo,
   row,
+  floors,
 }: CanvasToolbarProps) {
   const { t } = useTranslation()
   const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'))
@@ -78,13 +85,20 @@ export function CanvasToolbar({
       elevation={3}
       sx={{
         display: 'flex',
-        // On a wide screen that is short, the name goes beside the buttons.
-        flexDirection: row ? 'row' : 'column',
-        alignItems: row || !lying ? 'center' : 'flex-start',
+        flexDirection: 'column',
+        alignItems: lying ? 'flex-start' : 'center',
         p: tight ? 0.25 : 0.5,
         borderRadius: 2,
       }}
     >
+      <Box
+        sx={{
+          display: 'flex',
+          // On a wide screen that is short, the name goes beside the buttons.
+          flexDirection: row ? 'row' : 'column',
+          alignItems: row || !lying ? 'center' : 'flex-start',
+        }}
+      >
       {/* No height to spare for a name on a phone lying on its side. */}
       {!tight && (
         <Typography variant="subtitle2" noWrap sx={{ px: 0.75, py: 0.25 }}>
@@ -99,6 +113,8 @@ export function CanvasToolbar({
           gap: tight ? 0 : 0.5,
         }}
       >
+      {tool && (
+      <>
       <ToggleButtonGroup
         exclusive
         orientation={lying ? 'horizontal' : 'vertical'}
@@ -121,6 +137,8 @@ export function CanvasToolbar({
       </ToggleButtonGroup>
 
       {divider}
+      </>
+      )}
 
       <Tooltip placement={tip} title={t('contextMenu.undo')}>
         <span>
@@ -136,7 +154,7 @@ export function CanvasToolbar({
           </IconButton>
         </span>
       </Tooltip>
-      <Tooltip placement={tip} title={t('tools.fit')}>
+      <Tooltip placement={tip} title={fitLabel ?? t('tools.fit')}>
         <IconButton size="small" onClick={onFit}>
           <CenterFocusStrong fontSize="small" />
         </IconButton>
@@ -165,6 +183,14 @@ export function CanvasToolbar({
         </span>
       </Tooltip>
       </Box>
+      </Box>
+
+      {floors && (
+        <>
+          <Divider flexItem sx={{ my: 0.5 }} />
+          {floors(lying)}
+        </>
+      )}
     </Paper>
   )
 }

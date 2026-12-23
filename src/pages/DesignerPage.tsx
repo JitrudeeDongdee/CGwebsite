@@ -2,6 +2,8 @@ import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } fro
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
 import { ThemeProvider, useTheme } from '@mui/material/styles'
+import CameraswitchIcon from '@mui/icons-material/Cameraswitch'
+import RoofingIcon from '@mui/icons-material/Roofing'
 import LightModeIcon from '@mui/icons-material/LightMode'
 import DarkModeIcon from '@mui/icons-material/DarkMode'
 import useMediaQuery from '@mui/material/useMediaQuery'
@@ -20,7 +22,8 @@ import { LeadFormDialog } from '../ui/LeadFormDialog'
 import { CanvasContextMenu, type ContextTarget } from '../ui/CanvasContextMenu'
 import { CatalogDock } from '../ui/CatalogDock'
 import { useFloatingLayout } from '../ui/useFloatingLayout'
-import { FloorSwitcher } from '../ui/FloorSwitcher'
+import { FloorSwitcher, PanelAction } from '../ui/FloorSwitcher'
+import { TOOLBAR } from '../ui/toolbarSpace'
 import { wallTypeById } from '../drawing/wallTypes'
 import { findOpeningAt, placeOpenings } from '../drawing/openings'
 import { findFixtureAt } from '../drawing/fixtures'
@@ -176,6 +179,8 @@ export function DesignerPage() {
   const cancelDrawingRef = useRef<(() => void) | null>(null)
   /** Filled in by PlanEditor, so the toolbar's zoom buttons can drive it. */
   const zoomRef = useRef<((factor: number) => void) | null>(null)
+  /** The same for the 3D camera. */
+  const zoom3dRef = useRef<((factor: number) => void) | null>(null)
 
   // Never leave the cover up for ever. If the first frame does not arrive —
   // WebGL refused, the context was lost, the tab was in the background the
@@ -424,7 +429,9 @@ export function DesignerPage() {
   // menu to: they stay docked.
   const roomy = useMediaQuery('(min-width: 720px)', { noSsr: true })
   // Too short for the toolbar to stand above the dock, so it starts lying down.
-  const short = useMediaQuery('(max-height: 805px)', { noSsr: true })
+  const short = useMediaQuery(TOOLBAR.short, { noSsr: true })
+  // A phone on its side has no height for the storeys under the toolbar.
+  const cramped = useMediaQuery('(max-height: 440px)', { noSsr: true }) && !roomy
   const panels = useFloatingLayout()
   const layout = roomy ? panels : undefined
 
@@ -477,34 +484,37 @@ export function DesignerPage() {
 
   // Which storey is on the sheet. On the canvas, not in the dock: it decides
   // what the canvas IS, not what you are about to place.
-  const floorSwitcher = (
+  const floorSwitcher = (row: boolean) => (
     <FloorSwitcher
+      row={row}
       count={floorCount}
       active={activeFloor}
       onSelect={selectFloor}
-      onAdd={addFloor}
+      onAdd={() => {
+        addFloor()
+        setShownFloor(null) // in 3D, show the storey just added
+      }}
       onRemove={removeFloor}
       mode={view === 'three' ? '3d' : '2d'}
-      shown={shownFloor}
+      shown={shownFloor !== null && shownFloor < floorCount ? shownFloor : null}
       onShow={setShownFloor}
-      roofOff={!building3d.showRoof}
-      onRoofOff={(off) => setBuilding3d((current) => ({ ...current, showRoof: !off }))}
-      onResetView={() => setResetToken((n) => n + 1)}
     />
   )
 
   const toolbar = (row?: boolean) => (
     <CanvasToolbar
       row={row}
-      tool={tool}
+      floors={cramped ? undefined : floorSwitcher}
+      tool={view === 'plan' ? tool : undefined}
       onSelectTool={(type) => setTool(type === 'draw' ? DRAW_TOOL : SELECT_TOOL)}
       onUndo={undo}
       onRedo={redo}
-      onFit={() => setFitToken((n) => n + 1)}
+      onFit={() => (view === 'plan' ? setFitToken : setResetToken)((n) => n + 1)}
+      fitLabel={view === 'plan' ? undefined : t('view.reset')}
       // Named once, on the first save; after that it just saves.
       onSave={() => (planId && planName ? void handleSave(planName) : setNaming(true))}
       saving={saveState === 'saving'}
-      onZoom={(factor) => zoomRef.current?.(factor)}
+      onZoom={(factor) => (view === 'plan' ? zoomRef : zoom3dRef).current?.(factor)}
       canUndo={canUndo}
       canRedo={canRedo}
     />
@@ -568,7 +578,22 @@ export function DesignerPage() {
             </Tooltip>
           )}
         </Box>
-        {floorSwitcher}
+        {view === 'three' && (
+          <>
+            <PanelAction
+              icon={<RoofingIcon sx={{ fontSize: 18 }} />}
+              label={t('building3d.cutaway')}
+              pressed={!building3d.showRoof}
+              onClick={() => setBuilding3d((current) => ({ ...current, showRoof: !current.showRoof }))}
+            />
+            <PanelAction
+              icon={<CameraswitchIcon sx={{ fontSize: 18 }} />}
+              label={t('view.reset')}
+              onClick={() => setResetToken((n) => n + 1)}
+            />
+          </>
+        )}
+        {cramped && floorSwitcher(true)}
       </Paper>
 
       {view === 'three' ? (
@@ -578,6 +603,7 @@ export function DesignerPage() {
               floors={shownFloors}
               options={building3d}
               resetToken={resetToken}
+              zoomRef={zoom3dRef}
               onReady={() => setSceneReady(true)}
               activeFloor={activeFloor}
               // The same three calls the 2D editor uses, so a drag in either
@@ -620,7 +646,7 @@ export function DesignerPage() {
         paintWall={paintWall}
       />
 
-      {(!layout || layout.rects.gallery) && (
+      {!layout && (
         <Box sx={{ position: 'absolute', bottom: 16, left: 16, maxWidth: '55%', pointerEvents: 'none' }}>
           {hint}
         </Box>
@@ -628,11 +654,11 @@ export function DesignerPage() {
       </ThemeProvider>
       )}
 
-      {layout && view === 'plan' && (
+      {layout && (
         <Box
           sx={{
             position: 'absolute',
-            top: 'clamp(12px, calc(100vh - 839px), 47px)',
+            top: TOOLBAR.top,
             right: 12,
             zIndex: 5,
           }}
@@ -643,7 +669,7 @@ export function DesignerPage() {
       {layout && (
         <PlanGallery
           layout={layout}
-          hint={view === 'plan' && !layout.rects.gallery ? hint : undefined}
+          hint={view === 'plan' ? hint : undefined}
           currentFloors={floors}
           onLoadPlan={handleLoadPlanState}
         />
@@ -655,8 +681,7 @@ export function DesignerPage() {
           520px off the width of the house itself. */}
       <CatalogDock
         view={view}
-        // The plan's own tools; the 3D view has nothing for them to act on.
-        toolbar={!layout && view === 'plan' ? toolbar() : null}
+        toolbar={!layout ? toolbar() : null}
         layout={layout}
         tool={tool}
         onSelectWallType={handleSelectWallType}

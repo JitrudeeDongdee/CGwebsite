@@ -146,6 +146,7 @@ function Orbit({
   cutaway,
   resetToken,
   controls,
+  zoomRef,
 }: {
   target: [number, number, number]
   span: number
@@ -155,6 +156,7 @@ function Orbit({
   resetToken: number
   /** Handed out so a furniture drag can switch the camera off imperatively. */
   controls?: React.RefObject<OrbitControls | null>
+  zoomRef?: React.RefObject<((factor: number) => void) | null>
 }) {
   const { camera, gl } = useThree()
   // Kept as its own stable ref and the outside one is MIRRORED onto it: a
@@ -173,6 +175,21 @@ function Orbit({
     camera.position.set(...cameraFor(span, eaves, cutaway))
     ref.current?.update()
   }, [camera, cutaway, span, eaves])
+
+  // The toolbar's zoom: nearer or further along the line of sight.
+  useEffect(() => {
+    if (!zoomRef) return
+    zoomRef.current = (factor) => {
+      const target = ref.current?.target
+      if (!target) return
+      const offset = camera.position.clone().sub(target)
+      const distance = Math.min(span * 8, Math.max(span * 0.3, offset.length() * factor))
+      camera.position.copy(target).add(offset.setLength(distance))
+    }
+    return () => {
+      zoomRef.current = null
+    }
+  }, [zoomRef, camera, span])
 
   // The target too, not just the position: panning moves both.
   const lastReset = useRef(resetToken)
@@ -635,6 +652,7 @@ export function Scene3D({
   options,
   onReady,
   resetToken = 0,
+  zoomRef,
   activeFloor = 0,
   onFixtureDragStart,
   onFixtureDrag,
@@ -647,6 +665,8 @@ export function Scene3D({
   onReady?: () => void
   /** Bump to send the camera back to its opening position. */
   resetToken?: number
+  /** Filled in with the camera's zoom, for the toolbar. */
+  zoomRef?: React.RefObject<((factor: number) => void) | null>
   /**
    * Which storey is being edited. Only its furniture can be dragged — a move
    * is applied to the active floor's plan, so dragging another storey's sofa
@@ -752,6 +772,7 @@ export function Scene3D({
         cutaway={!options.showRoof}
         resetToken={resetToken}
         controls={orbitRef}
+        zoomRef={zoomRef}
       />
 
       {/* Centred on the origin, so the light, its shadow camera and the orbit

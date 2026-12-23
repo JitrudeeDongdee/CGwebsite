@@ -9,12 +9,14 @@ import Alert from '@mui/material/Alert'
 import UploadFileIcon from '@mui/icons-material/UploadFile'
 import DownloadIcon from '@mui/icons-material/Download'
 import LockIcon from '@mui/icons-material/Lock'
+import HomeWorkIcon from '@mui/icons-material/HomeWork'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
 import { PLAN_TEMPLATES } from '../drawing/templates'
 import type { HouseFinish } from '../drawing/houseStyle'
 import type { DrawingState } from '../drawing/types'
 import { PlanFileError, parsePlanFile, parsePlanJson, planFileToJson } from '../drawing/planFile'
 import { FloatingPanel } from './FloatingPanel'
+import { RailButton } from './RailButton'
 import type { FloatingLayout } from './useFloatingLayout'
 import { IsoThumbnail } from './ItemPreview'
 import { useAuth } from '../auth/AuthProvider'
@@ -42,13 +44,16 @@ interface GalleryPlan {
   finish?: HouseFinish
 }
 
+/** Leaves the dock its place in the other corner. */
+const CORNER_WIDTH = 'min(480px, calc(100% - 411px))'
+
 interface PlanGalleryProps {
   /** Every storey of the plan on screen, for the download. */
   currentFloors: DrawingState[]
   onLoadPlan: (floors: DrawingState | DrawingState[], finish?: HouseFinish) => void
   /** Set when there is room for a movable panel, bottom left, rather than a bar. */
   layout?: FloatingLayout
-  /** The drawing hints, which sit above the panel until it is moved away. */
+  /** The drawing hints, which keep clear of the panel in the bottom-left corner. */
   hint?: ReactNode
 }
 
@@ -307,43 +312,82 @@ export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGal
   ))
 
   if (layout) {
-    const open = view !== 'hidden'
+    // Shut, it is one icon in the corner, wherever the open panel was put: the
+    // panel's own place is remembered for when it opens again.
+    if (view === 'hidden') {
+      return (
+        <Box
+          sx={{
+            position: 'absolute',
+            left: 12,
+            bottom: 12,
+            zIndex: 5, // like the fixed menus, so no panel can bury it
+            width: CORNER_WIDTH,
+            pointerEvents: 'none',
+          }}
+        >
+          {hint && <Box sx={{ pb: 1 }}>{hint}</Box>}
+          <Paper
+            elevation={6}
+            sx={{ width: 'fit-content', borderRadius: 2, overflow: 'hidden', pointerEvents: 'auto' }}
+          >
+            <Box sx={{ p: 0.5, bgcolor: 'action.hover' }}>
+              <RailButton
+                label={t('gallery.title')}
+                text={t('gallery.short')}
+                Icon={HomeWorkIcon}
+                expanded={false}
+                tip="right"
+                onClick={() => {
+                  layout.raise('gallery')
+                  setView('full')
+                }}
+              />
+            </Box>
+          </Paper>
+        </Box>
+      )
+    }
+
+    const moved = layout.rects.gallery !== undefined
     // Over an open panel the hints would run across the drawing, so there they
     // only show while the sheet is empty.
-    const showHint = hint && (!open || currentFloors.every((floor) => floor.walls.length === 0))
+    const empty = currentFloors.every((floor) => floor.walls.length === 0)
     return (
+      <>
+      {moved && hint && (
+        <Box sx={{ position: 'absolute', bottom: 16, left: 16, maxWidth: '55%', pointerEvents: 'none' }}>
+          {hint}
+        </Box>
+      )}
       <FloatingPanel
         id="gallery"
         layout={layout}
-        collapsed={!open}
-        keepWidth
         defaults={{
           left: 12,
           bottom: 12,
-          width: 'min(480px, calc(100% - 411px))',
+          width: CORNER_WIDTH,
           // Never up into the storey buttons.
           maxHeight: 'min(430px, 56vh, calc(100vh - 245px))',
         }}
         above={
-          showHint && (
+          !moved && empty && hint && (
             // No room for both between the storey buttons and the panel.
-            <Box sx={open ? { '@media (max-height: 790px)': { display: 'none' } } : undefined}>
-              {hint}
-            </Box>
+            <Box sx={{ '@media (max-height: 790px)': { display: 'none' } }}>{hint}</Box>
           )
         }
       >
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, px: 1.5, flexShrink: 0 }}>
           <ButtonBase
             aria-label={t('gallery.title')}
-            aria-expanded={open}
-            onClick={() => setView(open ? 'hidden' : 'full')}
+            aria-expanded
+            onClick={() => setView('hidden')}
             sx={{ flexGrow: 1, minWidth: 0, height: 44, gap: 1, justifyContent: 'flex-start' }}
           >
             <KeyboardArrowUpIcon
               fontSize="small"
               color="action"
-              sx={{ transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 120ms' }}
+              sx={{ transform: 'rotate(180deg)' }}
             />
             <Typography variant="subtitle2" noWrap>
               {t('gallery.title')}
@@ -356,24 +400,23 @@ export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGal
             {t('gallery.importError')}: {error}
           </Alert>
         )}
-        {open && (
-          <Box
-            sx={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
-              gap: 1,
-              px: 1.5,
-              pb: 1.5,
-              minHeight: 0,
-              overflowY: 'auto',
-              // Doubled to outrank the card's own fixed width.
-              '&& > *': { width: '100%', minWidth: 0 },
-            }}
-          >
-            {cards}
-          </Box>
-        )}
+        <Box
+          sx={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+            gap: 1,
+            px: 1.5,
+            pb: 1.5,
+            minHeight: 0,
+            overflowY: 'auto',
+            // Doubled to outrank the card's own fixed width.
+            '&& > *': { width: '100%', minWidth: 0 },
+          }}
+        >
+          {cards}
+        </Box>
       </FloatingPanel>
+      </>
     )
   }
 

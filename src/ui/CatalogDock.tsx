@@ -23,6 +23,8 @@ import CloseFullscreenIcon from '@mui/icons-material/CloseFullscreen'
 
 import { WALL_TYPES } from '../drawing/wallTypes'
 import { FloatingPanel } from './FloatingPanel'
+import { RailButton } from './RailButton'
+import { TOOLBAR } from './toolbarSpace'
 import type { FloatingLayout } from './useFloatingLayout'
 import { OPENING_PRESETS } from '../drawing/openings'
 import { FIXTURE_CATALOG, FIXTURE_GROUPS } from '../drawing/fixtures'
@@ -305,7 +307,6 @@ export function CatalogDock({
 
   const side = open && big
 
-  const besideToolbar = view === 'plan'
 
   const dock = (
     <Paper
@@ -347,58 +348,23 @@ export function CatalogDock({
           overflowY: { sm: 'auto' },
         }}
       >
-        {tabs.map(({ id, labelKey, Icon }) => {
-          const selected = open && id === active
-          return (
-            <Tooltip key={id} title={t(labelKey)} placement="left">
-              <ButtonBase
-                onClick={() => {
-                  // Pressing the open category puts the house back in full
-                  // view; pressing any other one switches to it.
-                  if (open && id === active) setOpen(false)
-                  else {
-                    setTab(id)
-                    setOpen(true)
-                  }
-                }}
-                aria-label={t(labelKey)}
-                aria-pressed={selected}
-                sx={{
-                  flexDirection: 'column',
-                  gap: 0.125,
-                  flex: { xs: 1, sm: '0 0 auto' },
-                  width: { xs: 'auto', sm: 58 },
-                  // Thai labels wrap to two lines where English does not, so
-                  // the buttons are a fixed height rather than a ragged rail.
-                  minHeight: 50,
-                  py: 0.75,
-                  borderRadius: 1.5,
-                  color: selected ? 'primary.main' : 'text.secondary',
-                  bgcolor: selected ? 'background.paper' : 'transparent',
-                }}
-              >
-                <Icon fontSize="small" />
-                <Typography
-                  sx={{
-                    fontSize: 9.5,
-                    lineHeight: 1.15,
-                    fontWeight: selected ? 600 : 400,
-                    textAlign: 'center',
-                    display: '-webkit-box',
-                    WebkitLineClamp: 2,
-                    WebkitBoxOrient: 'vertical',
-                    overflow: 'hidden',
-                    // Short of the line boundary: a Thai tone mark on the
-                    // second line otherwise pokes through the cut (MEMORY.md).
-                    maxHeight: '2.15em',
-                  }}
-                >
-                  {t(labelKey)}
-                </Typography>
-              </ButtonBase>
-            </Tooltip>
-          )
-        })}
+        {tabs.map(({ id, labelKey, Icon }) => (
+          <RailButton
+            key={id}
+            label={t(labelKey)}
+            Icon={Icon}
+            selected={open && id === active}
+            onClick={() => {
+              // Pressing the open category puts the house back in full
+              // view; pressing any other one switches to it.
+              if (open && id === active) setOpen(false)
+              else {
+                setTab(id)
+                setOpen(true)
+              }
+            }}
+          />
+        ))}
       </Stack>
 
       {open && (
@@ -410,7 +376,7 @@ export function CatalogDock({
             // storey buttons.
             maxHeight: big || layout
               ? 'none'
-              : { xs: 'min(40vh, calc(100vh - 412px))', sm: 'min(56vh, 430px)' },
+              : { xs: 'min(40vh, calc(100vh - 440px))', sm: 'min(56vh, 430px)' },
             overflowY: 'auto',
             p: 1.5,
             '[data-sized=true] &': { width: 'auto', minWidth: 0, flexGrow: 1 },
@@ -900,17 +866,19 @@ export function CatalogDock({
             ? {
                 top: 0,
                 // Beside the toolbar where that stands, under it where it lies.
-                right: besideToolbar ? 66 : 0,
+                right: TOOLBAR.beside,
                 bottom: 0,
                 width: '33.333%',
                 minWidth: 360,
-                ...(besideToolbar && { '@media (max-height: 779px)': { top: 66, right: 0 } }),
+                [`@media ${TOOLBAR.short}`]: { top: TOOLBAR.under, right: 0 },
               }
             : {
                 right: 12,
                 bottom: 12,
-                maxHeight: 'min(56vh, 430px, calc(100vh - 401px))',
-                '@media (max-height: 779px)': { maxHeight: 'min(56vh, 430px, calc(100vh - 135px))' },
+                maxHeight: `min(56vh, 430px, ${TOOLBAR.dockUnderStanding})`,
+                [`@media ${TOOLBAR.short}`]: {
+                  maxHeight: `min(56vh, 430px, ${TOOLBAR.dockUnderLying})`,
+                },
               }
         }
       >
