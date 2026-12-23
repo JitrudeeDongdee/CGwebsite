@@ -572,6 +572,63 @@ export function skyDomeMap(): THREE.Texture {
   return texture
 }
 
+/** Night gradient, shared by the dome and the environment map as by day. */
+function paintNight(ctx: CanvasRenderingContext2D, width: number, height: number) {
+  const g = ctx.createLinearGradient(0, 0, 0, height)
+  g.addColorStop(0, '#050A1C')
+  g.addColorStop(0.3, '#0B1533')
+  g.addColorStop(0.44, '#16274F')
+  g.addColorStop(0.497, '#34487A')
+  g.addColorStop(0.505, '#1B2230')
+  g.addColorStop(1, '#0C0F16')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, width, height)
+}
+
+function nightCanvas(): HTMLCanvasElement {
+  const el = document.createElement('canvas')
+  el.width = 16
+  el.height = 256
+  const ctx = el.getContext('2d')
+  if (!ctx) throw new Error('2d canvas unavailable')
+  paintNight(ctx, 16, 256)
+  return el
+}
+
+let nightEnvTexture: THREE.Texture | null = null
+let nightDomeTexture: THREE.Texture | null = null
+
+export function nightEquirect(): THREE.Texture {
+  if (nightEnvTexture) return nightEnvTexture
+  const texture = new THREE.CanvasTexture(nightCanvas())
+  texture.mapping = THREE.EquirectangularReflectionMapping
+  texture.colorSpace = THREE.SRGBColorSpace
+  nightEnvTexture = texture
+  return texture
+}
+
+export function nightDomeMap(): THREE.Texture {
+  if (nightDomeTexture) return nightDomeTexture
+  const texture = new THREE.CanvasTexture(nightCanvas())
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.wrapS = THREE.RepeatWrapping
+  nightDomeTexture = texture
+  return texture
+}
+
+/** Star positions on a dome of this radius. Seeded, so they never move. */
+export function starPositions(radius: number, count: number): Float32Array {
+  const rand = rng(4099)
+  const out = new Float32Array(count * 3)
+  for (let i = 0; i < count; i++) {
+    const turn = rand() * Math.PI * 2
+    // Evenly over the hemisphere, stopping just short of the horizon.
+    const up = 0.03 + rand() * 0.97
+    const flat = Math.sqrt(1 - up * up)
+    out.set([Math.cos(turn) * flat * radius, up * radius, Math.sin(turn) * flat * radius], i * 3)
+  }
+  return out
+}
 
 /**
  * ONE material per finish, shared by every surface wearing it.

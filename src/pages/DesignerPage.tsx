@@ -1,6 +1,10 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
+import Tooltip from '@mui/material/Tooltip'
+import { ThemeProvider, useTheme } from '@mui/material/styles'
+import LightModeIcon from '@mui/icons-material/LightMode'
+import DarkModeIcon from '@mui/icons-material/DarkMode'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import Typography from '@mui/material/Typography'
 import Snackbar from '@mui/material/Snackbar'
@@ -21,6 +25,7 @@ import { RoomNameDialog } from '../ui/RoomNameDialog'
 import { PlanNameDialog } from '../ui/PlanNameDialog'
 import { Scene3DLoading } from '../ui/Scene3DLoading'
 import { useSeo } from '../seo/useSeo'
+import { buildTheme } from '../theme/theme'
 import { useNavigate, useParams } from 'react-router-dom'
 import { planRepository } from '../plans/localStorageRepository'
 import type { Building3DOptions } from '../scene3d/Scene3D'
@@ -48,8 +53,12 @@ import { PLAN_TEMPLATES } from '../drawing/templates'
 import { useAuth } from '../auth/AuthProvider'
 import type { DrawingState } from '../drawing/types'
 
+/** The sheet by night is the dark theme's, whatever the site itself is in. */
+const NIGHT_THEME = buildTheme('dark')
+
 export function DesignerPage() {
   const { t } = useTranslation()
+  const siteTheme = useTheme()
   const { requireAuth } = useAuth()
   const { planId, templateId } = useParams<{ planId?: string; templateId?: string }>()
   const navigate = useNavigate()
@@ -156,7 +165,10 @@ export function DesignerPage() {
     curtains: true,
     wallLights: true,
     fence: false,
+    night: false,
   })
+  /** Bumped by the reset button; the 3D camera goes back on each change. */
+  const [resetToken, setResetToken] = useState(0)
   const cancelDrawingRef = useRef<(() => void) | null>(null)
   /** Filled in by PlanEditor, so the toolbar's zoom buttons can drive it. */
   const zoomRef = useRef<((factor: number) => void) | null>(null)
@@ -411,14 +423,19 @@ export function DesignerPage() {
     setTool({ type: 'draw', wallTypeId: id, thickness: wallTypeById(id).thickness })
   }
 
+  const sheetTheme = building3d.night ? NIGHT_THEME : siteTheme
+
+  // Themed with the sheet, not the page: it is written straight onto it.
   const hint = (
-    <Typography variant="caption" color="text.secondary" component="p">
+    <ThemeProvider theme={sheetTheme}>
+    <Typography variant="caption" component="p" sx={{ color: 'text.primary' }}>
       {t('canvas.hint')}
       <br />
       {t('canvas.hint2')}
       <br />
       {t('canvas.zoomHint')}
     </Typography>
+    </ThemeProvider>
   )
 
   return (
@@ -435,6 +452,7 @@ export function DesignerPage() {
     >
       <Box sx={{ display: 'flex', flexGrow: 1, minHeight: 0 }}>
       <Box sx={{ position: 'relative', flexGrow: 1, minWidth: 0 }}>
+      <Box sx={{ position: 'absolute', top: 12, left: 12, zIndex: 2, display: 'flex', gap: 1 }}>
       <ToggleButtonGroup
         exclusive
         size="small"
@@ -446,17 +464,36 @@ export function DesignerPage() {
           if (next === 'three') setSceneReady(false)
           setView(next)
         }}
-        sx={{
-          position: 'absolute',
-          top: 12,
-          left: 12,
-          zIndex: 2,
-          bgcolor: 'background.paper',
-        }}
+        sx={{ bgcolor: 'background.paper' }}
       >
         <ToggleButton value="plan">{t('view.plan')}</ToggleButton>
         <ToggleButton value="three">{t('view.three')}</ToggleButton>
       </ToggleButtonGroup>
+
+      {/* The mood of the drawing, not the site's theme (that is in the
+          header): it is saved with the plan like any other finish. */}
+      <ToggleButtonGroup
+        exclusive
+        size="small"
+        aria-label={t('view.time')}
+        value={building3d.night ? 'night' : 'day'}
+        onChange={(_, next: 'day' | 'night' | null) => {
+          if (next) setBuilding3d((current) => ({ ...current, night: next === 'night' }))
+        }}
+        sx={{ bgcolor: 'background.paper' }}
+      >
+        <ToggleButton value="day" aria-label={t('view.day')}>
+          <Tooltip title={t('view.day')}>
+            <LightModeIcon fontSize="small" />
+          </Tooltip>
+        </ToggleButton>
+        <ToggleButton value="night" aria-label={t('view.night')}>
+          <Tooltip title={t('view.night')}>
+            <DarkModeIcon fontSize="small" />
+          </Tooltip>
+        </ToggleButton>
+      </ToggleButtonGroup>
+      </Box>
 
       {/* Which storey is on the sheet. On the canvas, not in the dock: it
           decides what the canvas IS, not what you are about to place. */}
@@ -469,6 +506,9 @@ export function DesignerPage() {
         mode={view === 'three' ? '3d' : '2d'}
         shown={shownFloor}
         onShow={setShownFloor}
+        roofOff={!building3d.showRoof}
+        onRoofOff={(off) => setBuilding3d((current) => ({ ...current, showRoof: !off }))}
+        onResetView={() => setResetToken((n) => n + 1)}
       />
 
       {view === 'three' ? (
@@ -477,6 +517,7 @@ export function DesignerPage() {
             <Scene3D
               floors={shownFloors}
               options={building3d}
+              resetToken={resetToken}
               onReady={() => setSceneReady(true)}
               activeFloor={activeFloor}
               // The same three calls the 2D editor uses, so a drag in either
@@ -493,7 +534,7 @@ export function DesignerPage() {
           {!sceneReady && <Scene3DLoading state={state} />}
         </>
       ) : (
-      <>
+      <ThemeProvider theme={sheetTheme}>
       <PlanEditor
         state={state}
         underlay={floorBelow}
@@ -524,7 +565,7 @@ export function DesignerPage() {
           {hint}
         </Box>
       )}
-      </>
+      </ThemeProvider>
       )}
 
       {/* Everything you can pick, in one panel over the bottom-right corner

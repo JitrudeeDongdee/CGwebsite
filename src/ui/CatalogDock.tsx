@@ -706,14 +706,6 @@ export function CatalogDock({
                   </DockSection>
 
                   <PillRow
-                    label={t('building3d.view')}
-                    value={options.showRoof ? 'whole' : 'cutaway'}
-                    values={['whole', 'cutaway'] as const}
-                    render={(item) => t(`building3d.${item}`)}
-                    onChange={(next) => set({ showRoof: next === 'whole' })}
-                  />
-
-                  <PillRow
                     label={t('building3d.raise')}
                     value={options.raise}
                     values={['none', 'low', 'high'] as const}

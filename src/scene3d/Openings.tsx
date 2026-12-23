@@ -282,10 +282,13 @@ export function OpeningsView({
   units,
   frame,
   curtains,
+  night = false,
 }: {
   units: OpeningUnit[]
   frame: FrameMaterial
   curtains?: boolean
+  /** Lamps on inside: the glazing and the sheers glow. */
+  night?: boolean
 }) {
   const mats: UnitMaterials = {
     frame: useSolid(FRAME_SURFACE[frame]),
@@ -295,7 +298,13 @@ export function OpeningsView({
     // some transparency or it reads as a painted board.
     curtain: useSolid(
       { color: '#F3EFE6', roughness: 0.95, metalness: 0 },
-      { transparent: true, opacity: 0.78, side: THREE.DoubleSide },
+      {
+        transparent: true,
+        opacity: 0.78,
+        side: THREE.DoubleSide,
+        emissive: '#FFB765',
+        emissiveIntensity: night ? 0.55 : 0,
+      },
     ),
     glass: useSolid(
       {
@@ -310,6 +319,8 @@ export function OpeningsView({
         // specular highlight is scaled by its alpha, so at this opacity the
         // sky barely registers without pushing the environment back up.
         envMapIntensity: 2.4,
+        emissive: '#FFAE57',
+        emissiveIntensity: night ? 0.6 : 0,
       },
     ),
   }
