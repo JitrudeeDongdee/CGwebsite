@@ -39,11 +39,16 @@ export function MarketingLayout() {
   )
 }
 
+/** Room under the footer on the home pages, where `FloatingServiceBar` stays on
+ *  screen and would otherwise sit on top of the last lines. */
+const FLOATING_BAR_CLEARANCE = { xs: 15, md: 17 }
+
 /** One footer entry: an in-app route (`to`), an external/protocol link (`href`), or plain text. */
 type FooterLink = { label: string; to?: string; href?: string; onClick?: () => void }
 
 function MarketingFooter() {
   const { t, i18n } = useTranslation()
+  const { pathname } = useLocation()
   const lang = i18n.resolvedLanguage === 'en' ? 'en' : 'th'
 
   const col = (head: string, items: FooterLink[]) => (
@@ -100,7 +105,7 @@ function MarketingFooter() {
   })
 
   return (
-    <Box component="footer" sx={{ borderTop: 1, borderColor: 'divider', py: 5, mt: 4 }}>
+    <Box component="footer" sx={{ borderTop: 1, borderColor: 'divider', pt: 5, pb: pathname.startsWith('/home') ? FLOATING_BAR_CLEARANCE : 5, mt: 4 }}>
       <Box sx={{ maxWidth: 1180, mx: 'auto', px: 3 }}>
         <Box sx={{ display: 'grid', gap: 3, gridTemplateColumns: { xs: '1fr 1fr', md: '1.6fr 1fr 1fr 1fr' } }}>
           <Stack spacing={1.5}>

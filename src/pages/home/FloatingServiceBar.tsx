@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
@@ -8,61 +8,25 @@ import type { ProductCategory } from '../../catalog/types'
 import type { Service } from './ServicesSection'
 
 /**
- * A floating category switcher pinned to the bottom of the home page. It follows
- * the common chrome pattern: hidden while reading (scrolling down) so the screen
- * stays wide, and it slides back up the moment the user scrolls up — i.e. when
- * they're looking for a way to jump to another service line. It also stays hidden
- * near the very top, where the full ServicesSection strip is already on screen.
+ * A floating category switcher pinned to the bottom of the home page. It is on
+ * screen whenever the ServicesSection strip at the top is not, whichever way the
+ * user is scrolling, so there is always exactly one way to change service line.
  *
- * The scroll listener is attached in the capture phase on `document`, so it sees
- * the MarketingLayout's own scroll container (the window itself doesn't scroll
- * here) without this component needing a reference to it. Horizontal rails and
- * the hero carousel are ignored — only an element that actually scrolls
- * vertically a meaningful amount drives the bar.
+ * It covers the bottom of the page, so `MarketingLayout` gives the footer extra
+ * room on the home pages (`FLOATING_BAR_CLEARANCE`).
  */
 export function FloatingServiceBar({ services, cat }: { services: Service[]; cat: ProductCategory | null }) {
   const theme = useTheme()
   const [show, setShow] = useState(false)
-  // Last vertical scroll position, kept in a ref so the listener never needs
-  // re-binding (and so it reads synchronously, not through stale state).
-  const lastTop = useRef(0)
-  // How far the user has scrolled down *since the bar was last shown*. The bar
-  // only hides once this passes a threshold, so a small nudge or scroll jitter
-  // doesn't make it vanish the instant it appears.
-  const downAccum = useRef(0)
 
   useEffect(() => {
-    // Show the bar once the top strip has scrolled away; hide it near the top.
-    const TOP_GUARD = 360
-    // Deliberate downward distance needed before the bar hides again.
-    const HIDE_AFTER = 90
-    const onScroll = (e: Event) => {
-      const el = e.target
-      if (!(el instanceof HTMLElement)) return
-      // Only the main vertical page scroller — skip horizontal rails/carousels.
-      if (el.scrollHeight - el.clientHeight < 200) return
-      const top = el.scrollTop
-      const delta = top - lastTop.current
-      lastTop.current = top
-
-      if (top < TOP_GUARD) {
-        // Near the top the full ServicesSection strip is already on screen.
-        downAccum.current = 0
-        setShow(false)
-        return
-      }
-      if (delta < -2) {
-        // Scrolling up — reveal it and reset the hide budget.
-        downAccum.current = 0
-        setShow(true)
-      } else if (delta > 0) {
-        // Scrolling down — only hide after a deliberate amount, not a nudge.
-        downAccum.current += delta
-        if (downAccum.current > HIDE_AFTER) setShow(false)
-      }
-    }
-    document.addEventListener('scroll', onScroll, true)
-    return () => document.removeEventListener('scroll', onScroll, true)
+    const strip = document.getElementById('services')
+    if (!strip) return
+    // An observer rather than a scroll listener: the page scrolls inside the
+    // layout's own container, so the window never fires a scroll event.
+    const observer = new IntersectionObserver(([entry]) => setShow(!entry.isIntersecting))
+    observer.observe(strip)
+    return () => observer.disconnect()
   }, [])
 
   return (
@@ -117,7 +81,7 @@ export function FloatingServiceBar({ services, cat }: { services: Service[]; cat
                 flexDirection: 'column',
                 alignItems: 'center',
                 gap: 0.5,
-                px: 0.5,
+                px: { xs: 0.25, md: 0.5 },
                 py: 0.75,
                 borderRadius: 2,
                 textDecoration: 'none',
@@ -143,8 +107,8 @@ export function FloatingServiceBar({ services, cat }: { services: Service[]; cat
               </Box>
               <Typography
                 sx={{
-                  fontSize: { xs: 10, md: 11 },
-                  lineHeight: 1.15,
+                  fontSize: { xs: 'min(10px, 2.65vw)', md: 11 },
+                  lineHeight: 1.35,
                   fontWeight: active ? 700 : 500,
                   textAlign: 'center',
                   width: '100%',
