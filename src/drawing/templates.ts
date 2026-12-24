@@ -897,7 +897,7 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { kind: 'bedSingle', x: 7.6, y: 4.8 },
           { kind: 'sofa', x: 2.4, y: 0.7 },
           { kind: 'table', x: 4.6, y: 1.4 },
-          { kind: 'kitchen', x: 1.5, y: 2.9 },
+          { kind: 'kitchen', x: 6, y: 3.15, rotation: Math.PI, width: 2 }, // between two bedroom doors
           { kind: 'toilet', x: 8.2, y: 1.3 },
           { kind: 'sink', x: 7.5, y: 0.5 },
         ],

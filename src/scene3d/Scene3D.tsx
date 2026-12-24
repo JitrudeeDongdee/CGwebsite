@@ -17,6 +17,7 @@ import { fixtureSpec, isOnRoof } from '../drawing/fixtures'
 import type { SurfacePattern } from '../drawing/materials'
 import {
   LEVEL_HEIGHT,
+  WALL_HEIGHT,
   SLAB_THICKNESS,
   buildBuilding3D,
   drivewayBoxes,
@@ -164,15 +165,43 @@ function cameraFor(span: number, eaves: number, cutaway: boolean): [number, numb
       [span * 1.15 * back, eaves * 0.7 + span * 0.18 * back, span * 1.55 * back]
 }
 
-/** Close in on one piece, from in front of it. */
-function cameraOn(fixture: DrawFixture, indoors: boolean): [number, number, number] {
+/** Whether an inside wall hides the piece from someone looking down at it from `angle`. */
+function wallHides(fixture: DrawFixture, floor: FloorPlan, angle: number, pitch: number): boolean {
+  // From low on its front, so what clears the wall is most of the piece.
+  const reach = (WALL_HEIGHT - 0.3) / Math.tan(pitch)
+  const from = {
+    x: fixture.x - Math.sin(fixture.rotation) * (fixture.depth / 2),
+    y: fixture.y + Math.cos(fixture.rotation) * (fixture.depth / 2),
+  }
+  const ray = { x: -Math.sin(angle) * reach, y: Math.cos(angle) * reach }
+  return floor.state.walls.some((wall) => {
+    // The outside ones are taken away as the camera turns.
+    if (floor.exteriorWallIds.has(wall.id)) return false
+    const a = floor.state.nodes[wall.a]
+    const b = floor.state.nodes[wall.b]
+    if (!a || !b) return false
+    const run = { x: b.x - a.x, y: b.y - a.y }
+    const cross = ray.x * run.y - ray.y * run.x
+    if (Math.abs(cross) < 1e-6) return false
+    const gap = { x: a.x - from.x, y: a.y - from.y }
+    const along = (gap.x * run.y - gap.y * run.x) / cross
+    const across = (gap.x * ray.y - gap.y * ray.x) / cross
+    return along > 0 && along < 1 && across >= 0 && across <= 1
+  })
+}
+
+/** Close in on one piece, from in front of it, or from the side if a wall is in the way. */
+function cameraOn(fixture: DrawFixture, floor: FloorPlan, indoors: boolean): [number, number, number] {
   const back = window.innerWidth < window.innerHeight ? 1.4 : 1
   const distance = (4 + Math.max(fixture.width, fixture.depth) * 1.3) * back
   // Indoors it has to look down over the walls; see `cameraFor`.
   const pitch = THREE.MathUtils.degToRad(indoors ? 54 : 32)
   const flat = distance * Math.cos(pitch)
   // A piece's back is at its -depth, so this is out from its front.
-  return [-Math.sin(fixture.rotation) * flat, distance * Math.sin(pitch), Math.cos(fixture.rotation) * flat]
+  const turns = [0, 30, -30, 45, -45, 60, -60].map((degrees) => fixture.rotation + THREE.MathUtils.degToRad(degrees))
+  const clear = indoors ? turns.find((turn) => !wallHides(fixture, floor, turn, pitch)) : undefined
+  const angle = clear ?? fixture.rotation
+  return [-Math.sin(angle) * flat, distance * Math.sin(pitch), Math.cos(angle) * flat]
 }
 
 /** Where the camera opens instead, when one piece is what was asked for. */
@@ -1103,7 +1132,7 @@ export function Scene3D({
   let close: Close | null = null
   if (shown && shownFixture) {
     const y = raise + (rest(shownFixture, shown.level)?.y ?? shown.level * LEVEL_HEIGHT) + 0.4
-    const offset = cameraOn(shownFixture, !options.showRoof)
+    const offset = cameraOn(shownFixture, floors[shown.level], !options.showRoof)
     const target: Close['target'] = [shownFixture.x - centre[0], y, shownFixture.y - centre[2]]
     close = {
       id: `${shown.level}-${shown.id}`,

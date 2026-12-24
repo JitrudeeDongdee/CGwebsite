@@ -1851,10 +1851,10 @@ No match: no card, and the button opens an empty `/design`. The card's picture i
 `make-plan-previews` run. On `/design/t/<id>` the plan gallery starts shut, so nothing covers the house.
 
 **From any product to a house it stands in (2026-12-24):** furniture and electronics whose Thai name matches a piece (`WORDS` in
-`catalog/forFixture.ts`, longest match wins) get the same card, "ดู…ในบ้านตัวอย่าง", if a sample house has that piece; otherwise no card.
-`houseWith` picks the first such sample in `PLAN_TEMPLATES`. Six products today: bed, wardrobe, kitchen, fridge, air-con, solar.
+`catalog/forFixture.ts`, longest match wins) get "ดู…ในบ้านตัวอย่าง" listing every sample house that has the piece (`housesWith`, `HousesWithPiece`): a choice of pictures, or the
+single card above if there is one house. No house, no card. All of these cards open the model in a new tab. Six products today: bed, wardrobe, kitchen, fridge, air-con, solar.
 The link is `/design/t/<id>?show=<kind>`: the camera opens in front of the first piece of that kind, marked, with the roof off and the
-storeys above it left out if it is indoors. Reset goes to the usual view of the house. The piece is our model, not the product, and the card says so.
+storeys above it left out if it is indoors; it swings aside if an inside wall would hide the piece. Reset goes to the usual view of the house. The piece is our model, not the product, and the card says so.
 
 **Solar kit product (2026-10-08):** `solar-on-grid-kit` (electronics, quote-only, published) was added straight
 into Supabase from the Page's only product post (cg9723, 2 Oct 2022). Specs copy the post's kit sizes
