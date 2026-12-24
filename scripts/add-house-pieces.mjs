@@ -36,6 +36,10 @@ const PIECES = [
   ['23', 'outdoor-low-table', 'โต๊ะเตี้ยนอกบ้าน', 'Outdoor low table'],
   ['24', 'outdoor-dining-set', 'ชุดโต๊ะอาหารนอกบ้าน', 'Outdoor dining set'],
   ['25', 'barbecue-grill', 'เตาบาร์บีคิว', 'Barbecue grill'],
+  // Not in the owner's folder: pictures of our own 3D models, made with make-piece-pictures.
+  ['36', 'armchair', 'เก้าอี้นวม', 'Armchair'],
+  ['37', 'shelf', 'ชั้นวางของ', 'Shelf'],
+  ['38', 'bathtub', 'อ่างอาบน้ำ', 'Bathtub'],
 ]
 
 const write = process.argv.includes('--write')
