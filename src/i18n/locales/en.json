@@ -12,7 +12,7 @@
     "zoomHint": "Scroll or pinch to zoom · sample plans are at the bottom"
   },
   "templates": {
-    "modernTwoStorey": "Modern two-storey",
+    "modernTwoStorey": "Two-storey house",
     "title": "Starter plans",
     "hint": "Pick a layout to edit (replaces the current plan)",
     "studio": "Studio",
@@ -22,8 +22,8 @@
     "tiny": "Tiny home",
     "threeBed": "3 bedrooms",
     "cabin12": "12 m modular cabin",
-    "nordicBarn": "Nordic barn 7×9",
-    "budgetHome": "Budget 1-bedroom home"
+    "nordicBarn": "Barn house",
+    "budgetHome": "Budget home"
   },
   "wallTypes": {
     "title": "Wall types",
@@ -357,7 +357,29 @@
     "night": "Night",
     "reset": "Reset view"
   },
+  "houseStyle": {
+    "modern": "Modern",
+    "nordic": "Nordic",
+    "thai": "Thai",
+    "cabin": "Timber cabin"
+  },
   "gallery": {
+    "search": "Search, e.g. Nordic 2 bedrooms",
+    "clear": "Clear the search",
+    "style": "Style",
+    "bedrooms": "Bedrooms",
+    "people": "Sleeps",
+    "any": "Any",
+    "noBedroom": "No separate one",
+    "nBedrooms_one": "{{count}} bedroom",
+    "nBedrooms_other": "{{count}} bedrooms",
+    "nPeople_one": "{{count}} person",
+    "nPeople_other": "{{count}} people",
+    "none": "No house plan matches",
+    "words": "{{style}} style house {{name}} {{storeys}} storeys {{storeys}} floors",
+    "wordsBedrooms": "with {{count}} bedrooms {{count}} rooms",
+    "wordsPeople": "for {{count}} people sleeps {{count}}",
+    "signIn": "sign-in needed",
     "short": "House\nplans",
     "title": "Knock-down house plans",
     "hint": "Pick a plan to view or customize · your own designs can be uploaded too",

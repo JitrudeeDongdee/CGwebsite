@@ -5,11 +5,11 @@
  */
 export const TOOLBAR = {
   /** Shorter than this and it lies down. */
-  short: '(max-height: 859px)',
+  short: '(max-height: 825px)',
   /** Slides down from the top edge once the dock below has its full height. */
-  top: 'clamp(12px, calc(100vh - 926px), 47px)',
+  top: 'clamp(12px, calc(100vh - 892px), 47px)',
   /** What is left for the dock under it, standing and lying. */
-  dockUnderStanding: 'calc(100vh - 508px)',
+  dockUnderStanding: 'calc(100vh - 474px)',
   dockUnderLying: 'calc(100vh - 170px)',
   /** Clear of it from the right edge, and from the top when it lies down. */
   beside: 100,

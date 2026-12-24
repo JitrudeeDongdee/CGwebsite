@@ -1,26 +1,23 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import Paper from '@mui/material/Paper'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
-import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
-import Alert from '@mui/material/Alert'
-import UploadFileIcon from '@mui/icons-material/UploadFile'
-import DownloadIcon from '@mui/icons-material/Download'
-import LockIcon from '@mui/icons-material/Lock'
 import HomeWorkIcon from '@mui/icons-material/HomeWork'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
 import { PLAN_TEMPLATES, templateFloors } from '../drawing/templates'
-import type { HouseFinish } from '../drawing/houseStyle'
+import { DEFAULT_FINISH, styleOf, type HouseFinish } from '../drawing/houseStyle'
 import type { DrawingState } from '../drawing/types'
-import { PlanFileError, parsePlanFile, parsePlanJson, planFileToJson } from '../drawing/planFile'
+import { parsePlanFile } from '../drawing/planFile'
 import { FloatingPanel } from './FloatingPanel'
 import { FIXED_PANEL } from './panelFit'
 import { RailButton } from './RailButton'
 import type { FloatingLayout } from './useFloatingLayout'
+import { PlanSearch } from './PlanSearch'
+import { NO_FILTER, matchesPlan } from './planFilter'
+import { planFacts, type PlanFacts } from '../drawing/planFacts'
 import { IsoThumbnail } from './ItemPreview'
-import { useAuth } from '../auth/AuthProvider'
 import { useNavigate } from 'react-router-dom'
 import { planRepository } from '../plans/localStorageRepository'
 
@@ -49,7 +46,7 @@ interface GalleryPlan {
 const CORNER_WIDTH = 'min(480px, calc(100% - 411px))'
 
 interface PlanGalleryProps {
-  /** Every storey of the plan on screen, for the download. */
+  /** Every storey of the plan on screen. */
   currentFloors: DrawingState[]
   onLoadPlan: (floors: DrawingState | DrawingState[], finish?: HouseFinish) => void
   /** Set when there is room for a movable panel, bottom left, rather than a bar. */
@@ -72,27 +69,21 @@ const VIEW_ORDER: GalleryView[] = ['hidden', 'row', 'full']
 /** Pixels of drag that move it one step. */
 const DRAG_STEP = 44
 
-function downloadJson(filename: string, text: string) {
-  const blob = new Blob([text], { type: 'application/json' })
-  const url = URL.createObjectURL(blob)
-  const anchor = document.createElement('a')
-  anchor.href = url
-  anchor.download = filename
-  document.body.appendChild(anchor)
-  anchor.click()
-  anchor.remove()
-  URL.revokeObjectURL(url)
-}
-
 function PlanCard({
   plan,
   label,
+  style,
+  facts,
   onClick,
 }: {
   plan: GalleryPlan
   label: string
+  /** The house style, written in front of the name. */
+  style: string
+  facts: PlanFacts
   onClick: () => void
 }) {
+  const { t } = useTranslation()
   return (
     <ButtonBase
       onClick={onClick}
@@ -124,11 +115,39 @@ function PlanCard({
       >
         <IsoThumbnail state={plan.state} size={82} finish={plan.finish} storeys={plan.floors?.length} />
       </Box>
-      <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>
+      <Typography
+        variant="body2"
+        title={`${style} · ${label}`}
+        sx={{
+          fontWeight: 500,
+          lineHeight: 1.5,
+          // Two lines, kept whether or not both are used so a row lines up.
+          // Short of three, or the tone marks of the third would show.
+          height: '2.95em',
+          overflow: 'hidden',
+          overflowWrap: 'anywhere',
+          textWrap: 'balance',
+          display: '-webkit-box',
+          WebkitLineClamp: 2,
+          WebkitBoxOrient: 'vertical',
+        }}
+      >
+        <Box component="span" sx={{ color: 'primary.main', fontWeight: 700 }}>
+          {style}
+        </Box>
+        {'\u00a0· '}
         {label}
       </Typography>
-      <Typography variant="caption" color="text.secondary">
-        {plan.width && plan.depth ? `${plan.width}×${plan.depth} m` : ' '}
+      <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.4 }}>
+        {[
+          facts.bedrooms > 0 && t('gallery.nBedrooms', { count: facts.bedrooms }),
+          facts.people > 0 && t('gallery.nPeople', { count: facts.people }),
+        ]
+          .filter(Boolean)
+          .join(' · ') || '\u00a0'}
+      </Typography>
+      <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.4 }}>
+        {plan.width && plan.depth ? `${plan.width}×${plan.depth} m` : '\u00a0'}
       </Typography>
     </ButtonBase>
   )
@@ -137,12 +156,9 @@ function PlanCard({
 export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGalleryProps) {
   const { t } = useTranslation()
   const corner = layout !== undefined
-  const { requireAuth } = useAuth()
   const navigate = useNavigate()
-  const fileInput = useRef<HTMLInputElement>(null)
   const [customPlans, setCustomPlans] = useState<GalleryPlan[]>([])
   const [savedPlans, setSavedPlans] = useState<GalleryPlan[]>([])
-  const [error, setError] = useState<string | null>(null)
   const [view, setView] = useState<GalleryView>(corner ? 'full' : 'hidden')
 
   // The gesture's own bookkeeping. Refs, not state: these are read inside
@@ -194,6 +210,8 @@ export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGal
             state: plan.floors[0],
             floors: plan.floors,
             savedId: plan.id,
+            // Saved with the 3D options, the finish among them.
+            finish: plan.options as HouseFinish | undefined,
           })),
         )
       })
@@ -247,68 +265,66 @@ export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGal
     }
   }, [])
 
-  const handleUploadClick = () => requireAuth(() => fileInput.current?.click())
-
-  const handleFile = async (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
-    e.target.value = '' // allow re-selecting the same file later
-    if (!file) return
-    try {
-      const plan = parsePlanJson(await file.text(), file.name.replace(/\.json$/i, ''))
-      onLoadPlan(plan.floors)
-      setError(null)
-    } catch (err) {
-      setError(err instanceof PlanFileError ? err.message : t('gallery.importError'))
-    }
-  }
-
-  const handleDownload = () =>
-    requireAuth(() => downloadJson('house-plan.json', planFileToJson(currentFloors, 'My plan')))
-
-  const fileTools = (
-    <>
-      {[
-        { label: t('gallery.upload'), Icon: UploadFileIcon, onClick: handleUploadClick },
-        { label: t('gallery.download'), Icon: DownloadIcon, onClick: handleDownload },
-      ].map(({ label, Icon, onClick }) => (
-        <Button
-          key={label}
-          size="small"
-          variant="outlined"
-          aria-label={label}
-          title={label}
-          onClick={onClick}
-          sx={{ flexShrink: 0, minWidth: 0, gap: 0.5 }}
-        >
-          <Icon fontSize="small" />
-          {/* Icons alone where the words would crowd out the title. */}
-          <Box component="span" sx={{ display: corner ? 'none' : { xs: 'none', md: 'inline' } }}>
-            {label}
-          </Box>
-          <LockIcon sx={{ fontSize: 14, opacity: 0.6 }} />
-        </Button>
-      ))}
-
-      <input
-        ref={fileInput}
-        type="file"
-        accept=".json,application/json"
-        hidden
-        onChange={handleFile}
-      />
-    </>
+  const [filter, setFilter] = useState(NO_FILTER)
+  const plans = useMemo(
+    () =>
+      [...savedPlans, ...customPlans, ...builtInPlans].map((plan) => ({
+        plan,
+        style: styleOf(plan.finish),
+        facts: planFacts(plan.floors ?? [plan.state]),
+      })),
+    [savedPlans, customPlans, builtInPlans],
+  )
+  const counts = (of: (facts: PlanFacts) => number) =>
+    [...new Set(plans.map(({ facts }) => of(facts)))].sort((a, b) => a - b)
+  const search = (
+    <PlanSearch
+      value={filter}
+      onChange={setFilter}
+      styles={[...new Set(plans.map(({ style }) => style))]}
+      bedrooms={counts((facts) => facts.bedrooms)}
+      people={counts((facts) => facts.people).filter((n) => n > 0)}
+    />
+  )
+  const found = plans.filter(({ plan, style, facts }) =>
+    matchesPlan(filter, {
+      style,
+      facts,
+      words: [
+        t('gallery.words', {
+          style: t(`houseStyle.${style}`),
+          name: plan.translate ? t(plan.name) : plan.name,
+          storeys: facts.storeys,
+        }),
+        facts.bedrooms > 0 && t('gallery.wordsBedrooms', { count: facts.bedrooms }),
+        facts.people > 0 && t('gallery.wordsPeople', { count: facts.people }),
+      ]
+        .filter(Boolean)
+        .join(' '),
+    }),
   )
 
-  const cards = [...savedPlans, ...customPlans, ...builtInPlans].map((plan) => (
+  const cards = found.length === 0 ? (
+    <Typography
+      variant="body2"
+      color="text.secondary"
+      role="status"
+      sx={{ gridColumn: '1 / -1', py: 3, textAlign: 'center' }}
+    >
+      {t('gallery.none')}
+    </Typography>
+  ) : found.map(({ plan, style, facts }) => (
     <PlanCard
       key={plan.key}
       plan={plan}
       label={plan.translate ? t(plan.name) : plan.name}
+      style={t(`houseStyle.${style}`)}
+      facts={facts}
       onClick={() => {
         // Open, it would sit over the plan just picked.
         setView('hidden')
         if (plan.savedId) navigate(`/design/${plan.savedId}`)
-        else onLoadPlan(plan.floors ?? plan.state, plan.finish)
+        else onLoadPlan(plan.floors ?? plan.state, plan.finish ?? DEFAULT_FINISH)
       }}
     />
   ))
@@ -333,7 +349,8 @@ export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGal
                 position: 'absolute',
                 bottom: '100%',
                 left: 0,
-                width: CORNER_WIDTH,
+                // Of the window: a % here would be of the icon.
+                width: 'min(480px, calc(100vw - 411px))',
                 pb: 1,
                 pointerEvents: 'none',
               }}
@@ -382,7 +399,7 @@ export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGal
           bottom: 12,
           width: CORNER_WIDTH,
           // Never up into the storey buttons.
-          maxHeight: 'min(430px, 56vh, calc(100vh - 245px))',
+          maxHeight: 'min(520px, 62vh, calc(100vh - 245px))',
         }}
         above={
           !moved && empty && hint && (
@@ -407,13 +424,8 @@ export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGal
               {t('gallery.title')}
             </Typography>
           </ButtonBase>
-          {fileTools}
         </Box>
-        {error && (
-          <Alert severity="error" onClose={() => setError(null)} sx={{ flexShrink: 0 }}>
-            {t('gallery.importError')}: {error}
-          </Alert>
-        )}
+        <Box sx={{ px: 1.5, pb: 1, flexShrink: 0 }}>{search}</Box>
         <Box
           sx={{
             display: 'grid',
@@ -506,34 +518,26 @@ export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGal
         </Typography>
       </ButtonBase>
 
-      {fileTools}
-
-      {(error || view !== 'hidden') && (
+      {view !== 'hidden' && (
         <Paper
           elevation={8}
           square
           sx={{ position: 'absolute', left: 0, right: 0, bottom: '100%', px: 2, py: 1.5 }}
         >
-          {error && (
-            <Alert severity="error" onClose={() => setError(null)}>
-              {t('gallery.importError')}: {error}
-            </Alert>
-          )}
-          {view !== 'hidden' && (
-            <Box
-              sx={{
-                display: 'flex',
-                gap: 1.5,
-                // One row that scrolls sideways, or every plan at once. The
-                // cards keep their own width, so they match in both.
-                ...(view === 'full'
-                  ? { flexWrap: 'wrap', maxHeight: '60vh', overflowY: 'auto' }
-                  : { overflowX: 'auto', pb: 1, '::-webkit-scrollbar': { height: 8 } }),
-              }}
-            >
-              {cards}
-            </Box>
-          )}
+          <Box sx={{ mb: 1.5, maxWidth: 480 }}>{search}</Box>
+          <Box
+            sx={{
+              display: 'flex',
+              gap: 1.5,
+              // One row that scrolls sideways, or every plan at once. The
+              // cards keep their own width, so they match in both.
+              ...(view === 'full'
+                ? { flexWrap: 'wrap', maxHeight: '60vh', overflowY: 'auto' }
+                : { overflowX: 'auto', pb: 1, '::-webkit-scrollbar': { height: 8 } }),
+            }}
+          >
+            {cards}
+          </Box>
         </Paper>
       )}
     </Paper>

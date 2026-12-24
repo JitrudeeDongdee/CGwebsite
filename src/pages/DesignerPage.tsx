@@ -37,8 +37,8 @@ import { buildTheme } from '../theme/theme'
 import { useNavigate, useParams } from 'react-router-dom'
 import { planRepository } from '../plans/localStorageRepository'
 import type { Building3DOptions } from '../scene3d/Scene3D'
-import type { HouseFinish } from '../drawing/houseStyle'
-import { ROOF_FINISH, WALL_FINISH } from '../drawing/materials'
+import { DEFAULT_FINISH, type HouseFinish } from '../drawing/houseStyle'
+import { WALL_FINISH } from '../drawing/materials'
 
 /**
  * three.js + r3f + drei is ~570 kB of the designer's chunk, and it is only needed
@@ -57,6 +57,7 @@ import type { MaterialGrade } from '../pricing/types'
 import { leadRepository } from '../leads/localStorageRepository'
 import type { LeadContact } from '../leads/types'
 import { PlanGallery } from '../ui/PlanGallery'
+import { usePlanFiles } from '../ui/usePlanFiles'
 import { PLAN_TEMPLATES, templateFloors } from '../drawing/templates'
 import { useAuth } from '../auth/AuthProvider'
 import type { DrawingState } from '../drawing/types'
@@ -157,18 +158,11 @@ export function DesignerPage() {
   /** False until the 3D view has drawn a frame; the loading cover reads it. */
   const [sceneReady, setSceneReady] = useState(false)
   const [building3d, setBuilding3d] = useState<Building3DOptions>({
-    roof: 'gable',
-    pitch: 'medium',
-    wall: 'plaster',
-    wallColor: WALL_FINISH.plaster.defaultColor,
+    ...DEFAULT_FINISH,
     insideColor: WALL_FINISH.plaster.defaultColor,
-    frame: 'aluminium',
-    roofMaterial: 'tile',
-    roofColor: ROOF_FINISH.tile.defaultColor,
     showRoof: true,
     furniture: true,
     scenery: true,
-    eaves: 'normal',
     // The reference render's cabin stands clear of the ground with steps up
     // to it, sheers behind the glazing and sconces at the door — on by
     // default because that is what a knock-down house here looks like.
@@ -387,7 +381,7 @@ export function DesignerPage() {
       return
     }
     applyTemplate(templateFloors(template))
-    if (template.finish) setBuilding3d((current) => ({ ...current, ...SITE_DEFAULTS, ...template.finish }))
+    if (template.finish) setBuilding3d((current) => ({ ...current, ...SITE_DEFAULTS, ...DEFAULT_FINISH, ...template.finish }))
     setTool(SELECT_TOOL)
     setFitToken((n) => n + 1)
   }, [templateId, applyTemplate])
@@ -415,11 +409,13 @@ export function DesignerPage() {
   const handleLoadPlanState = (next: DrawingState | DrawingState[], finish?: HouseFinish) => {
     applyTemplate(next)
     // A sample plan carries the finishes it is meant to be seen in.
-    if (finish) setBuilding3d((current) => ({ ...current, ...SITE_DEFAULTS, ...finish }))
+    if (finish) setBuilding3d((current) => ({ ...current, ...SITE_DEFAULTS, ...DEFAULT_FINISH, ...finish }))
     setTool(SELECT_TOOL)
     cancelDrawingRef.current?.()
     setFitToken((n) => n + 1)
   }
+
+  const planFiles = usePlanFiles(floors, handleLoadPlanState)
 
   // Picking a wall type arms draw mode with that thickness.
   // Cutting the stack short is all it takes to look at the lower storeys on
@@ -521,6 +517,7 @@ export function DesignerPage() {
       fitLabel={view === 'plan' ? undefined : t('view.reset')}
       // Named once, on the first save; after that it just saves.
       onSave={() => (planId && planName ? void handleSave(planName) : setNaming(true))}
+      files={planFiles}
       saving={saveState === 'saving'}
       onZoom={(factor) => (view === 'plan' ? zoomRef : zoom3dRef).current?.(factor)}
       canUndo={canUndo}
@@ -725,6 +722,8 @@ export function DesignerPage() {
       {!layout && (
         <PlanGallery currentFloors={floors} onLoadPlan={handleLoadPlanState} />
       )}
+
+      {planFiles.element}
 
       <CanvasContextMenu
         target={contextTarget}
