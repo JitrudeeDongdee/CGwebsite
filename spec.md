@@ -1963,7 +1963,7 @@ Verification for the pushed branch: `tsc -b` clean, `oxlint` warnings-only (pre-
 `/admin/products` from the designer sample of the same id. Areas in the specs come from `findRooms` (86.5 + 89.5 m2, garage
 included). Cover: the owner's reference picture the sample was modelled on (they confirmed the right to use it). Five more: 3D front
 by day, front at dusk, the back, and both floor plans, taken from the uncommitted garden
-version of the sample. Price 3,311,370 THB, labelled "(ราคาประเมิน)": the designer's
+version of the sample. Price 3,365,370 THB, labelled "(ราคาประเมิน)": the designer's
 standard-grade total, so it rests on the placeholder rates in `pricing/config.ts` and does not follow them when they change.
 The product page shows only the cover.
 
