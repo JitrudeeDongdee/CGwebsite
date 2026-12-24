@@ -1,3 +1,4 @@
+import { useContext, useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { OpeningUnit } from '../drawing/building3d'
 import {
@@ -8,6 +9,8 @@ import {
   type FrameMaterial,
 } from '../drawing/materials'
 import { useSolid } from './Surfaces'
+import { InteractionContext, useGlide, usePress, type Action } from './interact'
+import { Hinged, Sliding } from './Moving'
 
 /** Width of a frame member, and of the centre mullion. */
 const MEMBER = 0.06
@@ -15,12 +18,88 @@ const MULLION = 0.045
 /** A window wider than this gets a mullion, as a sliding unit would. */
 const MULLION_OVER = 1.3
 
+/** Cloth hanging in folds about 11 cm apart. */
+function Drape({ width, height }: { width: number; height: number }) {
+  const geometry = useMemo(() => {
+    const folds = Math.max(2, Math.round(width / 0.11))
+    const made = new THREE.PlaneGeometry(width, height, folds * 6, 1)
+    const at = made.getAttribute('position')
+    for (let i = 0; i < at.count; i++) {
+      const t = at.getX(i) / width + 0.5
+      at.setZ(i, Math.sin(t * folds * Math.PI * 2) * 0.026 + Math.sin(t * folds * 2.3) * 0.012)
+    }
+    made.computeVertexNormals()
+    return made
+  }, [width, height])
+  useEffect(() => () => geometry.dispose(), [geometry])
+  return <primitive object={geometry} attach="geometry" />
+}
+
 interface UnitMaterials {
   frame: THREE.Material
   glass: THREE.Material
   leaf: THREE.Material
   trim: THREE.Material
   curtain: THREE.Material
+}
+
+/** What pressing a unit can do, and how it stands now. */
+function useUnit(unit: OpeningUnit, curtains = false) {
+  const { states } = useContext(InteractionContext)
+  const press = usePress()
+  const what = unit.garage ? 'Garage' : unit.kind === 'window' ? 'Window' : 'Door'
+  const actions: Action[] = [{ id: unit.id, open: `open${what}`, shut: `shut${what}` }]
+  const cloth = `${unit.id}-curtain`
+  if (curtains) actions.push({ id: cloth, open: 'openCurtain', shut: 'shutCurtain', initially: true })
+  return { open: states[unit.id] === true, drawn: states[cloth], handlers: press(actions) }
+}
+
+/**
+ * A pair of sheers on a rail, inside the glass. Hung half drawn; opened they
+ * bunch up at the jambs and shut they meet in the middle.
+ */
+function Curtains({
+  width,
+  height,
+  at,
+  open,
+  mats,
+}: {
+  width: number
+  height: number
+  /** Middle of the cloth. */
+  at: [number, number, number]
+  open: boolean | undefined
+  mats: UnitMaterials
+}) {
+  const left = useRef<THREE.Group>(null)
+  const right = useRef<THREE.Group>(null)
+  useGlide(open === undefined ? 0.74 : open ? 0.24 : 1, (t) => {
+    left.current?.scale.setX(t)
+    right.current?.scale.setX(t)
+  })
+  const half = width / 2
+  return (
+    <group position={at}>
+      {([[-1, left], [1, right]] as const).map(([side, ref]) => (
+        <group key={side} ref={ref} position={[side * half, 0, 0]}>
+          <mesh position={[(-side * half) / 2, 0, 0]} material={mats.curtain}>
+            <Drape width={half} height={height} />
+          </mesh>
+        </group>
+      ))}
+      <mesh position={[0, height / 2 + 0.01, 0]} material={mats.frame}>
+        <boxGeometry args={[width + 0.1, 0.03, 0.03]} />
+      </mesh>
+    </group>
+  )
+}
+
+/** Which way along local z the room is: -1 or 1. */
+function roomSide(unit: OpeningUnit): 1 | -1 {
+  if (!unit.outward) return -1
+  const facing = -Math.sin(unit.angle) * unit.outward.x + Math.cos(unit.angle) * unit.outward.z
+  return facing > 0 ? -1 : 1
 }
 
 /**
@@ -39,13 +118,17 @@ function WindowUnit({
 }) {
   const { width, height, wallThickness } = unit
   const depth = wallThickness * 0.8
+  const room = roomSide(unit)
   const innerW = width - MEMBER * 2
   const innerH = height - MEMBER * 2
+  const { open, drawn, handlers } = useUnit(unit, curtains)
+  const wide = width > MULLION_OVER
 
   return (
     <group
       position={[unit.x, unit.y, unit.z]}
       rotation={[0, -unit.angle, 0]}
+      {...handlers}
       userData={unit.exterior && unit.outward ? { outward: unit.outward } : undefined}
     >
       {/* Jambs. */}
@@ -72,40 +155,33 @@ function WindowUnit({
         </mesh>
       ))}
 
-      {width > MULLION_OVER && (
-        <mesh material={mats.frame} castShadow>
-          <boxGeometry args={[MULLION, innerH, depth * 0.9]} />
-        </mesh>
+      {/* A wide one slides, half behind half; a narrow one swings outward. */}
+      {wide ? (
+        <>
+          <mesh material={mats.glass} position={[-innerW / 4, 0, 0]}>
+            <boxGeometry args={[innerW / 2, innerH, 0.018]} />
+          </mesh>
+          <mesh material={mats.frame} castShadow>
+            <boxGeometry args={[MULLION, innerH, depth * 0.9]} />
+          </mesh>
+          <Sliding open={open} by={[(-innerW / 2) * 0.94, 0, 0]}>
+            <Sash width={innerW / 2} height={innerH} at={[innerW / 4, 0, room * 0.03]} mats={mats} />
+          </Sliding>
+        </>
+      ) : (
+        <Hinged open={open} hinge={[-innerW / 2, 0, -room * depth * 0.4]} angle={room * 1.05}>
+          <Sash width={innerW} height={innerH} at={[0, 0, 0]} mats={mats} />
+        </Hinged>
       )}
 
-      {/* Glazing. */}
-      <mesh material={mats.glass}>
-        <boxGeometry args={[innerW, innerH, 0.018]} />
-      </mesh>
-
-      {/* Sheer curtains, drawn back to the jambs and hung INSIDE: they are
-          what stops a big pane reading as a hole, and in the render they are
-          most of what you see of the rooms. Slightly narrower than the
-          opening so the glass still shows between them. */}
       {curtains && (
-        <>
-          {[-1, 1].map((side) => (
-            <mesh
-              key={`curtain${side}`}
-              position={[side * (innerW * 0.29), -MEMBER / 2, -(depth / 2 + 0.05)]}
-              material={mats.curtain}
-            >
-              <boxGeometry args={[innerW * 0.38, innerH - MEMBER, 0.03]} />
-            </mesh>
-          ))}
-          {/* The rail they hang from. */}
-          <mesh
-            position={[0, height / 2 - MEMBER * 0.6, -(depth / 2 + 0.05)]}
-            material={mats.frame}
-          >
-            <boxGeometry args={[width, 0.03, 0.03]} />
-          </mesh>
-        </>
+        <Curtains
+          width={innerW}
+          height={innerH - 0.02}
+          at={[0, 0, room * (depth / 2 + 0.07)]}
+          open={drawn}
+          mats={mats}
+        />
       )}
 
       {/* The sill projects past the wall, and throws the shadow that makes a
@@ -113,6 +189,38 @@ function WindowUnit({
       <mesh position={[0, -(height / 2) - 0.03, 0]} material={mats.trim} castShadow>
         <boxGeometry args={[width + 0.14, 0.06, wallThickness + 0.16]} />
       </mesh>
+    </group>
+  )
+}
+
+/** One pane in its own slim frame. */
+function Sash({
+  width,
+  height,
+  at,
+  mats,
+}: {
+  width: number
+  height: number
+  at: [number, number, number]
+  mats: UnitMaterials
+}) {
+  const rail = 0.035
+  return (
+    <group position={at}>
+      <mesh material={mats.glass}>
+        <boxGeometry args={[width - rail, height - rail, 0.018]} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <mesh position={[side * (width / 2 - rail / 2), 0, 0]} material={mats.frame} castShadow>
+            <boxGeometry args={[rail, height, 0.04]} />
+          </mesh>
+          <mesh position={[0, side * (height / 2 - rail / 2), 0]} material={mats.frame} castShadow>
+            <boxGeometry args={[width, rail, 0.04]} />
+          </mesh>
+        </group>
+      ))}
     </group>
   )
 }
@@ -136,17 +244,20 @@ function SlidingDoorUnit({
 }) {
   const { width, height, wallThickness } = unit
   const depth = wallThickness * 0.8
+  const room = roomSide(unit)
   const innerW = width - MEMBER * 2
   const innerH = height - MEMBER * 2
   // Two panes, or more once each would be wider than a real one. Each laps
   // its neighbour, which is how a slider is built.
   const panes = Math.max(2, Math.round(innerW / 1.9))
   const leafW = innerW / panes + 0.04
+  const { open, drawn, handlers } = useUnit(unit, curtains)
 
   return (
     <group
       position={[unit.x, unit.y, unit.z]}
       rotation={[0, -unit.angle, 0]}
+      {...handlers}
       userData={unit.exterior && unit.outward ? { outward: unit.outward } : undefined}
     >
       {/* Outer frame: jambs, head, and the track at the foot. */}
@@ -169,8 +280,9 @@ function SlidingDoorUnit({
       </mesh>
 
       {Array.from({ length: panes }, (_, i) => (
+        // Every other leaf slides behind the one before it.
+        <Sliding key={`leaf${i}`} open={open && i % 2 === 1} by={[(-innerW / panes) * 0.93, 0, 0]}>
         <group
-          key={`leaf${i}`}
           position={[innerW * ((i + 0.5) / panes - 0.5), 0, i % 2 === 0 ? -0.03 : 0.03]}
         >
           {/* Each leaf is a pane in its own slim frame. */}
@@ -188,26 +300,17 @@ function SlidingDoorUnit({
             </mesh>
           ))}
         </group>
+        </Sliding>
       ))}
 
       {curtains && (
-        <>
-          {[-1, 1].map((side) => (
-            <mesh
-              key={`curtain${side}`}
-              position={[side * (innerW * 0.3), 0, -(depth / 2 + 0.06)]}
-              material={mats.curtain}
-            >
-              <boxGeometry args={[innerW * 0.36, innerH, 0.03]} />
-            </mesh>
-          ))}
-          <mesh
-            position={[0, height / 2 - MEMBER * 0.6, -(depth / 2 + 0.06)]}
-            material={mats.frame}
-          >
-            <boxGeometry args={[width, 0.03, 0.03]} />
-          </mesh>
-        </>
+        <Curtains
+          width={innerW}
+          height={innerH - 0.1}
+          at={[0, 0.05, room * (depth / 2 + 0.08)]}
+          open={drawn}
+          mats={mats}
+        />
       )}
     </group>
   )
@@ -216,14 +319,26 @@ function SlidingDoorUnit({
 /** A sectional garage door: horizontal panels in a frame. */
 function GarageDoorUnit({ unit, mats }: { unit: OpeningUnit; mats: UnitMaterials }) {
   // Lighter than the frame, or the door reads as an open black hole.
-  const panel = useSolid({ color: '#6B7075', roughness: 0.5, metalness: 0.3 })
+  const panel = useSolid({ color: '#45494D', roughness: 0.5, metalness: 0.35 })
   const { width, height, wallThickness } = unit
   const sections = 5
   const each = (height - MEMBER) / sections
+  const { open, handlers } = useUnit(unit)
+  const rising = useRef<(THREE.Group | null)[]>([])
+  // Up the track: a section is out of sight once it is past the head.
+  useGlide(open ? 1 : 0, (t) => {
+    rising.current.forEach((section, i) => {
+      if (!section) return
+      const y = -height / 2 + each * (i + 0.5) + t * (height - 0.12)
+      section.position.y = y
+      section.visible = y < height / 2 - MEMBER / 2
+    })
+  })
   return (
     <group
       position={[unit.x, unit.y, unit.z]}
       rotation={[0, -unit.angle, 0]}
+      {...handlers}
       userData={unit.exterior && unit.outward ? { outward: unit.outward } : undefined}
     >
       {[-1, 1].map((side) => (
@@ -234,21 +349,22 @@ function GarageDoorUnit({ unit, mats }: { unit: OpeningUnit; mats: UnitMaterials
       <mesh position={[0, height / 2 - MEMBER / 2, 0]} material={mats.frame}>
         <boxGeometry args={[width, MEMBER, wallThickness * 0.8]} />
       </mesh>
-      {/* Behind the gaps, so no light comes through them. */}
-      <mesh material={mats.frame} castShadow>
-        <boxGeometry args={[width - MEMBER * 2, height - MEMBER, 0.02]} />
-      </mesh>
-      {/* The gaps between the sections are what say "garage". */}
+      {/* The gaps between the sections are what say "garage"; a strip behind
+          each keeps light from coming through them. */}
       {Array.from({ length: sections }, (_, i) => (
-        <mesh
+        <group
           key={i}
-          position={[0, -height / 2 + each * (i + 0.5), 0]}
-          material={panel}
-          castShadow
-          receiveShadow
+          ref={(group) => {
+            rising.current[i] = group
+          }}
         >
-          <boxGeometry args={[width - MEMBER * 2, each - 0.02, 0.06]} />
-        </mesh>
+          <mesh material={mats.frame} castShadow>
+            <boxGeometry args={[width - MEMBER * 2, each, 0.02]} />
+          </mesh>
+          <mesh material={panel} castShadow receiveShadow>
+            <boxGeometry args={[width - MEMBER * 2, each - 0.02, 0.06]} />
+          </mesh>
+        </group>
       ))}
     </group>
   )
@@ -261,12 +377,14 @@ function DoorUnit({ unit, mats }: { unit: OpeningUnit; mats: UnitMaterials }) {
   const leafW = width - MEMBER * 2 - 0.01
   const leafH = height - MEMBER - 0.01
   const leafThickness = 0.045
+  const { open, handlers } = useUnit(unit)
   const panelOffset = leafThickness / 2 + 0.007
 
   return (
     <group
       position={[unit.x, unit.y, unit.z]}
       rotation={[0, -unit.angle, 0]}
+      {...handlers}
       userData={unit.exterior && unit.outward ? { outward: unit.outward } : undefined}
     >
       {[-1, 1].map((side) => (
@@ -284,7 +402,8 @@ function DoorUnit({ unit, mats }: { unit: OpeningUnit; mats: UnitMaterials }) {
         <boxGeometry args={[width - MEMBER * 2, MEMBER, depth]} />
       </mesh>
 
-      {/* The leaf. */}
+      {/* The leaf, hung on the side the plan draws it. */}
+      <Hinged open={open} hinge={[-leafW / 2, 0, 0]} angle={-1.45}>
       <mesh position={[0, -MEMBER / 2, 0]} material={mats.leaf} castShadow>
         <boxGeometry args={[leafW, leafH, leafThickness]} />
       </mesh>
@@ -312,6 +431,7 @@ function DoorUnit({ unit, mats }: { unit: OpeningUnit; mats: UnitMaterials }) {
           <boxGeometry args={[0.12, 0.028, 0.06]} />
         </mesh>
       ))}
+      </Hinged>
 
       <mesh position={[0, -height / 2 + 0.015, 0]} material={mats.trim}>
         <boxGeometry args={[width, 0.03, wallThickness + 0.06]} />
@@ -348,8 +468,8 @@ export function OpeningsView({
         transparent: true,
         opacity: 0.78,
         side: THREE.DoubleSide,
-        emissive: '#FFB765',
-        emissiveIntensity: night ? 0.55 : 0,
+        emissive: '#FFD6A3',
+        emissiveIntensity: night ? 0.62 : 0,
       },
     ),
     glass: useSolid(
@@ -365,8 +485,8 @@ export function OpeningsView({
         // specular highlight is scaled by its alpha, so at this opacity the
         // sky barely registers without pushing the environment back up.
         envMapIntensity: 1.8,
-        emissive: '#FFAE57',
-        emissiveIntensity: night ? 0.6 : 0,
+        emissive: '#FFC68A',
+        emissiveIntensity: night ? 0.2 : 0,
       },
     ),
   }

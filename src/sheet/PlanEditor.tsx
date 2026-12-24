@@ -10,7 +10,7 @@ import { fixtureSpec } from '../drawing/fixtures'
 import { EXTERIOR_WALL_THICKNESS } from '../drawing/wallOutline'
 import { PlanSheet, fitView, type SheetView } from './PlanSheet'
 import { FixtureSymbol } from './fixtureSymbols'
-import { sheetBounds } from './planSheetGeometry'
+import { drawnBounds } from './planSheetGeometry'
 
 interface PlanEditorProps {
   state: DrawingState
@@ -110,7 +110,7 @@ export function PlanEditor({
   })
   cancelRef.current = cancelDrawing
 
-  const [view, setView] = useState<SheetView>(() => fitView(sheetBounds(state), Boolean(title)))
+  const [view, setView] = useState<SheetView>(() => fitView(drawnBounds(state), Boolean(title)))
 
   // Zoom about the middle of what is on screen, which is what a button does;
   // the wheel zooms to the cursor instead, because it has one.
@@ -134,7 +134,7 @@ export function PlanEditor({
   useEffect(() => {
     if (lastFit.current === fitToken) return
     lastFit.current = fitToken
-    setView(fitView(sheetBounds(state), Boolean(title)))
+    setView(fitView(drawnBounds(state), Boolean(title)))
   }, [fitToken, state, title])
 
   /** Screen pixel → world metres, via the SVG's live coordinate matrix. */

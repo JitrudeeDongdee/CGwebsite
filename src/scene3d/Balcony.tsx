@@ -3,6 +3,7 @@ import type { DrawFixture } from '../drawing/types'
 import type { SurfacePattern } from '../drawing/materials'
 import { LEVEL_HEIGHT, PARAPET_HEIGHT, WALL_HEIGHT } from '../drawing/building3d'
 import { useShared, useSolid } from './Surfaces'
+import { Downlights, type Downlight } from './Downlights'
 
 /** What the house is finished in, for the parts of it that are balcony. */
 export interface ShellLook {
@@ -62,19 +63,27 @@ export function Balcony({
     { color: '#CFE3EC', roughness: 0.05, metalness: 0 },
     { transparent: true, opacity: 0.28, envMapIntensity: 1.6 },
   )
-  const lamp = useSolid(
-    { color: '#FFE2B0', roughness: 1, metalness: 0 },
-    { emissive: '#FFC46B', emissiveIntensity: look.night ? 3 : 0.8 },
-  )
 
   const inset = framed ? SIDE : 0.05
   const clear = w - inset * 2
   const front = d / 2 - 0.08
+  /** A row of lamps across, washing the wall behind. */
+  const row = (y: number): Downlight[] => {
+    const count = Math.max(2, Math.round(clear / 1.4))
+    return Array.from({ length: count }, (_, i) => {
+      const x = -clear / 2 + (clear * (i + 0.5)) / count
+      return { x, y, z: 0, wall: { x, z: -d / 2 + 0.03, turn: 0 } }
+    })
+  }
   const top = (covered ? LEVEL_HEIGHT : WALL_HEIGHT + PARAPET_HEIGHT) - 0.03
 
   return (
     <>
       <Slab size={[w, SLAB, d]} at={[0, -SLAB / 2, 0]} material={shell} />
+      {/* Dark edge where the glass is let in, timber and lamps underneath. */}
+      <Slab size={[w + 0.02, 0.05, d + 0.02]} at={[0, -0.04, 0]} material={steel} />
+      <Slab size={[w - 0.1, 0.02, d - 0.06]} at={[0, -SLAB - 0.01, 0.01]} material={lining} />
+      <Downlights lamps={row(-SLAB - 0.03)} lit={look.night} />
 
       <Slab size={[clear, RAIL, 0.02]} at={[0, RAIL / 2, front]} material={glass} />
       <Slab size={[clear, 0.03, 0.04]} at={[0, RAIL, front]} material={steel} />
@@ -100,11 +109,7 @@ export function Balcony({
             <>
               <Slab size={[w, top - HEAD, d]} at={[0, (top + HEAD) / 2, 0]} material={shell} />
               <Slab size={[clear, 0.03, d - 0.05]} at={[0, HEAD - 0.015, 0]} material={lining} />
-              {[-0.3, 0, 0.3].map((t) => (
-                <mesh key={t} position={[clear * t, HEAD - 0.035, 0]} material={lamp}>
-                  <cylinderGeometry args={[0.05, 0.05, 0.015, 12]} />
-                </mesh>
-              ))}
+              <Downlights lamps={row(HEAD - 0.04)} lit={look.night} />
             </>
           )}
         </>

@@ -203,12 +203,111 @@ const TREE_LOBES: Lobe[][] = [
   ],
 ]
 
+/** Leaf cards over the faces of a block 0.5 wide, 1 tall and 0.6 deep. */
+function hedgeGeometry(): THREE.BufferGeometry {
+  const rand = rng(8701)
+  const position: number[] = []
+  const normal: number[] = []
+  const uv: number[] = []
+  const color: number[] = []
+  const index: number[] = []
+  const [hw, hd] = [0.25, 0.3]
+  const faces: { out: [number, number, number]; share: number }[] = [
+    { out: [0, 0, 1], share: 0.36 },
+    { out: [0, 0, -1], share: 0.36 },
+    { out: [0, 1, 0], share: 0.28 },
+  ]
+  const at = new THREE.Vector3()
+  const right = new THREE.Vector3()
+  const up = new THREE.Vector3()
+  const corner = new THREE.Vector3()
+  for (const { out, share } of faces) {
+    for (let i = 0; i < 190 * share; i++) {
+      const [a, b] = [rand() * 2 - 1, rand()]
+      const deep = rand() * 0.07
+      if (out[1]) at.set(a * hw, 1 - deep, (b * 2 - 1) * hd)
+      else at.set(a * hw, b * 0.98, out[2] * (hd - deep))
+      right.set(rand() - 0.5, rand() - 0.5, rand() - 0.5)
+      up.set(...out).addScaledVector(right, 0.9).normalize()
+      right.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).cross(up).normalize()
+      up.cross(right).normalize()
+      const half = 0.075 + rand() * 0.05
+      const tone = (0.62 + 0.38 * at.y) * (1 - deep * 6) * (0.75 + rand() * 0.35)
+      const first = position.length / 3
+      for (const [s, t] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+        corner.copy(at).addScaledVector(right, s * half).addScaledVector(up, t * half)
+        position.push(corner.x, corner.y, corner.z)
+        normal.push(out[0] + (rand() - 0.5) * 0.7, out[1] + 0.35, out[2] + (rand() - 0.5) * 0.7)
+        uv.push((s + 1) / 2, (t + 1) / 2)
+        color.push(tone, tone, tone)
+      }
+      index.push(first, first + 1, first + 2, first, first + 2, first + 3)
+    }
+  }
+  return built(position, normal, color, index, uv)
+}
+
+function built(position: number[], normal: number[], color: number[], index: number[], uv: number[]) {
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3))
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(color, 3))
+  geometry.setIndex(index)
+  geometry.normalizeNormals()
+  return geometry
+}
+
+/** Arching blades from one root, some ending in a pale plume. About 0.9 m across. */
+function clumpGeometry(): THREE.BufferGeometry {
+  const rand = rng(8803)
+  const position: number[] = []
+  const normal: number[] = []
+  const uv: number[] = []
+  const color: number[] = []
+  const index: number[] = []
+  const STEPS = 5
+  for (let i = 0; i < 150; i++) {
+    const plume = i % 9 === 0
+    const turn = rand() * Math.PI * 2
+    const [cx, cz] = [Math.cos(turn), Math.sin(turn)]
+    const tall = plume ? 0.85 + rand() * 0.2 : 0.4 + rand() * 0.35
+    const reach = plume ? 0.12 + rand() * 0.16 : 0.18 + rand() * 0.3
+    const root = rand() * 0.09
+    const wide = plume ? 0.005 : 0.007 + rand() * 0.005
+    const light = 0.65 + rand() * 0.35
+    const first = position.length / 3
+    for (let s = 0; s <= STEPS; s++) {
+      const t = s / STEPS
+      const out = root + reach * t ** 1.8
+      const y = tall * (plume ? t : Math.sin(t * 1.9) / Math.sin(Math.PI / 2))
+      const half = plume ? (t > 0.7 ? 0.022 * (1.05 - t) / 0.3 + 0.004 : wide) : wide * (1 - t * 0.92)
+      const shade = light * (0.4 + 0.6 * t)
+      const tint = plume && t > 0.65 ? [1.15, 0.92, 0.95] : [shade, shade, shade * 0.95]
+      for (const side of [-1, 1]) {
+        position.push(cx * out - cz * half * side, y, cz * out + cx * half * side)
+        normal.push(cx * 0.5, 0.85, cz * 0.5)
+        uv.push(0.5, 0.5)
+        color.push(...tint)
+      }
+      if (s < STEPS) {
+        const n = first + s * 2
+        index.push(n, n + 1, n + 3, n, n + 3, n + 2)
+      }
+    }
+  }
+  return built(position, normal, color, index, uv)
+}
+
 interface FoliageKit {
   leaf: THREE.MeshStandardMaterial
   bark: THREE.MeshStandardMaterial
   blade: THREE.MeshStandardMaterial
   crowns: THREE.BufferGeometry[]
   shrub: THREE.BufferGeometry
+  hedge: THREE.BufferGeometry
+  clump: THREE.BufferGeometry
+  reed: THREE.MeshStandardMaterial
   trunk: THREE.BufferGeometry
   tuft: THREE.BufferGeometry
 }
@@ -249,6 +348,9 @@ function foliageKit(): FoliageKit {
       170,
       0.32,
     ),
+    hedge: hedgeGeometry(),
+    clump: clumpGeometry(),
+    reed: new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8 }),
     trunk: mergeGeometries([
       limb([0, -0.05, 0], [0.05, 1.5, 0.03], 0.15, 0.11),
       limb([0.05, 1.45, 0.03], [0.02, 3.2, 0], 0.11, 0.05),
@@ -266,6 +368,8 @@ export interface Plant {
   scale: number
   turn: number
   tint: string
+  /** On top of `scale`, along x, y and z. */
+  stretch?: [number, number, number]
 }
 
 /** Many plants of one shape in one draw call. */
@@ -292,7 +396,7 @@ function Instances({
     plants.forEach((plant, i) => {
       place.position.set(plant.x, 0, plant.z)
       place.rotation.set(0, plant.turn, 0)
-      place.scale.setScalar(plant.scale)
+      place.scale.set(...(plant.stretch ?? [1, 1, 1])).multiplyScalar(plant.scale)
       place.updateMatrix()
       mesh.setMatrixAt(i, place.matrix)
       if (tinted) mesh.setColorAt(i, tint.set(plant.tint))
@@ -316,11 +420,20 @@ function Instances({
   )
 }
 
-export function Trees({ plants, shadows = true }: { plants: Plant[]; shadows?: boolean }) {
+export function Trees({
+  plants,
+  shadows = true,
+  shape: from = 0,
+}: {
+  plants: Plant[]
+  shadows?: boolean
+  /** Which crown the first tree gets; the rest take turns. */
+  shape?: number
+}) {
   const { leaf, bark, crowns, trunk } = foliageKit()
   const groups = useMemo(
-    () => crowns.map((_, shape) => plants.filter((__, i) => i % crowns.length === shape)),
-    [plants, crowns],
+    () => crowns.map((_, shape) => plants.filter((__, i) => (i + from) % crowns.length === shape)),
+    [plants, crowns, from],
   )
   return (
     <>
@@ -335,6 +448,16 @@ export function Trees({ plants, shadows = true }: { plants: Plant[]; shadows?: b
 export function Shrubs({ plants }: { plants: Plant[] }) {
   const { leaf, shrub } = foliageKit()
   return <Instances geometry={shrub} material={leaf} plants={plants} shadows />
+}
+
+export function Hedges({ plants }: { plants: Plant[] }) {
+  const { leaf, hedge } = foliageKit()
+  return <Instances geometry={hedge} material={leaf} plants={plants} shadows />
+}
+
+export function GrassClumps({ plants }: { plants: Plant[] }) {
+  const { reed, clump } = foliageKit()
+  return <Instances geometry={clump} material={reed} plants={plants} shadows />
 }
 
 interface Rect {

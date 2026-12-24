@@ -1,12 +1,17 @@
-import { useMemo, useEffect, useState } from 'react'
+import { useContext, useMemo, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { Line } from '@react-three/drei'
 import type { DrawFixture, DrawingState, Point } from '../drawing/types'
 import { isStair } from '../drawing/stairs'
-import { isBalcony } from '../drawing/fixtures'
+import { fixtureSpec, isBalcony } from '../drawing/fixtures'
 import { Stairs, StairwellRail } from './Stairs'
 import { Balcony, type ShellLook } from './Balcony'
+import { GardenPiece } from './Garden'
+import { InteractionContext, isBehind, usePress, type Action } from './interact'
+import { Hinged } from './Moving'
+import { isSold } from '../catalog/forFixture'
+import { Flames } from './Flames'
 
 /**
  * The furniture from the plan, built in 3D.
@@ -323,19 +328,66 @@ function DiningRound({ w, d, p }: PieceProps) {
   )
 }
 
-function Fridge({ w, d, p }: PieceProps) {
+function Fridge({ w, d, p, on }: PieceProps & { on: boolean }) {
+  const deep = d - 0.06
+  const front = d / 2 - 0.03
+  // Freezer above, fridge below, split by the seam at 1.25 m.
+  const doors = [{ from: 0.02, to: 1.24 }, { from: 1.26, to: 1.8 }]
   return (
     <>
-      <Box size={[w, 1.8, d]} at={[0, 0.9, 0]} material={p.linen} />
-      {/* The freezer seam and one long handle, which is all that reads. */}
-      <Box size={[w, 0.02, 0.02]} at={[0, 1.25, d / 2 + 0.005]} material={p.recess} cast={false} />
-      <Box size={[0.03, 0.5, 0.04]} at={[w / 2 - 0.08, 1.55, d / 2 + 0.03]} material={p.metal} />
-      <Box size={[0.03, 0.7, 0.04]} at={[w / 2 - 0.08, 0.8, d / 2 + 0.03]} material={p.metal} />
+      <Box size={[w, 1.8, deep]} at={[0, 0.9, -0.03]} material={p.linen} />
+      <Box size={[w - 0.08, 1.7, 0.01]} at={[0, 0.9, front - 0.032]} material={p.recess} cast={false} />
+      {[0.35, 0.65, 0.95, 1.5].map((y) => (
+        <Box key={y} size={[w - 0.1, 0.02, 0.012]} at={[0, y, front - 0.027]} material={p.linen} cast={false} />
+      ))}
+      {doors.map(({ from, to }) => (
+        <Hinged key={from} open={on} hinge={[-w / 2, 0, front]} angle={-1.75}>
+          <Box size={[w, to - from, 0.05]} at={[0, (from + to) / 2, front]} material={p.linen} />
+          <Box
+            size={[0.03, (to - from) * 0.55, 0.04]}
+            at={[w / 2 - 0.08, (from + to) / 2, front + 0.045]}
+            material={p.metal}
+          />
+        </Hinged>
+      ))}
     </>
   )
 }
 
-function Tv({ w, d, p }: PieceProps) {
+/** A programme on: sky over hills, bright enough to read as a lit screen. */
+function Screen({ width, height, at }: { width: number; height: number; at: [number, number, number] }) {
+  const map = useMemo(() => {
+    const el = document.createElement('canvas')
+    el.width = 160
+    el.height = 90
+    const ctx = el.getContext('2d')!
+    const sky = ctx.createLinearGradient(0, 0, 0, 90)
+    sky.addColorStop(0, '#2B6FC2')
+    sky.addColorStop(0.6, '#F6C78B')
+    ctx.fillStyle = sky
+    ctx.fillRect(0, 0, 160, 90)
+    for (const [y, tone] of [[56, '#3D6E63'], [68, '#244A3F']] as const) {
+      ctx.fillStyle = tone
+      ctx.beginPath()
+      ctx.moveTo(0, 90)
+      for (let x = 0; x <= 160; x += 4) ctx.lineTo(x, y + Math.sin(x / 17 + y) * 8)
+      ctx.lineTo(160, 90)
+      ctx.fill()
+    }
+    const made = new THREE.CanvasTexture(el)
+    made.colorSpace = THREE.SRGBColorSpace
+    return made
+  }, [])
+  useEffect(() => () => map.dispose(), [map])
+  return (
+    <mesh position={at}>
+      <planeGeometry args={[width, height]} />
+      <meshBasicMaterial map={map} toneMapped={false} />
+    </mesh>
+  )
+}
+
+function Tv({ w, d, p, on }: PieceProps & { on: boolean }) {
   // A low unit with the screen standing on it: the stand is what gives the
   // piece its footprint on the plan, the screen is what names it.
   return (
@@ -345,6 +397,7 @@ function Tv({ w, d, p }: PieceProps) {
       {/* Screen: a thin dark slab on a short neck, tight to the back. */}
       <Box size={[0.1, 0.18, 0.1]} at={[0, 0.54, 0]} material={p.metal} />
       <Box size={[w * 0.92, 0.55, 0.04]} at={[0, 0.92, -0.02]} material={p.recess} />
+      {on && <Screen width={w * 0.9} height={0.52} at={[0, 0.92, 0.003]} />}
     </>
   )
 }
@@ -384,7 +437,7 @@ function CampChair({ w, d, p }: PieceProps) {
   )
 }
 
-function FirePit({ w, d, p }: PieceProps) {
+function FirePit({ w, d, p, on }: PieceProps & { on: boolean }) {
   const r = Math.min(w, d) / 2
   return (
     <>
@@ -396,31 +449,33 @@ function FirePit({ w, d, p }: PieceProps) {
       <mesh position={[0, 0.5, 0]} material={p.wood} castShadow>
         <coneGeometry args={[r * 0.3, 0.22, 8]} />
       </mesh>
+      {on && <Flames size={r} at={[0, 0.44, 0]} />}
     </>
   )
 }
 
-function Wardrobe({ w, d, p }: PieceProps) {
+function Wardrobe({ w, d, p, on }: PieceProps & { on: boolean }) {
+  const front = d / 2 + 0.012
   return (
     <>
       <Box size={[w, 2.1, d]} at={[0, 1.05, 0]} material={p.linen} />
-      {[-1, 1].map((side) => (
+      {/* What the doors shut away: a dark inside, a shelf and hung clothes. */}
+      <Box size={[w - 0.08, 1.98, 0.004]} at={[0, 1.05, d / 2 + 0.001]} material={p.recess} cast={false} />
+      <Box size={[w - 0.08, 0.03, 0.006]} at={[0, 1.8, d / 2 + 0.003]} material={p.wood} cast={false} />
+      {Array.from({ length: Math.max(3, Math.round(w / 0.16)) }, (_, i, all = Math.max(3, Math.round(w / 0.16))) => (
         <Box
-          key={side}
-          size={[w / 2 - 0.03, 2, 0.02]}
-          at={[side * (w / 4), 1.05, d / 2 + 0.012]}
-          material={p.wood}
+          key={i}
+          size={[0.09, 0.8 + (i % 3) * 0.12, 0.006]}
+          at={[-w / 2 + 0.12 + ((w - 0.24) * i) / (all - 1), 1.7 - (0.8 + (i % 3) * 0.12) / 2, d / 2 + 0.003]}
+          material={i % 2 ? p.fabric : p.linen}
           cast={false}
         />
       ))}
       {[-1, 1].map((side) => (
-        <Box
-          key={`handle${side}`}
-          size={[0.03, 0.3, 0.03]}
-          at={[side * 0.05, 1.1, d / 2 + 0.04]}
-          material={p.metal}
-          cast={false}
-        />
+        <Hinged key={side} open={on} hinge={[side * (w / 2 - 0.02), 0, front]} angle={side * 1.7}>
+          <Box size={[w / 2 - 0.03, 2, 0.02]} at={[side * (w / 4), 1.05, front + 0.004]} material={p.wood} />
+          <Box size={[0.03, 0.3, 0.03]} at={[side * 0.05, 1.1, front + 0.03]} material={p.metal} cast={false} />
+        </Hinged>
       ))}
     </>
   )
@@ -457,7 +512,34 @@ function Shower({ w, d, p }: PieceProps) {
   )
 }
 
-function Piece({ fixture, p, open }: { fixture: DrawFixture; p: Palette; open: boolean }) {
+/** What a press does to a piece: i18n keys, and whether it follows the lamps. */
+const PRESSES: Partial<Record<DrawFixture['kind'], { open: string; shut: string; lamp?: boolean }>> = {
+  wardrobe: { open: 'openIt', shut: 'shutIt' },
+  fridge: { open: 'openIt', shut: 'shutIt' },
+  bbq: { open: 'openIt', shut: 'shutIt' },
+  tv: { open: 'turnOn', shut: 'turnOff' },
+  floorLamp: { open: 'turnOn', shut: 'turnOff', lamp: true },
+  gardenLight: { open: 'turnOn', shut: 'turnOff', lamp: true },
+  firePit: { open: 'turnOn', shut: 'turnOff', lamp: true },
+  pool: { open: 'turnOn', shut: 'turnOff', lamp: true },
+}
+
+function Piece({
+  fixture,
+  p,
+  open,
+  lit,
+  flush,
+  on,
+}: {
+  fixture: DrawFixture
+  p: Palette
+  open: boolean
+  lit: boolean
+  flush: boolean
+  /** Opened or switched on. */
+  on: boolean
+}) {
   const w = Math.max(0.1, fixture.width)
   const d = Math.max(0.1, fixture.depth)
 
@@ -485,31 +567,51 @@ function Piece({ fixture, p, open }: { fixture: DrawFixture; p: Palette; open: b
     case 'chair':
       return <Chair w={w} d={d} p={p} />
     case 'fridge':
-      return <Fridge w={w} d={d} p={p} />
+      return <Fridge w={w} d={d} p={p} on={on} />
     case 'wardrobe':
-      return <Wardrobe w={w} d={d} p={p} />
+      return <Wardrobe w={w} d={d} p={p} on={on} />
     case 'nightstand':
       return <Nightstand w={w} d={d} p={p} />
     case 'shower':
       return <Shower w={w} d={d} p={p} />
     case 'tv':
-      return <Tv w={w} d={d} p={p} />
+      return <Tv w={w} d={d} p={p} on={on} />
     case 'campChair':
       return <CampChair w={w} d={d} p={p} />
     case 'firePit':
-      return <FirePit w={w} d={d} p={p} />
+      return <FirePit w={w} d={d} p={p} on={on} />
     case 'stairStraight':
     case 'stairL':
     case 'stairU':
       return <Stairs fixture={fixture} open={open} wood={p.wood} steel={p.recess} />
     default:
-      return null
+      return <GardenPiece fixture={fixture} lit={PRESSES[fixture.kind]?.lamp ? on : lit} on={on} wood={p.wood} flush={flush} />
   }
 }
 
 const BRACKET = '#F08A3C'
 
 /** Corner marks round the piece under the cursor, the 3D twin of the plan's. */
+/** A piece not set down yet, marked the way a pointed-at one is. */
+export function GhostPiece({ fixture, y, up = UP }: { fixture: DrawFixture; y: number; up?: THREE.Vector3 }) {
+  const palette = usePalette()
+  const group = useRef<THREE.Group>(null)
+  const [height, setHeight] = useState(0.5)
+  useEffect(() => {
+    if (!group.current) return
+    const box = new THREE.Box3().setFromObject(group.current)
+    if (!box.isEmpty()) setHeight(box.max.y - box.min.y)
+  }, [fixture.kind])
+  return (
+    <group position={[fixture.x, y, fixture.y]} quaternion={new THREE.Quaternion().setFromUnitVectors(UP, up)}>
+      <group ref={group}>
+        <Piece fixture={fixture} p={palette} open={false} on={false} lit={false} flush={up.y < 0.999} />
+      </group>
+      <Brackets width={fixture.width} depth={fixture.depth} height={height} />
+    </group>
+  )
+}
+
 function Brackets({ width, depth, height }: { width: number; depth: number; height: number }) {
   const points = useMemo(() => {
     const x = width / 2 + 0.06
@@ -545,6 +647,16 @@ function Brackets({ width, depth, height }: { width: number; depth: number; heig
   )
 }
 
+/** Where a piece stands, when that is not the storey's floor. */
+export interface Resting {
+  /** Height in the house's own frame. */
+  y: number
+  /** Which way is up there: off a pitched roof. */
+  up?: THREE.Vector3
+}
+
+const UP = new THREE.Vector3(0, 1, 0)
+
 /** Every piece of furniture on the plan, placed and turned as drawn. */
 export function FurnitureView({
   state,
@@ -554,6 +666,7 @@ export function FurnitureView({
   open = false,
   furniture = true,
   look,
+  rest,
 }: {
   state: DrawingState
   floor: number
@@ -564,6 +677,8 @@ export function FurnitureView({
   /** Off leaves the stairs and balconies, which are part of the house. */
   furniture?: boolean
   look: ShellLook
+  /** Null leaves the piece out: a thing on a roof that has been lifted off. */
+  rest: (fixture: DrawFixture) => Resting | null | undefined
   /**
    * Makes the pieces draggable. Omitted — which is what every storey except
    * the one being edited passes — they are scenery and ignore the pointer,
@@ -572,9 +687,13 @@ export function FurnitureView({
   drag?: {
     grab: (event: ThreeEvent<PointerEvent>, fixtureId: string, at: Point) => void
     isDragging: () => boolean
+    turn?: (fixtureId: string) => void
+    remove?: (fixtureId: string) => void
   }
 }) {
   const palette = usePalette()
+  const { states } = useContext(InteractionContext)
+  const press = usePress()
   const { gl, scene, raycaster } = useThree()
   /** The piece a press would pick up, and how tall it stands. */
   const [pointed, setPointed] = useState<{ id: string; height: number } | null>(null)
@@ -589,19 +708,8 @@ export function FurnitureView({
     gl.domElement.style.cursor = ''
   }
 
-  /**
-   * Whether something solid stands in front. Only furniture listens to the
-   * pointer, so without this a press on the outside of the house picks up the
-   * bed behind the wall. Glass is no obstacle, nor is a wall cut away.
-   */
-  const hidden = (event: ThreeEvent<PointerEvent>) => {
-    const front = raycaster.intersectObjects(scene.children, true).find(({ object }) => {
-      for (let at: THREE.Object3D | null = object; at; at = at.parent) if (!at.visible) return false
-      const material = (object as THREE.Mesh).material
-      return !(Array.isArray(material) ? material[0] : material)?.transparent
-    })
-    return front !== undefined && front.distance < event.distance - 0.05
-  }
+  /** Only furniture listens to the pointer, so a wall has to be looked for. */
+  const hidden = (event: ThreeEvent<PointerEvent>) => isBehind(scene, raycaster, event.distance)
 
   // Leaving 3D or edit mode with a piece under the cursor.
   const live = drag !== undefined
@@ -619,12 +727,42 @@ export function FurnitureView({
       {state.fixtures
         // Columns are drawn by the building, and a floor void is a hole in
         // the slab rather than a thing standing on it.
-        .filter(({ kind }) => isStair(kind) || (furniture && !isBalcony(kind) && kind !== 'column' && kind !== 'floorVoid'))
-        .map((fixture) => (
+        .filter(({ kind }) => isStair(kind) || ((furniture || fixtureSpec(kind).group === 'garden') && !isBalcony(kind) && kind !== 'column' && kind !== 'floorVoid'))
+        .map((fixture) => {
+          const place = rest(fixture)
+          if (place === null) return null
+          const slope = new THREE.Quaternion().setFromUnitVectors(UP, place?.up ?? UP)
+          const does = PRESSES[fixture.kind]
+          // The storey too: two floors of a sample can share an id.
+          const id = `${floor}:${fixture.id}`
+          const action: Action | null = does ? { id, open: does.open, shut: does.shut, initially: does.lamp && look.night } : null
+          // Looking round, a piece the shop could sell shows what it sells;
+          // while decorating, a press is for moving it.
+          const sold = !drag && isSold(fixture.kind)
+          const actions = action ? [action] : []
+          if (drag?.turn && drag.remove) {
+            const { turn, remove } = drag
+            actions.push(
+              { id: `${id}-turn`, open: 'turn', shut: 'turn', run: () => turn(fixture.id) },
+              {
+                id: `${id}-remove`,
+                open: 'remove',
+                shut: 'remove',
+                run: () => {
+                  release()
+                  remove(fixture.id)
+                },
+              },
+            )
+          }
+          const handlers = actions.length || sold ? press(actions, sold ? fixture.kind : undefined) : undefined
+          return (
           <group
             key={fixture.id}
-            position={[fixture.x, floor, fixture.y]}
-            rotation={[0, -fixture.rotation, 0]}
+            onClick={handlers?.onClick}
+            onPointerOver={drag ? undefined : handlers?.onPointerOver}
+            position={[fixture.x, place?.y ?? floor, fixture.y]}
+            quaternion={slope.multiply(new THREE.Quaternion().setFromAxisAngle(UP, -fixture.rotation))}
             onPointerDown={
               drag
                 ? (event) => {
@@ -658,15 +796,16 @@ export function FurnitureView({
                     // the grabbing cursor in the middle of the gesture.
                     if (!drag.isDragging()) release()
                   }
-                : undefined
+                : handlers?.onPointerOut
             }
           >
-            <Piece fixture={fixture} p={palette} open={open} />
+            <Piece fixture={fixture} p={palette} open={open} on={states[id] ?? action?.initially ?? false} lit={look.night} flush={place?.up !== undefined && place.up.y < 0.999} />
             {drag && pointed?.id === fixture.id && (
               <Brackets width={fixture.width} depth={fixture.depth} height={pointed.height} />
             )}
           </group>
-        ))}
+          )
+        })}
       {/* Not draggable here: catching hold of the front of the house by
           accident is too easy. They move on the plan. */}
       {state.fixtures

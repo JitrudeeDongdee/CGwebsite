@@ -1,4 +1,5 @@
 import type { FixtureKind } from '../drawing/types'
+import { solarGrid, stoneRun } from '../drawing/fixtures'
 import { stairPlan } from '../drawing/stairs'
 
 /**
@@ -332,6 +333,203 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
         </>
       )
     }
+
+    case 'pool':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          <rect x={x + 0.4} y={y + 0.4} width={w - 0.8} height={d - 0.8} fill="#3FA7C4" fillOpacity={0.28} stroke={ink} strokeWidth={line.strokeWidth} vectorEffect={line.vectorEffect} />
+          {/* Steps down at the end, and a ripple or two. */}
+          {[0.3, 0.6, 0.9].map((s) => (
+            <line key={s} x1={x + 0.4 + s} y1={y + 0.4} x2={x + 0.4 + s} y2={y + d - 0.4} {...thin} />
+          ))}
+          {[-0.18, 0.14].map((t) => (
+            <path key={t} d={`M ${w * 0.02} ${d * t} q ${w * 0.05} ${-d * 0.05} ${w * 0.1} 0 t ${w * 0.1} 0`} {...thin} />
+          ))}
+        </>
+      )
+
+    case 'patio':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          {Array.from({ length: Math.ceil(w / 0.8) - 1 }, (_, i) => (
+            <line key={`x${i}`} x1={x + (i + 1) * 0.8} y1={y} x2={x + (i + 1) * 0.8} y2={y + d} {...thin} opacity={0.3} />
+          ))}
+          {Array.from({ length: Math.ceil(d / 0.8) - 1 }, (_, i) => (
+            <line key={`y${i}`} x1={x} y1={y + (i + 1) * 0.8} x2={x + w} y2={y + (i + 1) * 0.8} {...thin} opacity={0.3} />
+          ))}
+        </>
+      )
+
+    case 'steppingStones': {
+      const { count, pitch, slab } = stoneRun(d)
+      return (
+        <>
+          {Array.from({ length: count }, (_, i) => (
+            <rect key={i} x={x} y={y + i * pitch + (pitch - slab) / 2} width={w} height={slab} {...body} />
+          ))}
+        </>
+      )
+    }
+
+    case 'hedge':
+    case 'planterBed': {
+      const each = Math.max(0.3, Math.min(d, 0.9))
+      const count = Math.max(1, Math.round(w / each))
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} rx={d * 0.2} {...body} />
+          {Array.from({ length: count }, (_, i) => (
+            <circle key={i} cx={x + (w * (i + 0.5)) / count} cy={0} r={Math.min(d * 0.38, (w / count) * 0.42)} {...thin} />
+          ))}
+        </>
+      )
+    }
+
+    case 'shrub':
+    case 'tree':
+    case 'grassClump':
+    case 'plantPot': {
+      const r = Math.min(w, d) / 2
+      const rays = kind === 'grassClump' ? 14 : 8
+      return (
+        <>
+          <circle cx={0} cy={0} r={r} {...body} />
+          {Array.from({ length: rays }, (_, i) => {
+            const a = (i / rays) * Math.PI * 2
+            return (
+              <line key={i} x1={Math.cos(a) * r * 0.15} y1={Math.sin(a) * r * 0.15} x2={Math.cos(a) * r * 0.8} y2={Math.sin(a) * r * 0.8} {...thin} />
+            )
+          })}
+        </>
+      )
+    }
+
+    case 'gardenLight':
+    case 'floorLamp': {
+      const r = Math.min(w, d) / 2
+      return (
+        <>
+          <circle cx={0} cy={0} r={r} {...body} />
+          <line x1={-r} y1={0} x2={r} y2={0} {...thin} />
+          <line x1={0} y1={-r} x2={0} y2={r} {...thin} />
+        </>
+      )
+    }
+
+    case 'fencePanel':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          {[-0.5, 0, 0.5].map((t) => (
+            <rect key={t} x={t * (w - d) - d / 2} y={y} width={d} height={d} {...body} fill={ink} />
+          ))}
+        </>
+      )
+
+    case 'lounger':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} rx={w * 0.1} {...body} />
+          <line x1={x} y1={y + d * 0.36} x2={x + w} y2={y + d * 0.36} {...line} />
+          <rect x={x + w * 0.18} y={y + d * 0.05} width={w * 0.64} height={d * 0.12} rx={w * 0.08} {...thin} />
+        </>
+      )
+
+    case 'outdoorSofa':
+    case 'outdoorChair': {
+      const seats = Math.max(1, Math.round(w / 0.75))
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          <line x1={x} y1={y + d * 0.24} x2={x + w} y2={y + d * 0.24} {...thin} />
+          {Array.from({ length: seats - 1 }, (_, i) => (
+            <line key={i} x1={x + (w * (i + 1)) / seats} y1={y + d * 0.24} x2={x + (w * (i + 1)) / seats} y2={y + d} {...thin} />
+          ))}
+        </>
+      )
+    }
+
+    case 'outdoorTable':
+      return <rect x={x} y={y} width={w} height={d} {...body} />
+
+    case 'diningSet':
+    case 'outdoorDining': {
+      const top = { w: w * 0.86, d: d * 0.5 }
+      return (
+        <>
+          <rect x={-top.w / 2} y={-top.d / 2} width={top.w} height={top.d} rx={0.04} {...body} />
+          {[-1, 1].map((side) =>
+            [-1, 0, 1].map((slot) => (
+              <rect
+                key={`${side}${slot}`}
+                x={slot * top.w * 0.32 - 0.22}
+                y={side < 0 ? y : y + d - 0.42}
+                width={0.44}
+                height={0.42}
+                rx={0.08}
+                {...thin}
+              />
+            )),
+          )}
+        </>
+      )
+    }
+
+    case 'island': {
+      const top = d * 0.65
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={top} {...body} />
+          <rect x={x + w * 0.1} y={y + top * 0.25} width={w * 0.2} height={top * 0.5} rx={0.05} {...thin} />
+          {[-1, 0, 1].map((slot) => (
+            <circle key={slot} cx={slot * w * 0.3} cy={y + d - 0.2} r={0.19} {...thin} />
+          ))}
+        </>
+      )
+    }
+
+    case 'bbq':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          {[0.3, 0.4, 0.5, 0.6, 0.7].map((t) => (
+            <line key={t} x1={x + w * t} y1={y + d * 0.15} x2={x + w * t} y2={y + d * 0.85} {...thin} />
+          ))}
+        </>
+      )
+
+    case 'solar': {
+      const { across, down } = solarGrid(w, d)
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          {Array.from({ length: across - 1 }, (_, i) => (
+            <line key={`x${i}`} x1={x + (w * (i + 1)) / across} y1={y} x2={x + (w * (i + 1)) / across} y2={y + d} {...thin} />
+          ))}
+          {Array.from({ length: down * 3 - 1 }, (_, i) => (
+            <line key={`y${i}`} x1={x} y1={y + (d * (i + 1)) / (down * 3)} x2={x + w} y2={y + (d * (i + 1)) / (down * 3)} {...thin} opacity={0.4} />
+          ))}
+        </>
+      )
+    }
+
+    case 'acUnit':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          <circle cx={-w * 0.12} cy={0} r={d * 0.36} {...thin} />
+        </>
+      )
+
+    case 'rug':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...thin} />
+          <rect x={x + 0.12} y={y + 0.12} width={w - 0.24} height={d - 0.24} {...thin} opacity={0.4} />
+        </>
+      )
 
     case 'floorVoid':
       return (

@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { useThree } from '@react-three/fiber'
 import type { Building3D } from '../drawing/building3d'
 import { Shrubs, Trees } from './Foliage'
-import { nightDomeMap, nightEquirect, skyDomeMap, skyEquirect, starPositions, useSkyPhoto } from './textures'
+import { duskSky, nightDomeMap, nightEquirect, skyDomeMap, skyEquirect, starPositions, useSkyPhoto } from './textures'
 
 /**
  * The direction the sun comes from. One constant, because the sky, the light
@@ -33,9 +33,9 @@ const DOME_RADIUS = 400
  * of an entire architectural view around one backdrop. A gradient also costs
  * nothing and stays in step with the environment map by construction.
  */
-export function SkyDome({ night = false }: { night?: boolean }) {
+export function SkyDome({ night = false, dusk = false }: { night?: boolean; dusk?: boolean }) {
   const photo = useSkyPhoto(!night)
-  const map = useMemo(() => (night ? nightDomeMap() : photo ? photo.dome : skyDomeMap()), [night, photo])
+  const map = useMemo(() => (dusk ? duskSky().dome : night ? nightDomeMap() : photo ? photo.dome : skyDomeMap()), [night, dusk, photo])
 
   return (
     <mesh renderOrder={-1}>
@@ -59,25 +59,25 @@ export function SkyDome({ night = false }: { night?: boolean }) {
  * (which is what drei's `preset` environments do): the designer must keep
  * working offline and must not depend on someone else's asset host.
  */
-export function SkyEnvironment({ night = false }: { night?: boolean }) {
+export function SkyEnvironment({ night = false, dusk = false }: { night?: boolean; dusk?: boolean }) {
   const gl = useThree((three) => three.gl)
   const scene = useThree((three) => three.scene)
   const photo = useSkyPhoto(!night)
 
   useEffect(() => {
     const generator = new THREE.PMREMGenerator(gl)
-    const target = generator.fromEquirectangular(night ? nightEquirect() : (photo?.light ?? skyEquirect()))
+    const target = generator.fromEquirectangular(dusk ? duskSky().light : night ? nightEquirect() : (photo?.light ?? skyEquirect()))
     scene.environment = target.texture
     // Reflections only — the sky mesh is what you actually see behind the
     // house, and a background set here would sit in front of it.
-    scene.environmentIntensity = night ? 0.5 : 0.75
+    scene.environmentIntensity = dusk ? 0.8 : night ? 0.5 : 0.75
     generator.dispose()
 
     return () => {
       scene.environment = null
       target.dispose()
     }
-  }, [gl, scene, night, photo])
+  }, [gl, scene, night, dusk, photo])
 
   return null
 }
@@ -146,7 +146,16 @@ const TINTS = ['#6F9442', '#5F8439', '#7D9C4C', '#668B45']
 const FAR_TREES = 210
 
 /** Trees and shrubs round the plot, for scale and for somewhere to sit. */
-export function Planting({ bounds, span }: { bounds: Building3D['bounds']; span: number }) {
+export function Planting({
+  bounds,
+  span,
+  near = true,
+}: {
+  bounds: Building3D['bounds']
+  span: number
+  /** Off when the plan has a garden of its own. */
+  near?: boolean
+}) {
   const planted = useMemo(() => {
     if (!bounds) return null
     const centreX = (bounds.minX + bounds.maxX) / 2
@@ -182,8 +191,8 @@ export function Planting({ bounds, span }: { bounds: Building3D['bounds']; span:
   if (!planted) return null
   return (
     <>
-      <Trees plants={planted.trees} />
-      <Shrubs plants={planted.shrubs} />
+      {near && <Trees plants={planted.trees} />}
+      {near && <Shrubs plants={planted.shrubs} />}
       <Trees plants={planted.far} shadows={false} />
     </>
   )
