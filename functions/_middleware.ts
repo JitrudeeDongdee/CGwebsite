@@ -1,7 +1,7 @@
 /**
  * Cloudflare Pages middleware — runs before every request to this project.
  * It does two things: the host redirect below, and a real 404 for a missing
- * /assets/ file (see `isHtml`).
+ * /assets/ or /textures/ file (see `isHtml`).
  *
  * Consolidates SEO onto the custom domain: a visit to the PRODUCTION pages.dev
  * host is 301-redirected to thaidongdee.com (same path + query), so Google
@@ -21,7 +21,7 @@ const PRODUCTION_PAGES_HOST = 'thai-dd.pages.dev'
 const CANONICAL_HOST = 'thaidongdee.com'
 
 /**
- * Nothing under /assets/ is a page, so HTML there is the `/* /index.html 200`
+ * Nothing under /assets/ or /textures/ is a page, so HTML there is the `/* /index.html 200`
  * rule in _redirects answering for a file this deployment does not have. That
  * happens for a moment during every deploy, when the new page names a bundle the
  * answering edge has not received. Passed through, the browser caches that HTML
@@ -30,6 +30,9 @@ const CANONICAL_HOST = 'thaidongdee.com'
  */
 const isHtml = (response: Response) =>
   (response.headers.get('content-type') ?? '').includes('text/html')
+
+/** Folders of files, never pages. */
+const FILE_FOLDERS = ['/assets/', '/textures/']
 
 type Ctx = { request: Request; next: () => Promise<Response> }
 
@@ -42,7 +45,7 @@ export const onRequest = async (context: Ctx): Promise<Response> => {
     return Response.redirect(url.toString(), 301)
   }
   const response = await context.next()
-  if (url.pathname.startsWith('/assets/') && isHtml(response)) {
+  if (FILE_FOLDERS.some((folder) => url.pathname.startsWith(folder)) && isHtml(response)) {
     return new Response('Not found', {
       status: 404,
       headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
