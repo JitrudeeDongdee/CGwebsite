@@ -18,6 +18,8 @@ export function HouseModelCard({ planId, to, title, body }: { planId: string; to
     <ButtonBase
       component={RouterLink}
       to={to}
+      target="_blank"
+      rel="noopener"
       sx={{
         width: '100%', p: 1.5, gap: 2, justifyContent: 'flex-start', textAlign: 'left',
         borderRadius: 3, border: 1, borderColor: 'divider', bgcolor: 'background.paper',
@@ -104,6 +106,8 @@ export function HousesWithPiece({ houses, name }: { houses: HouseWithPiece[]; na
             key={id}
             component={RouterLink}
             to={to}
+            target="_blank"
+            rel="noopener"
             sx={{
               display: 'block', flex: { xs: '0 0 42%' }, scrollSnapAlign: 'start', textAlign: 'left', borderRadius: 2, border: 1, borderColor: 'divider', overflow: 'hidden',
               transition: 'border-color .15s',

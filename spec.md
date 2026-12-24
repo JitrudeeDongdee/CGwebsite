@@ -1852,7 +1852,7 @@ No match: no card, and the button opens an empty `/design`. The card's picture i
 
 **From any product to a house it stands in (2026-12-24):** furniture and electronics whose Thai name matches a piece (`WORDS` in
 `catalog/forFixture.ts`, longest match wins) get "ดู…ในบ้านตัวอย่าง" listing every sample house that has the piece (`housesWith`, `HousesWithPiece`): a choice of pictures, or the
-single card above if there is one house. No house, no card. Six products today: bed, wardrobe, kitchen, fridge, air-con, solar.
+single card above if there is one house. No house, no card. All of these cards open the model in a new tab. Six products today: bed, wardrobe, kitchen, fridge, air-con, solar.
 The link is `/design/t/<id>?show=<kind>`: the camera opens in front of the first piece of that kind, marked, with the roof off and the
 storeys above it left out if it is indoors; it swings aside if an inside wall would hide the piece. Reset goes to the usual view of the house. The piece is our model, not the product, and the card says so.
 
