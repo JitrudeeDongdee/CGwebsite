@@ -657,7 +657,7 @@ export function CatalogDock({
             {active === 'stairs' && (
               <DockSection label={t('stairs.title')} hint={t('stairs.hint')}>
                 <SwatchGrid>
-                  {FIXTURE_CATALOG.filter((spec) => spec.group === 'stairs').map(fixtureSwatch)}
+                  {FIXTURE_CATALOG.filter((spec) => spec.group === 'stairs' && !spec.retired).map(fixtureSwatch)}
                 </SwatchGrid>
               </DockSection>
             )}

@@ -88,7 +88,7 @@ export function PieceMenu({ garden, swatch }: { garden: boolean; swatch: (spec: 
               const tiles = (
                 <SwatchGrid>
                   {FIXTURE_CATALOG.filter((spec) => {
-                    if (spec.group === 'stairs') return false
+                    if (spec.group === 'stairs' || spec.retired) return false
                     const at = placesOf(spec)
                     // Once in the whole list, but in every room it suits.
                     return place === null ? at[0] === one : at.includes(one)

@@ -125,7 +125,8 @@ export function searchPieces(
     }
     return worst
   }
-  return FIXTURE_CATALOG.map((spec) => ({ spec, at: rank(spec) }))
+  return FIXTURE_CATALOG.filter((spec) => !spec.retired)
+    .map((spec) => ({ spec, at: rank(spec) }))
     .filter(({ at }) => at > 0)
     .sort((a, b) => a.at - b.at)
     .map(({ spec }) => spec)

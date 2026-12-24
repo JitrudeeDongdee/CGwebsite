@@ -16,16 +16,7 @@
   "templates": {
     "modernTwoStorey": "Two-storey house",
     "title": "Starter plans",
-    "hint": "Pick a layout to edit (replaces the current plan)",
-    "studio": "Studio",
-    "oneBed": "1 bedroom",
-    "twoBed": "2 bedrooms",
-    "shop": "Shop unit",
-    "tiny": "Tiny home",
-    "threeBed": "3 bedrooms",
-    "cabin12": "12 m modular cabin",
-    "nordicBarn": "Barn house",
-    "budgetHome": "Budget home"
+    "hint": "Pick a layout to edit (replaces the current plan)"
   },
   "wallTypes": {
     "title": "Wall types",
@@ -462,7 +453,7 @@
     "cabin": "Timber cabin"
   },
   "gallery": {
-    "search": "Search, e.g. Nordic 2 bedrooms",
+    "search": "Search, e.g. Modern 3 bedrooms",
     "clear": "Clear the search",
     "style": "Style",
     "bedrooms": "Bedrooms",
