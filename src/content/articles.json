@@ -325,10 +325,6 @@
         }
       }
     ],
-    "action": {
-      "to": "/design/t/budget-1bed-6x4",
-      "label": { "th": "ดูบ้านตัวอย่างแบบ 3 มิติ", "en": "View a sample house in 3D" }
-    },
     "related": [
       { "to": "/design", "label": { "th": "ลองออกแบบบ้านของคุณ", "en": "Design your own house" } },
       { "to": "/contact", "label": { "th": "ส่งรายละเอียดขอใบเสนอราคา", "en": "Ask for a quote" } },

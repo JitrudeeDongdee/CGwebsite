@@ -34,13 +34,15 @@ export interface FixtureSpec {
   /** Columns are structural and draw solid; furniture draws as an outline. */
   solid: boolean
   group: FixtureGroup
+  /** No longer offered in the menu, but a plan saved with one still shows it. */
+  retired?: boolean
 }
 
 /** Real-world sizes so the plan stays to scale. */
 export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'column', labelKey: 'fixtures.column', width: 0.2, depth: 0.2, solid: true, group: 'structure' },
   { kind: 'bedDouble', labelKey: 'fixtures.bedDouble', width: 1.6, depth: 2.0, solid: false, group: 'furniture' },
-  { kind: 'bedSingle', labelKey: 'fixtures.bedSingle', width: 1.0, depth: 2.0, solid: false, group: 'furniture' },
+  { kind: 'bedSingle', labelKey: 'fixtures.bedSingle', width: 1.0, depth: 2.0, solid: false, group: 'furniture', retired: true },
   { kind: 'sofa', labelKey: 'fixtures.sofa', width: 2.0, depth: 0.85, solid: false, group: 'furniture' },
   { kind: 'table', labelKey: 'fixtures.table', width: 1.4, depth: 0.8, solid: false, group: 'furniture' },
   // A built-in kitchen run is sold as furniture on the products page, so it
@@ -50,9 +52,9 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'sink', labelKey: 'fixtures.sink', width: 0.5, depth: 0.45, solid: false, group: 'sanitary' },
   // Added 2026-11-12 for the 12 m cabin sample, which needed every one of
   // these. Sizes are the real article, as above.
-  { kind: 'sofaL', labelKey: 'fixtures.sofaL', width: 2.6, depth: 1.7, solid: false, group: 'furniture' },
+  { kind: 'sofaL', labelKey: 'fixtures.sofaL', width: 2.6, depth: 1.7, solid: false, group: 'furniture', retired: true },
   { kind: 'coffeeTable', labelKey: 'fixtures.coffeeTable', width: 1, depth: 0.6, solid: false, group: 'furniture' },
-  { kind: 'diningRound', labelKey: 'fixtures.diningRound', width: 1.4, depth: 1.4, solid: false, group: 'furniture' },
+  { kind: 'diningRound', labelKey: 'fixtures.diningRound', width: 1.4, depth: 1.4, solid: false, group: 'furniture', retired: true },
   { kind: 'chair', labelKey: 'fixtures.chair', width: 0.5, depth: 0.5, solid: false, group: 'furniture' },
   { kind: 'fridge', labelKey: 'fixtures.fridge', width: 0.6, depth: 0.65, solid: false, group: 'electronics' },
   { kind: 'wardrobe', labelKey: 'fixtures.wardrobe', width: 1, depth: 0.6, solid: false, group: 'furniture' },
@@ -60,8 +62,8 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'shower', labelKey: 'fixtures.shower', width: 0.9, depth: 0.9, solid: false, group: 'sanitary' },
   { kind: 'tv', labelKey: 'fixtures.tv', width: 1.4, depth: 0.4, solid: false, group: 'electronics' },
   // The terrace in the reference render: folding chairs round a fire pit.
-  { kind: 'campChair', labelKey: 'fixtures.campChair', width: 0.7, depth: 0.7, solid: false, group: 'outdoor' },
-  { kind: 'firePit', labelKey: 'fixtures.firePit', width: 0.9, depth: 0.9, solid: false, group: 'outdoor' },
+  { kind: 'campChair', labelKey: 'fixtures.campChair', width: 0.7, depth: 0.7, solid: false, group: 'outdoor', retired: true },
+  { kind: 'firePit', labelKey: 'fixtures.firePit', width: 0.9, depth: 0.9, solid: false, group: 'outdoor', retired: true },
   // What stands round the owner's reference photos of a modern house.
   { kind: 'pool', labelKey: 'fixtures.pool', width: 8, depth: 4, solid: false, group: 'garden' },
   { kind: 'patio', labelKey: 'fixtures.patio', width: 4, depth: 3, solid: false, group: 'garden' },
@@ -82,7 +84,7 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'solar', labelKey: 'fixtures.solar', width: 3.4, depth: 1.75, solid: false, group: 'electronics' },
   { kind: 'acUnit', labelKey: 'fixtures.acUnit', width: 0.9, depth: 0.35, solid: false, group: 'electronics' },
   { kind: 'diningSet', labelKey: 'fixtures.diningSet', width: 2.2, depth: 1.9, solid: false, group: 'furniture' },
-  { kind: 'island', labelKey: 'fixtures.island', width: 2, depth: 1.3, solid: false, group: 'furniture' },
+  { kind: 'island', labelKey: 'fixtures.island', width: 2, depth: 1.3, solid: false, group: 'furniture', retired: true },
   { kind: 'rug', labelKey: 'fixtures.rug', width: 2.6, depth: 1.8, solid: false, group: 'furniture' },
   { kind: 'plantPot', labelKey: 'fixtures.plantPot', width: 0.6, depth: 0.6, solid: false, group: 'furniture' },
   { kind: 'floorLamp', labelKey: 'fixtures.floorLamp', width: 0.45, depth: 0.45, solid: false, group: 'furniture' },
@@ -90,8 +92,8 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'balcony', labelKey: 'fixtures.balcony', width: 3, depth: 1.2, solid: false, group: 'structure' },
   { kind: 'balconyFrame', labelKey: 'fixtures.balconyFrame', width: 4, depth: 1.2, solid: false, group: 'structure' },
   // 0.9 m wide with a 25 cm going, 16 risers to the next floor.
-  { kind: 'stairStraight', labelKey: 'stairs.straight', width: 0.9, depth: 3.75, solid: false, group: 'stairs' },
-  { kind: 'stairL', labelKey: 'stairs.l', width: 2.65, depth: 2.65, solid: false, group: 'stairs' },
+  { kind: 'stairStraight', labelKey: 'stairs.straight', width: 0.9, depth: 3.75, solid: false, group: 'stairs', retired: true },
+  { kind: 'stairL', labelKey: 'stairs.l', width: 2.65, depth: 2.65, solid: false, group: 'stairs', retired: true },
   { kind: 'stairU', labelKey: 'stairs.u', width: 1.9, depth: 2.65, solid: false, group: 'stairs' },
   // Not furniture: an area with no floor, cut out of the room it sits in.
   { kind: 'floorVoid', labelKey: 'fixtures.floorVoid', width: 2, depth: 2, solid: false, group: 'structure' },

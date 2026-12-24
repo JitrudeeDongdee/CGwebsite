@@ -35,10 +35,6 @@ const PHOTO_KEYWORDS = {
   // One strong noun beats a phrase here: LoremFlickr matches ANY tag, so
   // "modern,house" happily returns a modern car park. Comma lists are only used
   // where both words are needed to pin the subject down.
-  'studio-6x4': 'tinyhouse',
-  'one-bed-6x6': 'bungalow',
-  'two-bed-8x6': 'house',
-  'three-bed-9x6': 'cottage',
   'smart-home-system': 'thermostat',
   'electrical-control-cabinet': 'fusebox',
   'built-in-kitchen': 'kitchen,interior',

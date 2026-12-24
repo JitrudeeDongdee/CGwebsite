@@ -1765,6 +1765,22 @@ Supersedes "walls, doors and windows are still drawn in 2D only": only DRAWING a
   something would no longer fit. Each storey moves on its own. `scene3d/slide.ts` reads the drag on screen, in 10 cm steps.
 - Walls between rooms are painted, not clad, on both sides by default. The scene keeps its centre while a house is edited (`anchor`).
 
+## Only the modern two-storey house is left (2026-12-24)
+The owner's call: they are making new plans, and each one is to be a product with a price to press on. Overrides every mention above
+of the other samples, the two drop-in plans, and "all five published houses".
+- **Removed**: nine templates, both drop-in plans and their pictures (in git before this date). `modern-two-storey-10x9` stays.
+- **Eight pieces it does not use are `retired`** in `FIXTURE_CATALOG`: out of the menu, but still drawn, because saved plans have them.
+- **Ten products are hidden, not deleted** (`published` off in the back office): the four small houses, chest freezer, washing machine,
+  microwave, rice cooker, kettle, electric car. They are out of `catalog/products.ts` too, which is what shows before Supabase answers.
+- **A new sample house needs**: an entry in `templates.ts`, its picture (`make-plan-previews`), and a house product whose slug is its id.
+- An old link to a removed sample (`/design/t/studio-6x4`) goes to `/design`.
+- **New covers for bed, wardrobe, kitchen, fridge and air-con** (live, 24 Dec) in place of the drawings, which stay as second photos. The first
+  three are CC0 stock photos, the other two are shots of our own 3D model. None shows the shop's goods, so each description ends
+  "(ภาพประกอบ สินค้าจริงอาจต่างจากนี้)": remove that when a real photo goes in.
+- The budget article lost its "see a sample house in 3D" button; that house is gone.
+- **Photos for the 21 products that had none (2026-12-24, live data, no code)**: 7 from our own jobs, 8 public-domain (CC0), 2 from our 3D model,
+  4 drawn by us (LED tubes, UPS, rack fan). All but `demolition-work` say "(ภาพประกอบ สินค้าจริงอาจต่างจากนี้)". Replace with real shop photos when there are any.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.

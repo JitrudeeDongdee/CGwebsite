@@ -659,7 +659,7 @@ export function CatalogDock({
             {active === 'stairs' && (
               <DockSection label={t('stairs.title')} hint={t('stairs.hint')}>
                 <SwatchGrid>
-                  {FIXTURE_CATALOG.filter((spec) => spec.group === 'stairs').map(fixtureSwatch)}
+                  {FIXTURE_CATALOG.filter((spec) => spec.group === 'stairs' && !spec.retired).map(fixtureSwatch)}
                 </SwatchGrid>
               </DockSection>
             )}
@@ -673,7 +673,7 @@ export function CatalogDock({
                     a single undivided grid meant hunting for the fridge among
                     the beds; the split is the one the shop already uses. */}
                 {(active === 'garden' ? GARDEN_GROUPS : FIXTURE_GROUPS).map((group) => {
-                  const items = FIXTURE_CATALOG.filter((spec) => spec.group === group.id)
+                  const items = FIXTURE_CATALOG.filter((spec) => spec.group === group.id && !spec.retired)
                   if (items.length === 0) return null
                   return (
                     <DockSection key={group.id} label={t(group.labelKey)}>
