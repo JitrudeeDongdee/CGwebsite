@@ -14,6 +14,7 @@ import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdfOutlined'
 import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremiumOutlined'
 import OpenInNewIcon from '@mui/icons-material/OpenInNew'
 import { SmartImage } from '../ui/SmartImage'
+import { previewFor } from '../ui/imageMemory'
 import { useCatalog } from '../catalog/CatalogProvider'
 import { useLocalized } from '../catalog/useLocalized'
 import { projectImagePaths, projectPath } from '../catalog/images'
@@ -136,6 +137,8 @@ export function AboutPage() {
             {/* Shows public/team/ceo.jpg once it exists; placeholder until then. */}
             <SmartImage
               src="team/ceo.jpg"
+              preview={previewFor('team/ceo.jpg')}
+              eager
               alt={t('mkt.about.ceoName')}
               fallback={
                 <Box

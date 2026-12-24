@@ -71,6 +71,17 @@ function toProject(row: Record<string, unknown>): Project {
 /** kind, defaulting older/seed rows (no column) to 'project'. */
 const kindOf = (p: Project) => p.kind ?? 'project'
 
+/** Raw `products` and `projects` rows as the app's catalogue. For the prerenderer,
+ *  so the static pages are built by the same mapping the browser uses. */
+export function catalogFromRows(products: Record<string, unknown>[], projects: Record<string, unknown>[]) {
+  const all = projects.map(toProject)
+  return {
+    products: products.map(toProduct),
+    projects: all.filter((p) => kindOf(p) === 'project'),
+    community: all.filter((p) => kindOf(p) === 'community'),
+  }
+}
+
 export const seedRepository: CatalogRepository = {
   listProducts: async () => PRODUCTS,
   listProjects: async () => PROJECTS.filter((p) => kindOf(p) === 'project'),

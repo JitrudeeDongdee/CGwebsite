@@ -61,6 +61,10 @@ export function ImageCarousel({
   const trackRef = useRef<HTMLDivElement | null>(null)
   const paused = useRef(false)
   const n = images.length
+  /** The last slide whose photo may load. The rest wait their turn: a strip of
+   *  eight fetched its neighbours before anyone had seen the first one. */
+  const [reach, setReach] = useState(0)
+  const reachFor = (slide: number) => setReach((now) => Math.max(now, Math.min(slide + 1, n)))
 
   // A clone of the first image is appended so the auto-advance can always move
   // FORWARD (rightward): reaching the clone looks like the first image, and we
@@ -78,6 +82,7 @@ export function ImageCarousel({
   const jump = (to: number, smooth = true) => {
     const el = trackRef.current
     if (!el) return
+    reachFor(to)
     el.scrollTo({ left: to * el.clientWidth, behavior: smooth ? 'smooth' : 'auto' })
   }
 
@@ -86,6 +91,13 @@ export function ImageCarousel({
   const resetIfOnClone = () => {
     if (currentSlide() >= n) jump(0, false)
   }
+
+  // The second photo is fetched well before the first advance needs it, but
+  // after whatever the page opened with.
+  useEffect(() => {
+    const id = window.setTimeout(() => setReach((now) => Math.max(now, 1)), interval / 2)
+    return () => window.clearTimeout(id)
+  }, [interval])
 
   useEffect(() => {
     if (n <= 1) return
@@ -136,7 +148,10 @@ export function ImageCarousel({
     >
       <Box
         ref={trackRef}
-        onScroll={() => setIndex(currentSlide())}
+        onScroll={() => {
+          setIndex(currentSlide())
+          reachFor(currentSlide())
+        }}
         sx={{
           display: 'flex', height: '100%', width: '100%',
           overflowX: 'auto', overflowY: 'hidden',
@@ -148,8 +163,10 @@ export function ImageCarousel({
         }}
       >
         {slides.map((src, i) => (
-          <Box key={`${src}-${i}`} sx={{ flex: '0 0 100%', width: '100%', height: '100%', scrollSnapAlign: 'start' }}>
-            <CatalogImage src={src} category={category} alt={alt} height="100%" eager={eager && i === 0} thumb={thumb} responsive={responsive} sizes={sizes} />
+          <Box key={`${src}-${i}`} sx={{ flex: '0 0 100%', width: '100%', height: '100%', scrollSnapAlign: 'start', bgcolor: 'action.hover' }}>
+            {i <= reach && (
+              <CatalogImage src={src} category={category} alt={alt} height="100%" eager={eager && i === 0} thumb={thumb} responsive={responsive} sizes={sizes} />
+            )}
           </Box>
         ))}
       </Box>

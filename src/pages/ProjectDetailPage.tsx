@@ -90,7 +90,7 @@ export function ProjectDetailPage() {
           falls back to the category placeholder. */}
       {photos.length > 0 ? (
         <Box sx={{ mt: 2 }}>
-          <ImageGallery paths={photos} alt={L(project.title)} />
+          <ImageGallery paths={photos} alt={L(project.title)} eager />
         </Box>
       ) : (
         timelinePhotos.size === 0 && (
@@ -193,7 +193,7 @@ export function ProjectDetailPage() {
                   )}
                   {source.images && source.images.length > 0 && (
                     <Box sx={{ mt: 1, maxWidth: 560 }}>
-                      <ImageGallery paths={source.images} alt={source.label ?? L(project.title)} />
+                      <ImageGallery paths={source.images} alt={source.label ?? L(project.title)} sizes="560px" />
                     </Box>
                   )}
                   {source.url && (

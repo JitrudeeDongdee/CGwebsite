@@ -20,8 +20,9 @@ import {
  * applied (PostgREST answers 404 for a table that does not exist). So the code
  * and the migration can ship in either order.
  *
- * `initial` is for the prerenderer: `useEffect` never runs there, and without it
- * the static About page would carry no certificates.
+ * `initial` is what the build read: the prerenderer needs it because `useEffect`
+ * never runs there, and the browser starts from the same facts so the static
+ * About page does not change when the app takes over.
  */
 export interface InitialCompany {
   /** `null` when the build could not read `company_info` — render the fallback. */
@@ -52,7 +53,7 @@ export function CompanyProvider({ children, initial }: { children: ReactNode; in
   const [source, setSource] = useState<'fallback' | 'supabase'>(initial?.info ? 'supabase' : 'fallback')
 
   useEffect(() => {
-    if (initial || !supabase) return
+    if (!supabase) return
     let cancelled = false
     void (async () => {
       const [company, certs] = await Promise.all([
@@ -76,7 +77,7 @@ export function CompanyProvider({ children, initial }: { children: ReactNode; in
     return () => {
       cancelled = true
     }
-  }, [initial])
+  }, [])
 
   const value = useMemo(() => ({ info, certificates, source }), [info, certificates, source])
   return <CompanyContext.Provider value={value}>{children}</CompanyContext.Provider>

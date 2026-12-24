@@ -1,6 +1,7 @@
 import Box from '@mui/material/Box'
 import { SmartImage } from '../ui/SmartImage'
-import { imageUrl, thumbUrl, mediumUrl } from '../supabase/storage'
+import { previewFor } from '../ui/imageMemory'
+import { imageUrl, photoSrcSet, thumbUrl } from '../supabase/storage'
 import { CATEGORY_META } from './categories'
 import type { ProductCategory } from './types'
 
@@ -49,8 +50,8 @@ export function CatalogImage({
   /**
    * Serve a `srcset` of thumb (400w) / medium (960w) / full (1600w) so the
    * browser downloads a size that fits the slot instead of always the 1600px
-   * original. For the HERO, whose box is ~375px on a phone but ~1130px on
-   * desktop — the one place that gap is worth the markup (it was the LCP image).
+   * original. For large photos: a hero or the main picture of a page, whose box
+   * is ~375px on a phone and much wider on a desktop.
    * `src` stays the full URL, and a candidate that 404s falls back to the full
    * image, so this is safe on content that predates the medium copy.
    */
@@ -59,6 +60,7 @@ export function CatalogImage({
   sizes?: string
 }) {
   const meta = CATEGORY_META[category]
+  const preview = previewFor(src)
   // Catalog photos are uploaded downscaled to a 1600px long edge, so a 4:3 slot
   // is 1600×1200. The wrapper's `aspectRatio` already reserves the box, but the
   // <img> inside it has no intrinsic size until the file loads — in a browser
@@ -81,15 +83,13 @@ export function CatalogImage({
   // back to a plain full-image SmartImage — never the coloured placeholder.
   if (responsive && !thumb) {
     const full = imageUrl(src)
-    const srcSet = src
-      ? [`${thumbUrl(src)} 400w`, `${mediumUrl(src)} 960w`, `${full} 1600w`].join(', ')
-      : undefined
     return (
       <Box sx={{ ...(height === undefined ? { aspectRatio: ratio } : { height }), overflow: 'hidden' }}>
         <SmartImage
           src={full}
-          srcSet={srcSet}
+          srcSet={photoSrcSet(src)}
           sizes={sizes}
+          preview={preview}
           alt={alt}
           eager={eager}
           intrinsicWidth={boxW}
@@ -97,6 +97,7 @@ export function CatalogImage({
           fallback={
             <SmartImage
               src={full}
+              preview={preview}
               alt={alt}
               eager={eager}
               intrinsicWidth={boxW}
@@ -119,6 +120,7 @@ export function CatalogImage({
     <Box sx={{ ...(height === undefined ? { aspectRatio: ratio } : { height }), overflow: 'hidden' }}>
       <SmartImage
         src={thumb ? thumbUrl(src) : imageUrl(src)}
+        preview={preview}
         alt={alt}
         eager={eager}
         intrinsicWidth={boxW}
@@ -131,6 +133,7 @@ export function CatalogImage({
           thumb ? (
             <SmartImage
               src={imageUrl(src)}
+              preview={preview}
               alt={alt}
               eager={eager}
               intrinsicWidth={boxW}

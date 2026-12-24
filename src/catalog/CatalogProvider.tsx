@@ -42,9 +42,10 @@ interface CatalogValue {
 
 const CatalogContext = createContext<CatalogValue | null>(null)
 
-/** The catalogue, already fetched. Used by the prerenderer, which runs in Node
- *  where `useEffect` never fires — without this every prerendered page would be
- *  an empty shop. */
+/** The catalogue as it was at build time. The prerenderer passes it because
+ *  `useEffect` never runs in Node; the browser passes the same rows (from
+ *  `boot/snapshot.ts`) so its first render matches the static page, and then
+ *  fetches the live ones. */
 export interface InitialCatalog {
   products: Product[]
   projects: Project[]
@@ -74,12 +75,10 @@ export function CatalogProvider({
   // always present, so nothing is ever "loading" from the layout's point of view.
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
-  const [source, setSource] = useState<'seed' | 'supabase'>('seed')
+  const [source, setSource] = useState<'seed' | 'supabase'>(initial ? 'supabase' : 'seed')
 
   useEffect(() => {
-    // Given the data up front (prerender), there is nothing to load. The seed is
-    // already in state for the client case, so there is no async seed step here.
-    if (initial || !supabaseEnabled) return
+    if (!supabaseEnabled) return
     let cancelled = false
 
     void (async () => {
@@ -120,7 +119,7 @@ export function CatalogProvider({
     return () => {
       cancelled = true
     }
-  }, [initial])
+  }, [])
 
   const value = useMemo<CatalogValue>(
     () => ({ products, projects, community, loading, error, source }),

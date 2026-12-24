@@ -321,7 +321,7 @@ Storage) and fully rendered body.
   is silent: the files exist and look plausible.
 - ⚠️ **`useEffect` does not run while prerendering**, so `CatalogProvider` takes an `initial` prop and the
   build hands it the rows it already fetched. Without it every prerendered page is an empty shop.
-- **Deliberately not hydration.** `main.tsx` keeps `createRoot`, which discards the prerendered DOM and
+- **Deliberately not hydration** (how it takes over: "Opening a page", 2026-12-24). `main.tsx` keeps `createRoot`, which discards the prerendered DOM and
   renders fresh. That costs one re-render and avoids the entire hydration-mismatch class: the HTML is
   built as Thai + light (the documented defaults) while a returning visitor may have chosen English or
   dark, and that cannot be known at build time.
@@ -1768,6 +1768,25 @@ Supersedes "walls, doors and windows are still drawn in 2D only": only DRAWING a
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.
+
+## Opening a page: no blank, no spinner, photos from blurred to sharp (2026-12-24)
+The owner's report: every page opens slowly. Measured on the live site (slow 4G, 4x CPU), the static HTML was there in under
+a second but was not what people saw. Still `createRoot`, not hydration.
+- **The static pages themselves opened on a spinner.** Above 12.8 kB React writes the Suspense fallback in place and hides the
+  page for a script to move. `progressiveChunkSize: Infinity` in `entry-server.tsx`; `prerender.mjs` now fails on that markup.
+- **The app waits until it can draw the whole page** (`main.tsx`): the page's code (`routing/lazyPage.tsx`) and the content the
+  page was built from (`assets/2/site-<hash>.json`, `boot/snapshot.ts`, 3 s limit, then the bundled seed). Before, it showed a
+  spinner, then the seed's old products and prices, then the real ones. A new public route goes in `App.tsx` with `lazyPage`,
+  and in `pageFile()` in `prerender.mjs` if it is prerendered.
+- **Blurred previews**: a 16px WebP of each cover (about 120 characters) made at build time with `sharp`, in the HTML and the
+  snapshot (`ui/imageMemory.ts`, `SmartImage preview`). A photo uploaded since the last deploy shows the grey shimmer.
+- `boot/handover.ts` keeps loaded photos, running downloads and the scroll position when the app takes over.
+- Large photos use `photoSrcSet` everywhere, the gallery strip uses the 400px copies (it loaded originals), and a carousel
+  loads only the next slide. Other pages' code is fetched once a page has settled.
+- `/assets/*` is cached for a year (`functions/_middleware.ts`). `/design`, sign-in and admin show a logo until the app starts.
+- Same test server, before and after: layout shift 0.40-0.80 to 0 on home, about, products and portfolio; portfolio photos
+  sharp at about 4 s instead of 6 to 6.7 s; first paint of `/portfolio` 0.74 s instead of 1.06 s (mean of 4).
+- Left: about 345 kB of scripts per page, and the home hero is sharp at about 7 s on slow 4G (blurred from 1.1 s).
 
 ## Current state
 **Article covers + diagrams + navbar link + a shareable 3D sample — branch `claude/articles-visuals-nav-3d`, opened as a PR for a human to merge (2026-12-14).** On top of the three new articles: each knock-down-house article now carries a real cover photo and one hand-drawn theme-aware bilingual SVG diagram; `/articles` is in the header nav; and the budget article links to a built-in 3D sample house (`/design/t/budget-1bed-6x4`) that opens for logged-out readers. All article-schema additions are append-only/optional. See the "Article covers, hand-drawn diagrams…" section above for details and verification (build + lint exit 0; browser-verified in light/dark and logged-out).
