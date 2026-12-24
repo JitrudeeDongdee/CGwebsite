@@ -5,7 +5,7 @@ import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
 import Stack from '@mui/material/Stack'
 import Typography from '@mui/material/Typography'
-import { FIXTURE_CATALOG, type FixtureSpec } from '../drawing/fixtures'
+import { FIXTURE_MENU, type FixtureSpec } from '../drawing/fixtures'
 import { GARDEN_PLACES, ROOMS, placesOf, searchPieces, type Place } from './pieceSearch'
 import { SearchField } from './SearchField'
 import { DockSection, SwatchGrid } from './Swatch'
@@ -87,7 +87,7 @@ export function PieceMenu({ garden, swatch }: { garden: boolean; swatch: (spec: 
             .map((one) => {
               const tiles = (
                 <SwatchGrid>
-                  {FIXTURE_CATALOG.filter((spec) => {
+                  {FIXTURE_MENU.filter((spec) => {
                     if (spec.group === 'stairs') return false
                     const at = placesOf(spec)
                     // Once in the whole list, but in every room it suits.

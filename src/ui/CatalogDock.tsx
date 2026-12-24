@@ -28,7 +28,7 @@ import { RailButton } from './RailButton'
 import { TOOLBAR } from './toolbarSpace'
 import type { FloatingLayout } from './useFloatingLayout'
 import { OPENING_PRESETS } from '../drawing/openings'
-import { FIXTURE_CATALOG, type FixtureSpec } from '../drawing/fixtures'
+import { FIXTURE_MENU, type FixtureSpec } from '../drawing/fixtures'
 import { HOUSE_STYLES } from '../drawing/houseStyle'
 import {
   EAVES_DEPTHS,
@@ -657,7 +657,7 @@ export function CatalogDock({
             {active === 'stairs' && (
               <DockSection label={t('stairs.title')} hint={t('stairs.hint')}>
                 <SwatchGrid>
-                  {FIXTURE_CATALOG.filter((spec) => spec.group === 'stairs').map(fixtureSwatch)}
+                  {FIXTURE_MENU.filter((spec) => spec.group === 'stairs').map(fixtureSwatch)}
                 </SwatchGrid>
               </DockSection>
             )}

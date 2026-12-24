@@ -421,7 +421,9 @@ export function DesignerPage() {
     appliedTemplate.current = templateId
     const template = PLAN_TEMPLATES.find((item) => item.id === templateId)
     if (!template) {
-      setPlanMissing(true)
+      // A sample we no longer have: old links land where the others are picked.
+      setView('plan')
+      navigate('/design', { replace: true })
       return
     }
     const storeys = templateFloors(template)
@@ -442,7 +444,7 @@ export function DesignerPage() {
     }
     setTool(SELECT_TOOL)
     setFitToken((n) => n + 1)
-  }, [templateId, wanted, applyTemplate])
+  }, [templateId, wanted, applyTemplate, navigate])
 
   const handleSave = async (name: string) => {
     const id = planId ?? crypto.randomUUID()

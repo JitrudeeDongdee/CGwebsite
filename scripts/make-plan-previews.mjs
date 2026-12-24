@@ -21,7 +21,7 @@ const OUT = fileURLToPath(new URL('../public/plans/previews/', import.meta.url))
 const HEADER = 48
 const [W, H] = [960, 640]
 /** Wheel notches closer than the opening camera. */
-const CLOSER = { 'cabin-12x3-4': 6, 'modern-two-storey-10x9': 0, 'nordic-barn-7x9': 1, 'tiny-4x4': 0, 'sala-3x3': 0, 'studio-6x4': 1, 'budget-1bed-6x4': 1 }
+const CLOSER = { 'modern-two-storey-10x9': 0 }
 /** Quarter turns for a house whose best side the count of openings gets wrong. */
 const TURNS = { 'modern-two-storey-10x9': 0 }
 

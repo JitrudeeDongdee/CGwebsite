@@ -304,7 +304,9 @@ export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hi
   )
   const counts = (of: (facts: PlanFacts) => number) =>
     [...new Set(plans.map(({ facts }) => of(facts)))].sort((a, b) => a - b)
-  const search = (
+  // With a handful of houses, looking is quicker than searching.
+  const canSearch = plans.length > 3
+  const search = canSearch && (
     <PlanSearch
       value={filter}
       onChange={setFilter}
@@ -314,7 +316,7 @@ export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hi
     />
   )
   const found = plans.filter(({ plan, style, facts }) =>
-    matchesPlan(filter, {
+    !canSearch || matchesPlan(filter, {
       style,
       facts,
       words: [

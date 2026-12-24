@@ -1,4 +1,4 @@
-import { FIXTURE_CATALOG, type FixtureSpec } from '../drawing/fixtures'
+import { FIXTURE_MENU, type FixtureSpec } from '../drawing/fixtures'
 import type { FixtureKind } from '../drawing/types'
 
 /** Where somebody decorating would look for a piece, in the order shown. */
@@ -125,7 +125,7 @@ export function searchPieces(
     }
     return worst
   }
-  return FIXTURE_CATALOG.map((spec) => ({ spec, at: rank(spec) }))
+  return FIXTURE_MENU.map((spec) => ({ spec, at: rank(spec) }))
     .filter(({ at }) => at > 0)
     .sort((a, b) => a.at - b.at)
     .map(({ spec }) => spec)
