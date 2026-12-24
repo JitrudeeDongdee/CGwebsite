@@ -220,6 +220,11 @@
     "desk": "Desk",
     "shelf": "Shelves",
     "closet": "Open closet",
+    "tatami": "Tatami mats",
+    "floorTable": "Low table with floor cushions",
+    "shoeCabinet": "Shoe cabinet",
+    "washer": "Washing machine",
+    "deckBench": "Timber deck with slatted back",
     "floorVoid": "No floor here"
   },
   "rooms": {

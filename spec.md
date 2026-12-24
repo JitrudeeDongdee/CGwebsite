@@ -1834,6 +1834,12 @@ The full SOP is a Claude doc of the owner's (link in Claude's project memory). I
   an outdoor sofa is no longer offered on the indoor one. Pieces that should share a product (kitchen, counter, island) must list the same word.
 - Pool, planting, garden lights, paving, fence, stairs and balconies open no card: the owner has not said whether they are for sale.
 
+## Pieces for the Japanese house (2026-12-24)
+- Five new pieces, in the menus of every house: `tatami`, `floorTable` (low table with cushions), `shoeCabinet`, `washer`, `deckBench` (low timber deck with a
+  slatted back, for the garden). Models in `scene3d/Japanese.tsx`; the deck is in `Garden.tsx`. The shoe cabinet and washing machine open on a press.
+- `tatamiMats` lays the mats for 2D and 3D alike; 2.7 x 2.7 m is the traditional four and a half. Tatami is ground cover, so furniture stands on it.
+- None has a product in the shop yet, so their cards offer an enquiry. The washing machine product is still hidden (`published` off).
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.

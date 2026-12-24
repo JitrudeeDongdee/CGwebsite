@@ -449,6 +449,39 @@ function LowTable({ w, d, m }: { w: number; d: number; m: Outdoor }) {
   )
 }
 
+/** A platform to sit on the edge of, with a slatted screen along the back. */
+function DeckBench({ w, d, m }: { w: number; d: number; m: Outdoor }) {
+  const boards = Math.max(2, Math.round(d / 0.15))
+  const each = d / boards
+  const posts = Math.max(2, Math.round(w / 1.2) + 1)
+  const back = -d / 2
+  return (
+    <>
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <Box size={[w - 0.12, 0.16, 0.05]} at={[0, 0.22, side * (d / 2 - 0.09)]} material={m.teak} />
+          <Box size={[0.05, 0.16, d - 0.18]} at={[side * (w / 2 - 0.085), 0.22, 0]} material={m.teak} />
+        </group>
+      ))}
+      <Legs w={w - 0.16} d={d - 0.2} h={0.3} thick={0.09} material={m.frame} />
+      {/* Joists: dark between the boards, and a press there still lands on the deck. */}
+      <Box size={[w - 0.14, 0.01, d - 0.14]} at={[0, 0.294, 0]} material={m.frame} cast={false} />
+      {Array.from({ length: boards }, (_, i) => (
+        <Box key={i} size={[w, 0.035, each - 0.012]} at={[0, 0.3175, back + each * (i + 0.5)]} material={m.teak} />
+      ))}
+      {Array.from({ length: posts }, (_, i) => (
+        <Box key={i} size={[0.06, 0.82, 0.045]} at={[-w / 2 + 0.05 + ((w - 0.1) * i) / (posts - 1), 0.745, back + 0.025]} material={m.teak} />
+      ))}
+      {Array.from({ length: 7 }, (_, i) => (
+        <Box key={i} size={[w, 0.07, 0.022]} at={[0, 0.48 + i * 0.105, back + 0.06]} material={m.teak} />
+      ))}
+      {spread(Math.max(1, Math.round(w / 1.2)), w).map((at) => (
+        <Box key={at} size={[0.48, 0.08, 0.48]} at={[at, 0.375, back + Math.min(d - 0.26, 0.4)]} material={m.cushion} soft={0.035} />
+      ))}
+    </>
+  )
+}
+
 /** A long table with three chairs a side. Also the one indoors, in timber. */
 function DiningSet({ w, d, top, frame, seat }: { w: number; d: number; top: THREE.Material; frame: THREE.Material; seat: THREE.Material }) {
   const tw = w * 0.86
@@ -719,6 +752,8 @@ export function GardenPiece({
       return <OutdoorSeat w={w} d={d} m={m} />
     case 'outdoorTable':
       return <LowTable w={w} d={d} m={m} />
+    case 'deckBench':
+      return <DeckBench w={w} d={d} m={m} />
     case 'outdoorDining':
       return <DiningSet w={w} d={d} top={m.teak} frame={m.frame} seat={m.sling} />
     case 'diningSet':

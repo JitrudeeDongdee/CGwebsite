@@ -1,5 +1,5 @@
 import type { FixtureKind } from '../drawing/types'
-import { seatsAlong, solarGrid, spread, stoneRun, stoolsAlong } from '../drawing/fixtures'
+import { cushionsAlong, seatsAlong, solarGrid, spread, stoneRun, stoolsAlong, tatamiMats } from '../drawing/fixtures'
 import { stairPlan } from '../drawing/stairs'
 
 /**
@@ -594,6 +594,62 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
           <rect x={x + 0.12} y={y + 0.12} width={w - 0.24} height={d - 0.24} {...thin} opacity={0.4} />
         </>
       )
+
+    case 'tatami':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          {tatamiMats(w, d).map((mat) => (
+            <rect key={`${mat.x} ${mat.y}`} x={mat.x - mat.w / 2} y={mat.y - mat.d / 2} width={mat.w} height={mat.d} {...thin} opacity={0.5} />
+          ))}
+        </>
+      )
+
+    case 'floorTable':
+      return (
+        <>
+          {[-1, 1].map((side) =>
+            spread(cushionsAlong(w), w * 0.645).map((at) => (
+              <rect key={`${side}${at}`} x={at - 0.23} y={side < 0 ? y : y + d - 0.5} width={0.46} height={0.5} rx={0.08} {...thin} />
+            )),
+          )}
+          <rect x={-w * 0.375} y={-d * 0.25} width={w * 0.75} height={d * 0.5} rx={0.05} {...body} />
+        </>
+      )
+
+    case 'shoeCabinet':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          <line x1={x} y1={y + d * 0.82} x2={x + w} y2={y + d * 0.82} {...thin} />
+          {/* A pair of shoes, toes to the wall. */}
+          {[-1, 1].map((side) => (
+            <ellipse key={side} cx={side * 0.06} cy={-d * 0.08} rx={0.042} ry={d * 0.3} {...thin} />
+          ))}
+        </>
+      )
+
+    case 'washer':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} rx={0.03} {...body} />
+          <circle cx={0} cy={d * 0.04} r={Math.min(w, d) * 0.34} {...thin} />
+          <line x1={x} y1={y + d * 0.88} x2={x + w} y2={y + d * 0.88} {...thin} />
+        </>
+      )
+
+    case 'deckBench': {
+      const boards = Math.max(2, Math.round(d / 0.15))
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          <rect x={x} y={y} width={w} height={0.08} {...body} />
+          {Array.from({ length: boards - 1 }, (_, i) => (
+            <line key={i} x1={x} y1={y + (d * (i + 1)) / boards} x2={x + w} y2={y + (d * (i + 1)) / boards} {...thin} opacity={0.4} />
+          ))}
+        </>
+      )
+    }
 
     case 'floorVoid':
       return (

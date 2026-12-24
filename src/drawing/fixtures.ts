@@ -83,6 +83,12 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'closet', labelKey: 'fixtures.closet', width: 1.6, depth: 0.55, solid: false, group: 'furniture' },
   { kind: 'vanity', labelKey: 'fixtures.vanity', width: 1, depth: 0.5, solid: false, group: 'sanitary' },
   { kind: 'bathtub', labelKey: 'fixtures.bathtub', width: 1.7, depth: 0.75, solid: false, group: 'sanitary' },
+  // For the Japanese house. Tatami comes in mats of 0.9 x 1.8: four and a half of them here.
+  { kind: 'tatami', labelKey: 'fixtures.tatami', width: 2.7, depth: 2.7, solid: false, group: 'furniture' },
+  { kind: 'floorTable', labelKey: 'fixtures.floorTable', width: 1.6, depth: 1.5, solid: false, group: 'furniture' },
+  { kind: 'shoeCabinet', labelKey: 'fixtures.shoeCabinet', width: 1, depth: 0.38, solid: false, group: 'furniture' },
+  { kind: 'washer', labelKey: 'fixtures.washer', width: 0.6, depth: 0.6, solid: false, group: 'electronics' },
+  { kind: 'deckBench', labelKey: 'fixtures.deckBench', width: 2.4, depth: 1.2, solid: false, group: 'outdoor' },
   // Set against the outside of a wall, on the storey they open off.
   { kind: 'balcony', labelKey: 'fixtures.balcony', width: 3, depth: 1.2, solid: false, group: 'structure' },
   { kind: 'balconyFrame', labelKey: 'fixtures.balconyFrame', width: 4, depth: 1.2, solid: false, group: 'structure' },
@@ -115,6 +121,45 @@ export function stoneRun(depth: number): { count: number; pitch: number; slab: n
   return { count, pitch, slab: pitch * 0.72 }
 }
 
+/** Cushions down each long side of a low table. */
+export const cushionsAlong = (width: number) => Math.max(1, Math.round((width * 0.75) / 0.6))
+
+export interface Mat {
+  x: number
+  y: number
+  w: number
+  d: number
+}
+
+/**
+ * Tatami laid over an area, in half-mat squares of about 90 cm. A square of
+ * three by three is laid the traditional way, four mats turning round a half
+ * one; anything else in rows with the joints staggered.
+ */
+export function tatamiMats(width: number, depth: number): Mat[] {
+  const across = Math.max(1, Math.round(width / 0.9))
+  const down = Math.max(1, Math.round(depth / 0.9))
+  const cells: [number, number, number, number][] = []
+  if (across === 3 && down === 3) {
+    cells.push([0, 0, 2, 1], [2, 0, 1, 2], [1, 2, 2, 1], [0, 1, 1, 2], [1, 1, 1, 1])
+  } else if (across === 1) {
+    for (let y = 0; y < down; y += 2) cells.push([0, y, 1, Math.min(2, down - y)])
+  } else {
+    for (let y = 0; y < down; y++) {
+      let x = 0
+      if (y % 2) cells.push([x++, y, 1, 1])
+      for (; x < across; x += 2) cells.push([x, y, Math.min(2, across - x), 1])
+    }
+  }
+  const [cw, cd] = [width / across, depth / down]
+  return cells.map(([x, y, w, d]) => ({
+    x: -width / 2 + (x + w / 2) * cw,
+    y: -depth / 2 + (y + d / 2) * cd,
+    w: w * cw,
+    d: d * cd,
+  }))
+}
+
 /** Panels of about 1.13 x 1.75 m. */
 export function solarGrid(width: number, depth: number): { across: number; down: number } {
   return {
@@ -128,7 +173,7 @@ export function solarGrid(width: number, depth: number): { across: number; down:
  * Solar panels too: they are on the roof, over the rooms of the storey below.
  */
 export function isGroundCover(kind: FixtureKind): boolean {
-  return kind === 'patio' || kind === 'rug' || kind === 'steppingStones' || kind === 'solar'
+  return kind === 'patio' || kind === 'rug' || kind === 'tatami' || kind === 'steppingStones' || kind === 'solar'
 }
 
 export function fixtureSpec(kind: FixtureKind): FixtureSpec {

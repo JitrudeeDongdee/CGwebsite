@@ -141,6 +141,14 @@ export type FixtureKind =
   | 'desk'
   | 'shelf'
   | 'closet'
+  /** Straw mats over a floor. */
+  | 'tatami'
+  /** A low table with cushions round it, for sitting on the floor. */
+  | 'floorTable'
+  | 'shoeCabinet'
+  | 'washer'
+  /** A low timber platform in the garden with a slatted back. */
+  | 'deckBench'
 
 /**
  * A free-standing item placed on the plan — a structural column or a piece
