@@ -285,10 +285,20 @@
     "move": "Drag to move, drag an edge to resize, double-click to put back",
     "reset": "Put every menu back"
   },
+  "stairs": {
+    "title": "Stairs",
+    "hint": "Place it on floor 1 and floor 2 is cut open for it · right-click the stairs to turn them",
+    "straight": "Straight",
+    "l": "L-shaped",
+    "u": "U-shaped",
+    "up": "UP",
+    "down": "DN"
+  },
   "dock": {
     "title": "Decorate",
     "walls": "Walls",
     "openings": "Doors",
+    "stairs": "Stairs",
     "furniture": "Furniture",
     "style": "Style",
     "roof": "Roof",

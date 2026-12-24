@@ -1,5 +1,6 @@
 import type { DrawingState, Point } from './types'
 import { polygonArea } from './geometry'
+import { floorHoles, holeOutline } from './stairs'
 
 export interface Room {
   /** Corner ids in traversal order around the room. */
@@ -66,8 +67,10 @@ function centroidOf(points: Point[]): Point {
  * the opposite winding to the rooms, which is how it's told apart (and what
  * identifies the exterior walls). Spur walls with nothing on the far side get
  * walked out and back, enclosing no area, and drop out on the area check.
+ *
+ * `below` is the storey underneath, whose stairs open a hole in this one.
  */
-export function findRooms(state: DrawingState): PlanFaces {
+export function findRooms(state: DrawingState, below?: DrawingState | null): PlanFaces {
   const outgoing = new Map<string, HalfEdge[]>()
 
   const addHalfEdge = (from: string, to: string, wallId: string) => {
@@ -151,10 +154,11 @@ export function findRooms(state: DrawingState): PlanFaces {
   // in, so it is neither counted as living area nor priced as one. The room's
   // POLYGON is untouched: the walls round it have not moved, and the outline
   // is what the drawing is.
+  const holes = floorHoles(state, below)
   const voided = rooms.map((room) => {
-    const cut = state.fixtures
-      .filter((f) => f.kind === 'floorVoid' && pointInPolygon({ x: f.x, y: f.y }, room.polygon))
-      .reduce((sum, f) => sum + f.width * f.depth, 0)
+    const cut = holes
+      .filter((f) => pointInPolygon({ x: f.x, y: f.y }, room.polygon))
+      .reduce((sum, f) => sum + polygonArea(holeOutline(f)), 0)
     // Never below zero: a void dragged larger than its room would otherwise
     // make the house report a negative area, and then a negative price.
     return cut > 0 ? { ...room, area: Math.max(0, room.area - cut) } : room

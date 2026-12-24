@@ -9,9 +9,9 @@ import type { DrawFixture, FixtureKind, Point } from './types'
  * counterpart in the shop — nobody buys a structural column or a WC off the
  * products page — so they are the designer's own.
  */
-export type FixtureGroup = 'furniture' | 'electronics' | 'sanitary' | 'structure' | 'outdoor'
+export type FixtureGroup = 'furniture' | 'electronics' | 'sanitary' | 'structure' | 'outdoor' | 'stairs'
 
-/** Drawer order in the palette, and the heading each one carries. */
+/** Drawer order in the furniture tab. Stairs are not here: they have their own. */
 export const FIXTURE_GROUPS: { id: FixtureGroup; labelKey: string }[] = [
   { id: 'furniture', labelKey: 'fixtures.groupFurniture' },
   { id: 'electronics', labelKey: 'fixtures.groupElectronics' },
@@ -57,6 +57,10 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   // The terrace in the reference render: folding chairs round a fire pit.
   { kind: 'campChair', labelKey: 'fixtures.campChair', width: 0.7, depth: 0.7, solid: false, group: 'outdoor' },
   { kind: 'firePit', labelKey: 'fixtures.firePit', width: 0.9, depth: 0.9, solid: false, group: 'outdoor' },
+  // 0.9 m wide with a 25 cm going, 16 risers to the next floor.
+  { kind: 'stairStraight', labelKey: 'stairs.straight', width: 0.9, depth: 3.75, solid: false, group: 'stairs' },
+  { kind: 'stairL', labelKey: 'stairs.l', width: 2.65, depth: 2.65, solid: false, group: 'stairs' },
+  { kind: 'stairU', labelKey: 'stairs.u', width: 1.9, depth: 2.65, solid: false, group: 'stairs' },
   // Not furniture: an area with no floor, cut out of the room it sits in.
   { kind: 'floorVoid', labelKey: 'fixtures.floorVoid', width: 2, depth: 2, solid: false, group: 'structure' },
 ]

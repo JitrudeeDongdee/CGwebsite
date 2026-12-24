@@ -37,6 +37,7 @@ import {
 } from './Surfaces'
 import { OpeningsView } from './Openings'
 import { FurnitureView } from './Furniture'
+import { floorHoles, holeOutline } from '../drawing/stairs'
 import { useFixtureDrag } from './useFixtureDrag'
 import type { Point } from '../drawing/types'
 import { NightSky, Planting, SUN_DIRECTION, SkyDome, SkyEnvironment } from './Scenery'
@@ -275,8 +276,7 @@ function Roof({
  *
  * A plain `planeGeometry` cannot have a hole, so the slab is a `THREE.Shape`
  * of the footprint with one `Path` per void. Built in the XY plane and then
- * laid flat by the mesh's rotation, the way `planeGeometry` already is —
- * which is why the void's plan y maps to the shape's y with no sign flip.
+ * laid flat by the mesh's rotation, the way `planeGeometry` already is.
  */
 function useFloorGeometry(
   width: number,
@@ -293,26 +293,17 @@ function useFloorGeometry(
     shape.lineTo(-width / 2, depth / 2)
     shape.closePath()
 
+    // The shape is laid flat with -y towards the viewer, so plan y is negated.
+    // Held just inside the slab: a hole running over its edge cannot be cut.
+    const hold = (value: number, half: number) => Math.min(half - 0.01, Math.max(0.01 - half, value))
     for (const cut of voids) {
-      const hw = cut.width / 2
-      const hd = cut.depth / 2
-      const cos = Math.cos(cut.rotation)
-      const sin = Math.sin(cut.rotation)
-      const corner = (sx: number, sy: number) => {
-        const lx = sx * hw
-        const ly = sy * hd
-        return [
-          cut.x - centreX + lx * cos - ly * sin,
-          cut.y - centreZ + lx * sin + ly * cos,
-        ] as const
-      }
       const path = new THREE.Path()
-      const [x0, y0] = corner(-1, -1)
-      path.moveTo(x0, y0)
-      for (const [sx, sy] of [[1, -1], [1, 1], [-1, 1]] as const) {
-        const [px, py] = corner(sx, sy)
-        path.lineTo(px, py)
-      }
+      holeOutline(cut).forEach((p, i) => {
+        const x = hold(p.x - centreX, width / 2)
+        const y = -hold(p.y - centreZ, depth / 2)
+        if (i === 0) path.moveTo(x, y)
+        else path.lineTo(x, y)
+      })
       path.closePath()
       shape.holes.push(path)
     }
@@ -371,7 +362,7 @@ function PorchSoffit({
       const path = new THREE.Path()
       room.polygon.forEach((point, i) => {
         const x = point.x - centreX
-        const z = point.y - centreZ
+        const z = centreZ - point.y // laid flat, the shape's y runs the other way
         if (i === 0) path.moveTo(x, z)
         else path.lineTo(x, z)
       })
@@ -455,12 +446,15 @@ function Ground({
   span,
   storeys,
   floors,
+  raise,
 }: {
   bounds: Building3D['bounds']
   span: number
   storeys: number
   /** Each storey's plan, for the voids cut out of its floor. */
   floors: FloorPlan[]
+  /** How far the house stands off the ground; its floors go up with it. */
+  raise: number
 }) {
   const ground = span * 30
   const grass = useShared('grass', '#8FA86B')
@@ -511,10 +505,10 @@ function Ground({
               depth={depth}
               centreX={centreX}
               centreZ={centreZ}
-              y={level * LEVEL_HEIGHT + 0.02}
+              y={raise + level * LEVEL_HEIGHT + 0.02}
               material={floor}
               voids={
-                floors[level]?.state.fixtures.filter((f) => f.kind === 'floorVoid') ?? []
+                floorHoles(floors[level]?.state, floors[level - 1]?.state)
               }
             />
           ))}
@@ -576,6 +570,7 @@ function Cutaway({ active, children }: { active: boolean; children: React.ReactN
  */
 function Furnishings({
   floors,
+  furniture,
   activeFloor,
   orbit,
   onStart,
@@ -583,6 +578,7 @@ function Furnishings({
   onDrop,
 }: {
   floors: FloorPlan[]
+  furniture: boolean
   activeFloor: number
   orbit: React.RefObject<OrbitControls | null>
   onStart?: () => void
@@ -604,6 +600,9 @@ function Furnishings({
           key={level}
           state={floor.state}
           floor={level * LEVEL_HEIGHT + 0.03}
+          below={floors[level - 1]?.state}
+          open={level < floors.length - 1}
+          furniture={furniture}
           drag={live && level === activeFloor ? drag : undefined}
         />
       ))}
@@ -778,7 +777,7 @@ export function Scene3D({
       {/* Centred on the origin, so the light, its shadow camera and the orbit
           target all work from one place whatever the plan's coordinates. */}
       <group position={[-centre[0], 0, -centre[2]]}>
-        <Ground bounds={building.bounds} span={span} storeys={storeys} floors={floors} />
+        <Ground bounds={building.bounds} span={span} storeys={storeys} floors={floors} raise={raise} />
 
         {options.scenery && <Planting bounds={building.bounds} span={span} />}
         {options.fence && <Fence bounds={building.bounds} span={span} />}
@@ -843,16 +842,15 @@ export function Scene3D({
           />
         </Cutaway>
 
-        {options.furniture && (
-          <Furnishings
-            floors={floors}
-            activeFloor={activeFloor}
-            orbit={orbitRef}
-            onStart={onFixtureDragStart}
-            onMove={onFixtureDrag}
-            onDrop={onFixtureDrop}
-          />
-        )}
+        <Furnishings
+          floors={floors}
+          furniture={options.furniture}
+          activeFloor={activeFloor}
+          orbit={orbitRef}
+          onStart={onFixtureDragStart}
+          onMove={onFixtureDrag}
+          onDrop={onFixtureDrop}
+        />
 
         {options.showRoof && building.roofBounds && (
           <Roof

@@ -1,10 +1,11 @@
 import { createContext, useContext, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useTheme } from '@mui/material/styles'
-import type { DrawingState, Point } from '../drawing/types'
+import type { DrawFixture, DrawingState, Point } from '../drawing/types'
 import { computeWallOutlines } from '../drawing/wallOutline'
 import { placeOpenings } from '../drawing/openings'
 import { findRooms, pointInPolygon, type Room } from '../drawing/rooms'
+import { isStair, stairPlan } from '../drawing/stairs'
 import { FixtureSymbol } from './fixtureSymbols'
 import {
   dimensionChain,
@@ -284,9 +285,72 @@ function Fixtures({
               ink={selected || hovered ? palette.accent : palette.ink}
               nonScaling
             />
+            <StairLabel fixture={fixture} textKey="stairs.up" ink={palette.ink} />
           </g>
         )
       })}
+    </g>
+  )
+}
+
+/** "Up" at the foot of a stair, or "down" at its head, always the right way up. */
+function StairLabel({
+  fixture,
+  textKey,
+  ink,
+}: {
+  fixture: DrawFixture
+  textKey: 'stairs.up' | 'stairs.down'
+  ink: string
+}) {
+  const { t } = useTranslation()
+  const { paper } = usePalette()
+  if (!isStair(fixture.kind)) return null
+  const { path } = stairPlan(fixture.kind, fixture.width, fixture.depth)
+  const [at, next] = textKey === 'stairs.up' ? path : [...path].reverse()
+  const run = Math.hypot(next.x - at.x, next.y - at.y)
+  const x = at.x + ((next.x - at.x) / run) * 0.6
+  const y = at.y + ((next.y - at.y) / run) * 0.6
+  return (
+    <text
+      transform={`translate(${x} ${y}) rotate(${(-fixture.rotation * 180) / Math.PI})`}
+      y={0.1}
+      fontSize={0.28}
+      fontWeight={600}
+      textAnchor="middle"
+      fill={ink}
+      stroke={paper}
+      strokeWidth={0.12}
+      paintOrder="stroke"
+      pointerEvents="none"
+    >
+      {t(textKey)}
+    </text>
+  )
+}
+
+/** Stairs coming up from the storey below, seen through the opening they make. */
+function StairsFromBelow({ below }: { below: DrawingState }) {
+  const palette = usePalette()
+  return (
+    <g pointerEvents="none">
+      {below.fixtures
+        .filter((fixture) => isStair(fixture.kind))
+        .map((fixture) => (
+          <g
+            key={fixture.id}
+            transform={`translate(${fixture.x} ${fixture.y}) rotate(${(fixture.rotation * 180) / Math.PI})`}
+          >
+            <FixtureSymbol
+              kind={fixture.kind}
+              width={fixture.width}
+              depth={fixture.depth}
+              ink={palette.dim}
+              nonScaling
+            />
+            <StairLabel fixture={fixture} textKey="stairs.down" ink={palette.dim} />
+          </g>
+        ))}
     </g>
   )
 }
@@ -565,6 +629,7 @@ export function PlanSheet({
             <Grid state={state} bounds={bounds} />
             <Walls state={state} exteriorWallIds={exteriorWallIds} hoverId={hoverWallId} />
             <Openings state={state} exteriorWallIds={exteriorWallIds} />
+            {underlay && <StairsFromBelow below={underlay} />}
             <Fixtures state={state} selectedId={selectedFixtureId} hoverId={hoverFixtureId} />
             <RoomLabels state={state} rooms={rooms} />
             <DimensionRun coords={xs} fixed={bounds.minY - DIM_OFFSET} axis="x" side={-1} />

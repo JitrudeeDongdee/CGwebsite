@@ -75,6 +75,10 @@ export interface DrawOpening {
 export type FixtureKind =
   /** Not furniture: a region with no floor, cut out of the room it sits in. */
   | 'floorVoid'
+  /** See `stairs.ts`. Placed on the lower floor; the one above is cut open. */
+  | 'stairStraight'
+  | 'stairL'
+  | 'stairU'
   | 'column'
   | 'bedDouble'
   | 'bedSingle'

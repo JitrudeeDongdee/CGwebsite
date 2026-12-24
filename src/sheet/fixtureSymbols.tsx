@@ -1,4 +1,5 @@
 import type { FixtureKind } from '../drawing/types'
+import { stairPlan } from '../drawing/stairs'
 
 /**
  * Plan symbols for furniture, drawn in the fixture's own metres:
@@ -285,6 +286,37 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
           />
         </>
       )
+
+    case 'stairStraight':
+    case 'stairL':
+    case 'stairU': {
+      const { treads, path } = stairPlan(kind, w, d)
+      const end = path[path.length - 1]
+      const before = path[path.length - 2]
+      // The arrow always points up the stairs.
+      const angle = (Math.atan2(end.y - before.y, end.x - before.x) * 180) / Math.PI
+      return (
+        <>
+          {treads.map((t) => (
+            <rect
+              key={t.step}
+              x={t.x - t.width / 2}
+              y={t.y - t.depth / 2}
+              width={t.width}
+              height={t.depth}
+              {...body}
+            />
+          ))}
+          <polyline points={path.map((p) => `${p.x},${p.y}`).join(' ')} {...line} />
+          <path
+            d="M -0.22 -0.12 L 0 0 L -0.22 0.12"
+            transform={`translate(${end.x} ${end.y}) rotate(${angle})`}
+            {...line}
+          />
+          <circle cx={path[0].x} cy={path[0].y} r={0.06} {...line} fill={ink} />
+        </>
+      )
+    }
 
     case 'floorVoid':
       return (

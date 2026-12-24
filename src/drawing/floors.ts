@@ -1,6 +1,7 @@
 import type { DrawingState } from './types'
 import { createInitialState } from './state'
 import { findRooms } from './rooms'
+import { isStair } from './stairs'
 
 /**
  * A house is a STACK of plans, one per storey, not one plan repeated.
@@ -109,7 +110,10 @@ export function outerShell(state: DrawingState): DrawingState {
 export function addFloor(floors: Floors, copyFrom: number, start: FloorStart): Floors {
   if (floors.length >= MAX_FLOORS) return floors
   const source = floors[floorIndex(floors, copyFrom)]
-  return [...floors, structuredClone(start === 'shell' ? outerShell(source) : source)]
+  const base = start === 'shell' ? outerShell(source) : source
+  // The stairs below come up through this floor; a second set would lead nowhere.
+  const fixtures = base.fixtures.filter((f) => !isStair(f.kind))
+  return [...floors, structuredClone({ ...base, fixtures })]
 }
 
 /** Removes a storey. The ground floor cannot be removed — a house has one. */

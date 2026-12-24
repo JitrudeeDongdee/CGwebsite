@@ -9,6 +9,7 @@ import { offsetAlongWall } from '../drawing/openings'
 import { fixtureSpec } from '../drawing/fixtures'
 import { EXTERIOR_WALL_THICKNESS } from '../drawing/wallOutline'
 import { PlanSheet, fitView, type SheetView } from './PlanSheet'
+import { FixtureSymbol } from './fixtureSymbols'
 import { sheetBounds } from './planSheetGeometry'
 
 interface PlanEditorProps {
@@ -355,17 +356,18 @@ function Ghost({
     const spec = fixtureSpec(tool.kind)
     const at = snapToGrid(cursor)
     return (
-      <rect
-        x={at.x - spec.width / 2}
-        y={at.y - spec.depth / 2}
-        width={spec.width}
-        height={spec.depth}
-        fill={color}
-        fillOpacity={0.35}
-        stroke={color}
-        strokeWidth={1.5}
-        vectorEffect="non-scaling-stroke"
-      />
+      <g transform={`translate(${at.x} ${at.y})`}>
+        <rect
+          x={-spec.width / 2}
+          y={-spec.depth / 2}
+          width={spec.width}
+          height={spec.depth}
+          fill={color}
+          fillOpacity={0.35}
+        />
+        {/* The piece itself, so which way it faces shows before it is placed. */}
+        <FixtureSymbol kind={spec.kind} width={spec.width} depth={spec.depth} ink={color} stroke={1.5} nonScaling />
+      </g>
     )
   }
 
