@@ -20,6 +20,9 @@ export const PLINTH_HEIGHT = 0.3
 /** A box of wall, positioned in world space. */
 export interface WallBox {
   id: string
+  /** The wall it is part of, and the storey: only on pieces of a wall. */
+  wallId?: string
+  level?: number
   /** Centre of the box. `y` is height above the ground. */
   x: number
   y: number
@@ -48,6 +51,12 @@ export interface WallBox {
  */
 export interface OpeningUnit {
   id: string
+  /** The opening and wall in the plan, and the storey. */
+  openingId: string
+  wallId: string
+  level: number
+  /** Wall to wall, so there is nowhere to move it. */
+  fullWall?: boolean
   kind: OpeningKind
   /** Centre of the hole. */
   x: number
@@ -179,6 +188,8 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
         const centreAlong = (span.from + span.to) / 2
         return {
           id,
+          wallId: wall.id,
+          level,
           x: a.x + dirX * centreAlong,
           y: (span.bottom + span.top) / 2,
           z: a.y + dirZ * centreAlong,
@@ -267,6 +278,10 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
         if (hole) {
           openings.push({
             id: hole.id,
+            openingId: opening.id,
+            wallId: wall.id,
+            level,
+            fullWall: opening.fullWall,
             kind: opening.kind,
             sliding: opening.sliding,
             garage: opening.garage,

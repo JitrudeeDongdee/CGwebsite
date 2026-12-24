@@ -9,7 +9,8 @@ import {
   type FrameMaterial,
 } from '../drawing/materials'
 import { useSolid } from './Surfaces'
-import { InteractionContext, useGlide, usePress, type Action } from './interact'
+import { useThree, type ThreeEvent } from '@react-three/fiber'
+import { InteractionContext, isBehind, useGlide, usePress, type Action } from './interact'
 import { Hinged, Sliding } from './Moving'
 
 /** Width of a frame member, and of the centre mullion. */
@@ -45,13 +46,22 @@ interface UnitMaterials {
 
 /** What pressing a unit can do, and how it stands now. */
 function useUnit(unit: OpeningUnit, curtains = false) {
-  const { states } = useContext(InteractionContext)
+  const { states, held, grab, editOpening } = useContext(InteractionContext)
+  const { scene, raycaster } = useThree()
   const press = usePress()
   const what = unit.garage ? 'Garage' : unit.kind === 'window' ? 'Window' : 'Door'
   const actions: Action[] = [{ id: unit.id, open: `open${what}`, shut: `shut${what}` }]
   const cloth = `${unit.id}-curtain`
   if (curtains) actions.push({ id: cloth, open: 'openCurtain', shut: 'shutCurtain', initially: true })
-  return { open: states[unit.id] === true, drawn: states[cloth], handlers: press(actions) }
+  if (editOpening) actions.push(...editOpening(unit))
+  const lifts = held?.kind === 'opening' && held.id === unit.openingId
+  const handlers = {
+    ...press(actions),
+    onPointerDown: (event: ThreeEvent<PointerEvent>) => {
+      if (lifts && !isBehind(scene, raycaster, event.distance)) grab?.(event)
+    },
+  }
+  return { open: states[unit.id] === true, drawn: states[cloth], handlers }
 }
 
 /**

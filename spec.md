@@ -1754,6 +1754,17 @@ Supersedes parts of "3D view - realism pass" and "Sky, reflections and planting"
 - A press on a piece while decorating offers turn and remove, plus open/shut if it has that. Walls, doors and windows are still drawn in 2D only.
 - **Picking a plan (sample, saved, uploaded) or opening `/design/<id>` shows 3D first.** A bare `/design` still opens the 2D sheet, to draw on.
 
+### Walls, doors and windows edited in 3D (2026-12-24)
+Supersedes "walls, doors and windows are still drawn in 2D only": only DRAWING a new wall is.
+- **"ผนัง/สี" in 3D has ทั้งหลัง and ทีละผนัง** (the separate "ทาสีผนัง" tab is 2D only now). Whole house writes `options` and clears
+  what was painted on that side; it also has an inside colour. One wall: pick, then press walls; the side pressed is the side painted, and
+  from outside a straight wall is painted as one (`wallRun`). Undo covers both: `looks` in `DesignerPage` remembers the house finish per history step.
+- **Press a wall while decorating** for colour, move, remove; a door or window for move, remove, open/shut. "Move" must be chosen first, so turning
+  the house by dragging on it never shifts a wall. "ประตู/หน้าต่าง" places new ones in 3D (`freeOffset` finds room or says there is none).
+- `src/drawing/wallEdit.ts` has the rules: moving a wall takes its whole straight run, neighbours stretch, openings stay put, and it stops where
+  something would no longer fit. Each storey moves on its own. `scene3d/slide.ts` reads the drag on screen, in 10 cm steps.
+- Walls between rooms are painted, not clad, on both sides by default. The scene keeps its centre while a house is edited (`anchor`).
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.

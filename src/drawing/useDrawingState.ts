@@ -30,6 +30,8 @@ import {
   clearWallFinishes,
 } from './state'
 import type { FixtureKind, OpeningFlags, OpeningKind, Point as PointType, WallFinish } from './types'
+import { clearFace, freeOffset, paintWalls as paintWallsIn, slideOpening, slideWall } from './wallEdit'
+import { offsetAlongWall } from './openings'
 import { findRooms } from './rooms'
 
 interface History {
@@ -94,6 +96,12 @@ export function useDrawingState() {
   /** Updates the live state without creating an undo step. */
   const amend = useCallback((next: (prev: DrawingState) => DrawingState) => {
     setHistory((h) => ({ ...h, present: mapFloor(h.present, activeRef.current, next) }))
+  }, [])
+
+  const selectFloor = useCallback((index: number) => {
+    // At once: a drag in 3D picks its floor and starts moving in one gesture.
+    activeRef.current = index
+    setWantedFloor(index)
   }, [])
 
   const addWall = useCallback(
@@ -232,6 +240,58 @@ export function useDrawingState() {
     [commit],
   )
 
+  /** One storey's walls at once, as one undo step. */
+  const paintWalls = useCallback(
+    (ids: readonly string[], patch: WallFinish) => commit((prev) => paintWallsIn(prev, ids, patch)),
+    [commit],
+  )
+  /** Hands one side of every wall, on every storey, back to the house. */
+  const clearPaint = useCallback(
+    (face: 'outside' | 'inside') =>
+      commitStack((stack) =>
+        stack.map((floor, i) => clearFace(floor, findRooms(floor, stack[i - 1]).exteriorWallIds, face)),
+      ),
+    [commitStack],
+  )
+
+  /**
+   * Moves a wall or an opening by so many metres from where the drag began.
+   * Worked out from there each time, so nothing drifts, and a place it does
+   * not fit simply leaves it at the last one that did.
+   */
+  const slide = useCallback(
+    (kind: 'wall' | 'opening', id: string, metres: number) => {
+      const from = dragOriginRef.current?.[activeRef.current]
+      if (!from) return
+      const next = kind === 'wall' ? slideWall(from, id, metres) : slideOpening(from, id, metres)
+      if (next) amend(() => next)
+    },
+    [amend],
+  )
+  const finishSlide = useCallback(() => {
+    const origin = dragOriginRef.current
+    dragOriginRef.current = null
+    setHistory((h) => {
+      if (!origin || h.present === origin) return h
+      return { past: [...h.past, origin].slice(-MAX_HISTORY), present: h.present, future: [] }
+    })
+  }, [])
+
+  /** False when the wall has no room for it. */
+  const placeOpeningFree = useCallback(
+    (floor: number, wallId: string, at: PointType, width: number, kind: OpeningKind, flags?: OpeningFlags) => {
+      const state = presentRef.current[floor]
+      const wanted = state && offsetAlongWall(state, wallId, at)
+      if (!state || wanted === null) return false
+      const offset = freeOffset(state, wallId, wanted, { width, fullWall: flags?.fullWall })
+      if (offset === null) return false
+      selectFloor(floor)
+      placeOpening(wallId, offset, width, kind, flags)
+      return true
+    },
+    [placeOpening, selectFloor],
+  )
+
   const nameRoom = useCallback(
     (point: PointType, name: string, existingId?: string) =>
       commit((prev) => setRoomLabel(prev, point, name, existingId)),
@@ -281,12 +341,6 @@ export function useDrawingState() {
     commitStack((stack) => removeFloorFrom(stack, activeRef.current))
     setWantedFloor((n) => Math.max(0, n - 1))
   }, [commitStack])
-
-  const selectFloor = useCallback((index: number) => {
-    // At once: a drag in 3D picks its floor and starts moving in one gesture.
-    activeRef.current = index
-    setWantedFloor(index)
-  }, [])
 
   // Every enclosed room of every storey. Per floor, so the editor can report
   // the storey on screen while the price is quoted on the whole house.
@@ -346,6 +400,11 @@ export function useDrawingState() {
     nameRoom,
     paintWall,
     resetWallFinishes,
+    paintWalls,
+    clearPaint,
+    slide,
+    finishSlide,
+    placeOpeningFree,
     undo,
     redo,
     canUndo: history.past.length > 0,

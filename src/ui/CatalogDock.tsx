@@ -51,7 +51,7 @@ import {
 } from '../drawing/materials'
 import type { FixtureKind, OpeningKind, WallFinish } from '../drawing/types'
 import type { ToolMode } from '../drawing/tools'
-import type { Building3DOptions } from '../scene3d/Scene3D'
+import type { Building3DOptions, WallLook } from '../scene3d/Scene3D'
 import type { MaterialGrade, PriceEstimate } from '../pricing/types'
 import { FixturePreview, OpeningPreview, WallTypePreview } from './ItemPreview'
 import { MaterialPreview } from './MaterialPreview'
@@ -111,7 +111,7 @@ const THREE_TABS: Tab[] = [
   { id: 'stairs', labelKey: 'dock.stairs', Icon: StairsIcon },
   { id: 'roof', labelKey: 'dock.roof', Icon: RoofingIcon },
   { id: 'surfaces', labelKey: 'dock.surfaces', Icon: FormatPaintIcon },
-  { id: 'paint', labelKey: 'dock.paint', Icon: BrushIcon },
+  { id: 'openings', labelKey: 'dock.openings', Icon: SensorDoorIcon },
   { id: 'summary', labelKey: 'dock.summary', Icon: CalculateIcon },
 ]
 
@@ -176,6 +176,10 @@ interface CatalogDockProps {
   /** Arms the brush with a finish, or disarms it with null. */
   onSelectPaint: (paint: { finish: WallFinish; face: 'outside' | 'inside' } | null) => void
   onResetPaint: () => void
+  /** Repaints one side of the whole house, over anything painted wall by wall. */
+  onPaintHouse: (face: 'outside' | 'inside', patch: Partial<WallLook>) => void
+  /** Changes when a wall was pressed to be painted: shows the colours for one wall. */
+  paintToken: number
   /** 3D: the house's finishes. */
   options: Building3DOptions
   onOptionsChange: (options: Building3DOptions) => void
@@ -284,6 +288,8 @@ export function CatalogDock({
   onSelectFixture,
   onSelectPaint,
   onResetPaint,
+  onPaintHouse,
+  paintToken,
   options,
   onOptionsChange,
   area,
@@ -300,7 +306,17 @@ export function CatalogDock({
   const { t } = useTranslation()
   const [tab, setTab] = useState<TabId>('walls')
   const [paintFace, setPaintFace] = useState<'outside' | 'inside'>('outside')
-  const [paintMaterial, setPaintMaterial] = useState<WallMaterial>('wood')
+  const [pickedMaterial, setPaintMaterial] = useState<WallMaterial | null>(null)
+  // A colour alone keeps the wall the material it already is.
+  const paintMaterial = pickedMaterial ?? options.wall
+  /** 3D: whether a colour goes on the whole house or on the wall pressed. */
+  const [scope, setScope] = useState<'house' | 'wall'>('house')
+  const [asked, setAsked] = useState(paintToken)
+  if (asked !== paintToken) {
+    setAsked(paintToken)
+    setTab('surfaces')
+    setScope('wall')
+  }
   /** Expanded: a full-height column down the side instead of a corner box. */
   const [big, setBigState] = useState<boolean>(() => remembered(BIG_KEY, false))
 
@@ -338,6 +354,73 @@ export function CatalogDock({
         <FixturePreview kind={spec.kind} view={view === 'three' ? '3d' : '2d'} />
       </Box>
     </Swatch>
+  )
+
+  // In 3D the wall pressed says which side is meant.
+  const brushFace = view === 'three' ? 'outside' : paintFace
+  const brush = (
+    <>
+      {brushFace === 'outside' && (
+        <DockSection label={t('building3d.wallMaterial')}>
+          <SwatchGrid>
+            {WALL_MATERIALS.map((material) => (
+              <Swatch
+                key={material}
+                label={t(`building3d.wallMat.${material}`)}
+                caption={t(`building3d.wallMat.${material}`)}
+                selected={tool.type === 'paint' && paintMaterial === material}
+                onClick={() => {
+                  setPaintMaterial(material)
+                  // Picking the finish is enough: it comes in its own colour.
+                  onSelectPaint({
+                    face: brushFace,
+                    finish: { material, color: WALL_FINISH[material].defaultColor },
+                  })
+                }}
+              >
+                <MaterialPreview
+                  pattern={WALL_FINISH[material].pattern}
+                  color={WALL_FINISH[material].defaultColor}
+                />
+              </Swatch>
+            ))}
+          </SwatchGrid>
+        </DockSection>
+      )}
+
+      <DockSection label={t('paint.pickColor')}>
+        <SwatchGrid>
+          {WALL_COLORS.map((option) => {
+            const armed =
+              tool.type === 'paint' &&
+              tool.face === brushFace &&
+              tool.finish.color?.toLowerCase() === option.hex.toLowerCase()
+            return (
+              <Swatch
+                key={option.id}
+                size={SWATCH_SMALL}
+                label={t(`building3d.color.${option.id}`)}
+                color={option.hex}
+                selected={armed}
+                onClick={() =>
+                  onSelectPaint(
+                    armed
+                      ? null
+                      : {
+                          face: brushFace,
+                          finish: {
+                            color: option.hex,
+                            material: brushFace === 'outside' ? paintMaterial : undefined,
+                          },
+                        },
+                  )
+                }
+              />
+            )
+          })}
+        </SwatchGrid>
+      </DockSection>
+    </>
   )
 
   const openTab = (id: typeof active) => {
@@ -526,7 +609,13 @@ export function CatalogDock({
             {active === 'openings' && (
               <DockSection
                 label={t('openings.title')}
-                hint={activeOpening ? t('openings.placeHint') : t('openings.hint')}
+                hint={t(
+                  view === 'three'
+                    ? 'openings.hint3d'
+                    : activeOpening
+                      ? 'openings.placeHint'
+                      : 'openings.hint',
+                )}
               >
                 <SwatchGrid>
                   {OPENING_PRESETS.map((preset) => {
@@ -614,59 +703,7 @@ export function CatalogDock({
                   onChange={setPaintFace}
                 />
 
-                {paintFace === 'outside' && (
-                  <DockSection label={t('building3d.wallMaterial')}>
-                    <SwatchGrid>
-                      {WALL_MATERIALS.map((material) => (
-                        <Swatch
-                          key={material}
-                          label={t(`building3d.wallMat.${material}`)}
-                          caption={t(`building3d.wallMat.${material}`)}
-                          selected={paintMaterial === material}
-                          onClick={() => setPaintMaterial(material)}
-                        >
-                          <MaterialPreview
-                            pattern={WALL_FINISH[material].pattern}
-                            color={WALL_FINISH[material].defaultColor}
-                          />
-                        </Swatch>
-                      ))}
-                    </SwatchGrid>
-                  </DockSection>
-                )}
-
-                <DockSection label={t('paint.pickColor')}>
-                  <SwatchGrid>
-                    {WALL_COLORS.map((option) => {
-                      const armed =
-                        tool.type === 'paint' &&
-                        tool.face === paintFace &&
-                        tool.finish.color?.toLowerCase() === option.hex.toLowerCase()
-                      return (
-                        <Swatch
-                          key={option.id}
-                          size={SWATCH_SMALL}
-                          label={t(`building3d.color.${option.id}`)}
-                          color={option.hex}
-                          selected={armed}
-                          onClick={() =>
-                            onSelectPaint(
-                              armed
-                                ? null
-                                : {
-                                    face: paintFace,
-                                    finish: {
-                                      color: option.hex,
-                                      material: paintFace === 'outside' ? paintMaterial : undefined,
-                                    },
-                                  },
-                            )
-                          }
-                        />
-                      )
-                    })}
-                  </SwatchGrid>
-                </DockSection>
+                {brush}
 
                 {tool.type === 'paint' && (
                   <Typography variant="caption" color="primary" sx={{ fontWeight: 600 }}>
@@ -844,6 +881,31 @@ export function CatalogDock({
 
             {active === 'surfaces' && (
               <>
+                <PillRow
+                  label={t('paint.scope')}
+                  value={scope}
+                  values={['house', 'wall'] as const}
+                  render={(item) => t(`paint.${item}`)}
+                  onChange={(next) => {
+                    setScope(next)
+                    if (tool.type === 'paint') onSelectPaint(null)
+                  }}
+                />
+
+                {scope === 'wall' && (
+                  <>
+                    <Typography variant="caption" color={tool.type === 'paint' ? 'primary' : 'text.secondary'}>
+                      {t(tool.type === 'paint' ? 'paint.armed3d' : 'paint.hint3d')}
+                    </Typography>
+                    {brush}
+                    <Button size="small" variant="outlined" onClick={onResetPaint}>
+                      {t('paint.reset')}
+                    </Button>
+                  </>
+                )}
+
+                {scope === 'house' && (
+                <>
                 <DockSection label={t('building3d.wallMaterial')}>
                   <SwatchGrid>
                     {WALL_MATERIALS.map((material) => (
@@ -853,7 +915,10 @@ export function CatalogDock({
                         caption={t(`building3d.wallMat.${material}`)}
                         selected={options.wall === material}
                         onClick={() =>
-                          set({ wall: material, wallColor: WALL_FINISH[material].defaultColor })
+                          onPaintHouse('outside', {
+                            wall: material,
+                            wallColor: WALL_FINISH[material].defaultColor,
+                          })
                         }
                       >
                         <MaterialPreview
@@ -870,10 +935,17 @@ export function CatalogDock({
                 </DockSection>
 
                 <ColorRow
-                  label={t('building3d.wallColor')}
+                  label={t('paint.outsideColor')}
                   value={options.wallColor}
                   colors={WALL_COLORS}
-                  onChange={(wallColor) => set({ wallColor })}
+                  onChange={(wallColor) => onPaintHouse('outside', { wallColor })}
+                />
+
+                <ColorRow
+                  label={t('paint.insideColor')}
+                  value={options.insideColor}
+                  colors={WALL_COLORS}
+                  onChange={(insideColor) => onPaintHouse('inside', { insideColor })}
                 />
 
                 <DockSection label={t('building3d.frameMaterial')}>
@@ -892,6 +964,9 @@ export function CatalogDock({
                     ))}
                   </SwatchGrid>
                 </DockSection>
+
+                </>
+                )}
 
                 <Typography variant="caption" color="text.secondary">
                   {t('building3d.note')}
