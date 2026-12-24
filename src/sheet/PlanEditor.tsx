@@ -36,7 +36,7 @@ interface PlanEditorProps {
   dragWallBy: (wallId: string, delta: Point) => void
   finalizeWallMove: (wallId: string) => void
   paintWall: (wallId: string, patch: WallFinish) => void
-  cancelRef: React.RefObject<(() => void) | null>
+  cancelRef: React.RefObject<(() => boolean) | null>
   /**
    * Filled in by the editor with a zoom-by-factor function, the same way
    * `cancelRef` works. The viewBox lives in here, so the toolbar outside
@@ -46,6 +46,8 @@ interface PlanEditorProps {
   /** The fixture the Delete key would remove. */
   selectedFixtureId?: string | null
   onPick?: (fixtureId: string | null) => void
+  /** Just looking: a drag moves the sheet and nothing on it can be changed. */
+  readOnly?: boolean
 }
 
 const MIN_VIEW_WIDTH = 2
@@ -85,11 +87,12 @@ export function PlanEditor({
   zoomRef,
   selectedFixtureId,
   onPick,
+  readOnly = false,
 }: PlanEditorProps) {
   const { scene } = useTheme()
   const svgRef = useRef<SVGSVGElement>(null)
 
-  const { draft, moveSnap, cursor, hover, onDown, onMove, onUp, cancelDrawing } = useInteraction({
+  const { draft, moveSnap, cursor, hover, clearHover, onDown, onMove, onUp, cancelDrawing } = useInteraction({
     state,
     addWall,
     beginNodeDrag,
@@ -150,6 +153,8 @@ export function PlanEditor({
   // re-render, same reasoning as the drawing state machine.
   const pan = useRef<{ startX: number; startY: number; startView: SheetView } | null>(null)
   const spaceHeld = useRef(false)
+  /** For the cursor alone. */
+  const [panning, setPanning] = useState(false)
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -181,7 +186,8 @@ export function PlanEditor({
     if (e.button === 2) return // right button: context menu handles it
     e.currentTarget.setPointerCapture(e.pointerId)
 
-    if (e.button === 1 || spaceHeld.current) {
+    if (readOnly || e.button === 1 || spaceHeld.current) {
+      setPanning(true)
       pan.current = { startX: e.clientX, startY: e.clientY, startView: view }
       return
     }
@@ -199,6 +205,7 @@ export function PlanEditor({
       })
       return
     }
+    if (readOnly) return
     const world = toWorld(e.clientX, e.clientY)
     if (world) onMove(world)
   }
@@ -210,14 +217,17 @@ export function PlanEditor({
     e.currentTarget.releasePointerCapture(e.pointerId)
     if (pan.current) {
       pan.current = null
+      setPanning(false)
       return
     }
+    if (readOnly) return
     const world = toWorld(e.clientX, e.clientY)
     if (world) onUp(world)
   }
 
   const handleContextMenu = (e: React.MouseEvent<SVGSVGElement>) => {
     e.preventDefault()
+    if (readOnly) return
     // While drawing, a right-click cancels the wall (CAD convention).
     if (cancelDrawing()) return
     const world = toWorld(e.clientX, e.clientY)
@@ -253,7 +263,18 @@ export function PlanEditor({
     return () => svg.removeEventListener('wheel', onWheel)
   }, [toWorld])
 
-  const cursorStyle = pan.current ? 'grabbing' : tool.type === 'select' ? 'default' : 'crosshair'
+  const pointing = !readOnly && tool.type === 'select'
+  const movable = hover.nodeId ?? hover.fixtureId ?? hover.wallId
+  const cursorStyle = panning
+    ? 'grabbing'
+    : readOnly
+      ? 'grab'
+      : tool.type !== 'select'
+        ? 'crosshair'
+        : movable
+          ? 'move'
+          : 'default'
+  const corner = pointing && hover.nodeId ? state.nodes[hover.nodeId] : undefined
 
   return (
     <PlanSheet
@@ -262,8 +283,8 @@ export function PlanEditor({
       title={title}
       upper={upper}
       selectedFixtureId={selectedFixtureId}
-      hoverFixtureId={hover.fixtureId}
-      hoverWallId={hover.wallId}
+      hoverFixtureId={pointing ? hover.fixtureId : null}
+      hoverWallId={readOnly ? null : hover.wallId}
       rooms={rooms}
       exteriorWallIds={exteriorWallIds}
       svgRef={svgRef}
@@ -272,16 +293,24 @@ export function PlanEditor({
         onPointerDown: handlePointerDown,
         onPointerMove: handlePointerMove,
         onPointerUp: handlePointerUp,
+        onPointerCancel: () => {
+          pan.current = null
+          setPanning(false)
+        },
+        onPointerLeave: clearHover,
         onContextMenu: handleContextMenu,
-        style: { touchAction: 'none', cursor: cursorStyle },
+        style: { touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none', cursor: cursorStyle },
       }}
       overlay={
+        readOnly ? null : (
         <>
           <Nodes state={state} color={scene.node} />
           <Ghost tool={tool} cursor={cursor} state={state} color={scene.draft} />
           {draft && <DraftWall from={draft.start} to={draft.current} color={scene.draft} />}
+          {corner && !moveSnap && <SnapRing point={corner} color={scene.node} />}
           {moveSnap && <SnapRing point={moveSnap.point} color={scene.snap} />}
         </>
+        )
       }
     />
   )

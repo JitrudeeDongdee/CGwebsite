@@ -735,7 +735,7 @@ function Cutaway({ active, children }: { active: boolean; children: React.ReactN
 
 
 /**
- * The furniture of every storey, with the one being edited made draggable.
+ * The furniture of every storey, draggable while decorating.
  *
  * It is its own component because `useFixtureDrag` needs the Canvas context —
  * the renderer, the camera and the raycaster — and `Scene3D`'s body runs
@@ -745,7 +745,6 @@ function Furnishings({
   floors,
   furniture,
   look,
-  activeFloor,
   orbit,
   onStart,
   onMove,
@@ -754,15 +753,16 @@ function Furnishings({
   floors: FloorPlan[]
   furniture: boolean
   look: ShellLook
-  activeFloor: number
   orbit: React.RefObject<OrbitControls | null>
-  onStart?: () => void
+  onStart?: (level: number) => void
   onMove?: (fixtureId: string, point: Point) => void
   onDrop?: (fixtureId: string, point: Point) => void
 }) {
   const live = Boolean(onMove && onDrop)
+  /** The storey the piece in hand stands on. */
+  const level = useRef(0)
   const drag = useFixtureDrag({
-    onStart: onStart ?? (() => {}),
+    onStart: () => onStart?.(level.current),
     onMove: onMove ?? (() => {}),
     onDrop: onDrop ?? (() => {}),
     orbit,
@@ -770,16 +770,26 @@ function Furnishings({
 
   return (
     <>
-      {floors.map((floor, level) => (
+      {floors.map((floor, index) => (
         <FurnitureView
-          key={level}
+          key={index}
           state={floor.state}
-          floor={level * LEVEL_HEIGHT + 0.03}
-          below={floors[level - 1]?.state}
-          open={level < floors.length - 1}
+          floor={index * LEVEL_HEIGHT + 0.03}
+          below={floors[index - 1]?.state}
+          open={index < floors.length - 1}
           furniture={furniture}
           look={look}
-          drag={live && level === activeFloor ? drag : undefined}
+          drag={
+            live
+              ? {
+                  ...drag,
+                  grab: (...held) => {
+                    level.current = index
+                    drag.grab(...held)
+                  },
+                }
+              : undefined
+          }
         />
       ))}
     </>
@@ -828,7 +838,6 @@ export function Scene3D({
   onReady,
   resetToken = 0,
   zoomRef,
-  activeFloor = 0,
   onFixtureDragStart,
   onFixtureDrag,
   onFixtureDrop,
@@ -843,13 +852,11 @@ export function Scene3D({
   /** Filled in with the camera's zoom, for the toolbar. */
   zoomRef?: React.RefObject<((factor: number) => void) | null>
   /**
-   * Which storey is being edited. Only its furniture can be dragged — a move
-   * is applied to the active floor's plan, so dragging another storey's sofa
-   * would quietly move a different one.
+   * Omit these and the 3D view is only to look at. The start names the storey
+   * the piece stands on: a move applies to one floor's plan, so that floor has
+   * to be the active one before the first of them.
    */
-  activeFloor?: number
-  /** Omit these and the 3D view stays read-only, as it was. */
-  onFixtureDragStart?: () => void
+  onFixtureDragStart?: (level: number) => void
   onFixtureDrag?: (fixtureId: string, point: Point) => void
   onFixtureDrop?: (fixtureId: string, point: Point) => void
 }) {
@@ -1062,7 +1069,6 @@ export function Scene3D({
             roofed: options.showRoof,
             night,
           }}
-          activeFloor={activeFloor}
           orbit={orbitRef}
           onStart={onFixtureDragStart}
           onMove={onFixtureDrag}

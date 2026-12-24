@@ -18,7 +18,6 @@ import FormatPaintIcon from '@mui/icons-material/FormatPaint'
 import StairsIcon from '@mui/icons-material/Stairs'
 import CalculateIcon from '@mui/icons-material/Calculate'
 import BrushIcon from '@mui/icons-material/Brush'
-import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
 import OpenInFullIcon from '@mui/icons-material/OpenInFull'
 import CloseFullscreenIcon from '@mui/icons-material/CloseFullscreen'
 
@@ -110,7 +109,6 @@ const THREE_TABS: Tab[] = [
   { id: 'summary', labelKey: 'dock.summary', Icon: CalculateIcon },
 ]
 
-const OPEN_KEY = 'cg:designer-dock-open'
 const BIG_KEY = 'cg:designer-dock-big'
 
 /** Reads a remembered choice; blocked site data throws, so every read is wrapped. */
@@ -156,6 +154,14 @@ interface CatalogDockProps {
   /** Set when there is room for the dock to be a movable panel of its own. */
   layout?: FloatingLayout
   view: 'plan' | 'three'
+  /** Whether a category is showing. The page owns it: just looking shuts it. */
+  open: boolean
+  onClose: () => void
+  /** Shut, but still decorating: a phone folds the menu to show the plan. */
+  editing: boolean
+  onFold: () => void
+  /** A category was opened. `edits` is false for the price, which only informs. */
+  onCategory: (edits: boolean) => void
   /** 2D: what is armed right now. */
   tool: ToolMode
   onSelectWallType: (id: string) => void
@@ -261,6 +267,11 @@ export function CatalogDock({
   toolbar,
   layout,
   view,
+  open,
+  onClose,
+  editing,
+  onFold,
+  onCategory,
   tool,
   onSelectWallType,
   onSelectOpening,
@@ -284,14 +295,8 @@ export function CatalogDock({
   const [tab, setTab] = useState<TabId>('walls')
   const [paintFace, setPaintFace] = useState<'outside' | 'inside'>('outside')
   const [paintMaterial, setPaintMaterial] = useState<WallMaterial>('wood')
-  const [open, setOpenState] = useState<boolean>(() => remembered(OPEN_KEY, true))
   /** Expanded: a full-height column down the side instead of a corner box. */
   const [big, setBigState] = useState<boolean>(() => remembered(BIG_KEY, false))
-
-  const setOpen = useCallback((next: boolean) => {
-    setOpenState(next)
-    remember(OPEN_KEY, next)
-  }, [])
 
   const setBig = useCallback((next: boolean) => {
     setBigState(next)
@@ -329,6 +334,11 @@ export function CatalogDock({
     </Swatch>
   )
 
+  const openTab = (id: typeof active) => {
+    setTab(id)
+    onCategory(id !== 'summary')
+  }
+
   const controls = (
     <>
       <Tooltip title={t(big ? 'dock.shrink' : 'dock.expand')}>
@@ -353,15 +363,10 @@ export function CatalogDock({
           )}
         </ButtonBase>
       </Tooltip>
-      <Tooltip title={t('dock.collapse')}>
-        <ButtonBase
-          onClick={() => setOpen(false)}
-          aria-label={t('dock.collapse')}
-          sx={{ borderRadius: '50%', p: 0.5, color: 'text.secondary' }}
-        >
-          <KeyboardArrowDownIcon fontSize="small" />
-        </ButtonBase>
-      </Tooltip>
+      {/* In words: shutting the menu is also what stops the editing. */}
+      <Button size="small" onClick={onClose} sx={{ minWidth: 0, px: 1, py: 0.25 }}>
+        {t(active === 'summary' ? 'dock.close' : 'dock.done')}
+      </Button>
     </>
   )
 
@@ -378,10 +383,26 @@ export function CatalogDock({
         ...(!layout && { '@media (max-height: 440px)': { display: 'none' } }),
       }}
     >
-      <Typography variant="subtitle2" noWrap sx={{ flexGrow: open ? 1 : 0 }}>
-        {t('dock.title')}
-      </Typography>
-      {open && controls}
+      {open ? (
+        <>
+          <Typography variant="subtitle2" noWrap sx={{ flexGrow: 1 }}>
+            {t('dock.title')}
+          </Typography>
+          {controls}
+        </>
+      ) : (
+        <ButtonBase
+          onClick={() => (editing ? onClose() : openTab(active === 'summary' ? tabs[0].id : active))}
+          sx={{ borderRadius: 1, px: 0.75, py: 0.25, '&:hover': { bgcolor: 'action.hover' } }}
+        >
+          <Typography variant="subtitle2" noWrap>
+            {t('dock.title')}
+            {editing && (
+              <Box component="span" sx={{ color: 'primary.main' }}>{` · ${t('dock.done')}`}</Box>
+            )}
+          </Typography>
+        </ButtonBase>
+      )}
     </Stack>
   )
 
@@ -436,11 +457,9 @@ export function CatalogDock({
             onClick={() => {
               // Pressing the open category puts the house back in full
               // view; pressing any other one switches to it.
-              if (open && id === active) setOpen(false)
-              else {
-                setTab(id)
-                setOpen(true)
-              }
+              // There is no room beside the menu on a phone, so there it folds.
+              if (open && id === active) (layout || !editing ? onClose : onFold)()
+              else openTab(id)
             }}
           />
         ))}

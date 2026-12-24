@@ -1719,6 +1719,19 @@ Supersedes parts of "3D view - realism pass" and "Sky, reflections and planting"
 - Measured on an AMD 5300M: 60 fps at 1440x900, about 45 on a retina screen (47 before). Images for one house: about 1.7 MB.
 - Testing when the Browser pane is not on screen: it draws no frames, so drive a separate headless Chrome instead.
 
+## Looking and decorating are separate (2026-12-24)
+- **With no menu open `/design` only looks**: 2D drags pan, 3D orbits; no handles, hover marks, context menu, Delete, undo or
+  "เพิ่มชั้น". Zoom, storeys, day/night, roof off, save and choosing a sample still work. It opens this way, dock shut
+  (`cg:designer-dock-open` is no longer read).
+- **The "ตกแต่ง" menu is the only way in** (the owner's call; a separate ดู/ตกแต่ง toggle was tried and removed): its name or any
+  category. "เสร็จ", the open category again, or Escape goes back. "สรุปราคา" is reading, so it does not edit.
+  State: `editing` + `dockOpen` in `DesignerPage`.
+- A category arms nothing until a tile is picked (except on an empty sheet, which starts drawing walls).
+- On a phone the menu folds once a tile is picked, still decorating; its bar then reads "ตกแต่ง · เสร็จ".
+- **Hover mark while decorating**: four corner brackets round a piece (2D and 3D), a coloured wall, a ring on a corner. Selected
+  adds a light fill. In 3D a piece behind a wall is not picked up; one behind glass is.
+- Furniture on any storey can be dragged in 3D (was: only the storey being edited); the drag makes its storey the active one.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.
