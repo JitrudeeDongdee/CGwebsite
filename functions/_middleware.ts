@@ -1,7 +1,7 @@
 /**
  * Cloudflare Pages middleware — runs before every request to this project.
- * It does two things: the host redirect below, and a real 404 for a missing
- * /assets/ or /textures/ file (see `isHtml`).
+ * It does three things: the host redirect below, a real 404 for a missing
+ * /assets/ or /textures/ file (see `isHtml`), and a long cache for bundles.
  *
  * Consolidates SEO onto the custom domain: a visit to the PRODUCTION pages.dev
  * host is 301-redirected to thaidongdee.com (same path + query), so Google
@@ -50,6 +50,15 @@ export const onRequest = async (context: Ctx): Promise<Response> => {
       status: 404,
       headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' },
     })
+  }
+  // A bundle's name is a hash of its content, so it can never change. The host's
+  // default made every returning visitor ask again about ~40 files after 4 hours.
+  // Set here rather than in _headers because only here is it known that the
+  // answer is the file and not the HTML handled above.
+  if (response.status === 200 && url.pathname.startsWith('/assets/')) {
+    const kept = new Response(response.body, response)
+    kept.headers.set('Cache-Control', 'public, max-age=31536000, immutable')
+    return kept
   }
   return response
 }

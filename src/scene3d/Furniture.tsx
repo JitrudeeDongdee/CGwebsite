@@ -591,7 +591,11 @@ function Piece({
 
 const BRACKET = '#F08A3C'
 
-/** Corner marks round the piece under the cursor, the 3D twin of the plan's. */
+/** One piece on its own, for the pictures in the menu (scripts/piece-studio.tsx). */
+export function PieceModel({ fixture, on }: { fixture: DrawFixture; on: boolean }) {
+  return <Piece fixture={fixture} p={usePalette()} open on={on} lit={false} flush={false} />
+}
+
 /** A piece not set down yet, marked the way a pointed-at one is. */
 export function GhostPiece({ fixture, y, up = UP }: { fixture: DrawFixture; y: number; up?: THREE.Vector3 }) {
   const palette = usePalette()

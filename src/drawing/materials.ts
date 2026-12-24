@@ -72,7 +72,7 @@ export const WALL_MATERIALS = [
 ] as const
 export type WallMaterial = (typeof WALL_MATERIALS)[number]
 
-export const ROOF_MATERIALS = ['tile', 'metal', 'shingle', 'deck'] as const
+export const ROOF_MATERIALS = ['tile', 'metal', 'shingle', 'deck', 'gravel'] as const
 export type RoofMaterial = (typeof ROOF_MATERIALS)[number]
 
 export const FRAME_MATERIALS = ['aluminium', 'wood', 'white', 'black', 'bronze'] as const
@@ -99,6 +99,7 @@ export const ROOF_FINISH: Record<RoofMaterial, Finish> = {
   metal: { pattern: 'roofMetal', defaultColor: '#5B646B' },
   shingle: { pattern: 'roofShingle', defaultColor: '#4A4A48' },
   deck: { pattern: 'roofFlat', defaultColor: '#AEABA4' },
+  gravel: { pattern: 'gravel', defaultColor: '#9A968F' },
 }
 
 export interface ColorOption {

@@ -28,7 +28,7 @@ import { RailButton } from './RailButton'
 import { TOOLBAR } from './toolbarSpace'
 import type { FloatingLayout } from './useFloatingLayout'
 import { OPENING_PRESETS } from '../drawing/openings'
-import { FIXTURE_CATALOG, FIXTURE_GROUPS, GARDEN_GROUPS, type FixtureSpec } from '../drawing/fixtures'
+import { FIXTURE_CATALOG, type FixtureSpec } from '../drawing/fixtures'
 import { HOUSE_STYLES } from '../drawing/houseStyle'
 import {
   EAVES_DEPTHS,
@@ -55,6 +55,7 @@ import type { Building3DOptions, WallLook } from '../scene3d/Scene3D'
 import type { MaterialGrade, PriceEstimate } from '../pricing/types'
 import { FixturePreview, OpeningPreview, WallTypePreview } from './ItemPreview'
 import { MaterialPreview } from './MaterialPreview'
+import { PieceMenu } from './PieceMenu'
 import { RoofShapePreview } from './RoofPreview'
 import { DockSection, Swatch, SwatchGrid, SWATCH_SMALL } from './Swatch'
 import { AreaSummary } from './AreaSummary'
@@ -256,6 +257,7 @@ function PillRow<T extends string | number>({
                 px: 1.25,
                 py: 0.5,
                 borderRadius: 1.5,
+                fontFamily: 'inherit',
                 fontSize: 12,
                 border: 1,
                 borderColor: selected ? 'primary.main' : 'divider',
@@ -348,11 +350,7 @@ export function CatalogDock({
       selected={activeFixture === spec.kind}
       onClick={() => onSelectFixture(activeFixture === spec.kind ? null : spec.kind)}
     >
-      <Box sx={{ transform: 'scale(1.4)' }}>
-        {/* Follows the view, so the palette never shows flat plan symbols
-            beside a 3D house. */}
-        <FixturePreview kind={spec.kind} view={view === 'three' ? '3d' : '2d'} />
-      </Box>
+      <FixturePreview kind={spec.kind} />
     </Swatch>
   )
 
@@ -665,25 +663,7 @@ export function CatalogDock({
             )}
 
             {(active === 'furniture' || active === 'garden') && (
-              <>
-                <Typography variant="caption" color="text.secondary">
-                  {t(active === 'garden' ? 'fixtures.gardenHint' : 'fixtures.hint')}
-                </Typography>
-                {/* One drawer per group, in catalogue order. Sixteen pieces in
-                    a single undivided grid meant hunting for the fridge among
-                    the beds; the split is the one the shop already uses. */}
-                {(active === 'garden' ? GARDEN_GROUPS : FIXTURE_GROUPS).map((group) => {
-                  const items = FIXTURE_CATALOG.filter((spec) => spec.group === group.id && !spec.retired)
-                  if (items.length === 0) return null
-                  return (
-                    <DockSection key={group.id} label={t(group.labelKey)}>
-                      <SwatchGrid>
-                        {items.map(fixtureSwatch)}
-                      </SwatchGrid>
-                    </DockSection>
-                  )
-                })}
-              </>
+              <PieceMenu garden={active === 'garden'} swatch={fixtureSwatch} />
             )}
 
             {active === 'paint' && (

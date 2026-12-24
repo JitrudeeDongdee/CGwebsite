@@ -1,6 +1,7 @@
 import { useCallback, useState, type ReactNode } from 'react'
 import Box from '@mui/material/Box'
 import Skeleton from '@mui/material/Skeleton'
+import { markShown, wasShown } from './imageMemory'
 
 /**
  * Renders an <img> at `src`, falling back to `fallback` if the file is missing
@@ -8,9 +9,12 @@ import Skeleton from '@mui/material/Skeleton'
  * under a fixed naming convention (team/ceo.jpg, products/<slug>.jpg,
  * portfolio/<slug>.jpg) and appear automatically — no code change needed.
  *
- * While the bytes are in flight a shimmer skeleton fills the slot and the photo
- * fades in once it decodes, so a slow image reads as "loading" rather than an
- * empty hole. A cached image skips straight to shown (the ref check below).
+ * While the bytes are in flight the slot shows `preview`, a blurred miniature of
+ * the photo, and the photo fades in over it: blurred, then sharp. Without one it
+ * shows a grey shimmer. A picture that has been on screen before is shown at once.
+ *
+ * On the static page the same fade is done by the rule and script that
+ * `scripts/prerender.mjs` puts in the head, so it does not wait for the app.
  */
 export function SmartImage({
   src,
@@ -22,6 +26,7 @@ export function SmartImage({
   intrinsicHeight,
   srcSet,
   sizes,
+  preview,
 }: {
   src?: string
   alt?: string
@@ -41,27 +46,59 @@ export function SmartImage({
   srcSet?: string
   /** `sizes` for the `srcSet` above — the slot's rendered width per breakpoint. */
   sizes?: string
+  /** A tiny data URL of the photo (`previewFor`), drawn blurred until it loads. */
+  preview?: string
 }) {
-  // Which address failed, not whether one did: a product's photo arrives after
-  // the page, and must be tried even if the stand-in before it was missing.
-  const [failed, setFailed] = useState<string>()
-  const [loaded, setLoaded] = useState(false)
   // An absolute URL (Supabase Storage) is used as-is; a bare path is relative
   // to the deployed base, the way files in public/ have always been.
   const base = import.meta.env.BASE_URL
   const full = src ? (/^https?:\/\//i.test(src) ? src : `${base}${src.replace(/^\//, '')}`) : undefined
 
+  // Which address failed, not whether one did: a product's photo arrives after
+  // the page, and must be tried even if the stand-in before it was missing.
+  const [failed, setFailed] = useState<string>()
+  const [seen] = useState(() => full !== undefined && wasShown(full))
+  const [loaded, setLoaded] = useState(seen)
+  // The preview stays under the photo until the fade is over, then goes.
+  const [settled, setSettled] = useState(seen)
+  // A new photo in the same slot (another colour or size of a product) starts over.
+  const [current, setCurrent] = useState(full)
+  if (current !== full) {
+    const known = full !== undefined && wasShown(full)
+    setCurrent(full)
+    setLoaded(known)
+    setSettled(known)
+  }
+
+  const show = useCallback(() => {
+    if (full) markShown(full)
+    setLoaded(true)
+  }, [full])
+
   // A cached image is already `complete` before React can attach `onLoad`, so
   // mark it loaded on mount — otherwise it would stay faded out forever.
   const imgRef = useCallback((el: HTMLImageElement | null) => {
-    if (el && el.complete && el.naturalWidth > 0) setLoaded(true)
-  }, [])
+    if (el && el.complete && el.naturalWidth > 0) show()
+  }, [show])
 
   if (!full || failed === full) return <>{fallback}</>
 
   return (
-    <Box sx={{ position: 'relative', width: '100%', height: '100%' }}>
-      {!loaded && (
+    <Box sx={{ position: 'relative', width: '100%', height: '100%', overflow: 'hidden' }}>
+      {preview && !settled && (
+        <Box
+          aria-hidden
+          // `style`, not `sx`: a class per photo would copy every one of them
+          // into the page's stylesheet.
+          style={{ backgroundImage: `url(${preview})` }}
+          sx={{
+            position: 'absolute', inset: 0, backgroundSize: 'cover', backgroundPosition: 'center',
+            // Scaled up because a blur fades out towards its own edges.
+            filter: 'blur(12px)', transform: 'scale(1.12)',
+          }}
+        />
+      )}
+      {!preview && !loaded && (
         <Skeleton
           variant="rectangular"
           animation="wave"
@@ -86,13 +123,18 @@ export function SmartImage({
         height={intrinsicHeight}
         // The hero image is what a visitor waits for; everything else can queue.
         fetchPriority={eager ? 'high' : undefined}
-        decoding="async"
-        onLoad={() => setLoaded(true)}
+        // `sync` for one already on screen, or it blinks out for a frame.
+        decoding={seen ? 'sync' : 'async'}
+        data-fade=""
+        onLoad={show}
+        onTransitionEnd={() => setSettled(true)}
         onError={() => setFailed(full)}
         sx={{
           width: '100%', height: '100%', objectFit: 'cover', display: 'block',
-          // Fade in over the shimmer once decoded.
-          opacity: loaded ? 1 : 0, transition: 'opacity .3s ease',
+          position: 'relative',
+          // In the static page a photo is never hidden by its own style: until
+          // the app runs there would be nothing to bring it back.
+          opacity: loaded || import.meta.env.SSR ? 1 : 0, transition: 'opacity .5s ease',
           ...sx,
         }}
       />

@@ -181,6 +181,26 @@ function Speckle({ color, lines }: { color: string; lines?: boolean }) {
   )
 }
 
+function Gravel({ color }: { color: string }) {
+  const chips = Array.from({ length: 64 }, (_, i) => i)
+  return (
+    <>
+      {chips.map((i) => (
+        <ellipse
+          key={i}
+          cx={(i % 8) * 7.6 + ((i * 5) % 4) + 1}
+          cy={Math.floor(i / 8) * 7.6 + ((i * 7) % 5)}
+          rx={3 + (i % 3) * 0.6}
+          ry={2.4 + (i % 2) * 0.7}
+          fill={shade(color, [0.22, -0.2, 0.06, -0.08, 0.14][(i * 3) % 5])}
+          stroke={shade(color, -0.35)}
+          strokeWidth={0.6}
+        />
+      ))}
+    </>
+  )
+}
+
 /** Draws one finish at tile size, in the colour it is currently set to. */
 export function MaterialPreview({
   pattern,
@@ -199,6 +219,7 @@ export function MaterialPreview({
       {pattern === 'roofTile' && <RoofTile color={color} />}
       {pattern === 'roofShingle' && <Shingle color={color} />}
       {pattern === 'roofMetal' && <Lap color={color} vertical />}
+      {pattern === 'gravel' && <Gravel color={color} />}
       {pattern === 'plaster' && <Speckle color={color} />}
       {pattern === 'concrete' && <Speckle color={color} lines />}
       {pattern === 'roofFlat' && <Speckle color={color} lines />}

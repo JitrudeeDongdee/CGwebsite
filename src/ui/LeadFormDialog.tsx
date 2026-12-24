@@ -10,8 +10,12 @@ import MenuItem from '@mui/material/MenuItem'
 import Button from '@mui/material/Button'
 import Stack from '@mui/material/Stack'
 import Alert from '@mui/material/Alert'
+import Link from '@mui/material/Link'
+import Typography from '@mui/material/Typography'
 import type { LeadContact } from '../leads/types'
 import { trackLead } from '../analytics/ga'
+import { CONTACT_CHANNELS, contactHref, contactValue } from '../content/contact'
+import { messagesReachTheTeam } from '../content/messages'
 
 const TIMELINE_OPTIONS = [
   { value: 'asap', labelKey: 'lead.timelineAsap' },
@@ -20,6 +24,9 @@ const TIMELINE_OPTIONS = [
   { value: '1y', labelKey: 'lead.timeline1y' },
   { value: 'undecided', labelKey: 'lead.timelineUndecided' },
 ]
+
+/** Offered when sending fails, so the customer still has a way to reach us. */
+const PHONE = CONTACT_CHANNELS.find((channel) => channel.kind === 'phone')
 
 const EMPTY_CONTACT: LeadContact = {
   name: '',
@@ -44,6 +51,7 @@ export function LeadFormDialog({ open, onClose, onSubmit, hasEstimate }: LeadFor
   const [contact, setContact] = useState<LeadContact>(EMPTY_CONTACT)
   const [errors, setErrors] = useState<FieldErrors>({})
   const [submitting, setSubmitting] = useState(false)
+  const [failed, setFailed] = useState(false)
 
   const setField = (field: keyof LeadContact, value: string) => {
     setContact((prev) => ({ ...prev, [field]: value }))
@@ -77,6 +85,7 @@ export function LeadFormDialog({ open, onClose, onSubmit, hasEstimate }: LeadFor
       return
     }
 
+    setFailed(false)
     setSubmitting(true)
     try {
       await onSubmit(contact)
@@ -85,6 +94,10 @@ export function LeadFormDialog({ open, onClose, onSubmit, hasEstimate }: LeadFor
       trackLead('designer_plan')
       setContact(EMPTY_CONTACT)
       setErrors({})
+    } catch (err) {
+      // Keep what they typed: retyping it all is where most people give up.
+      console.error('[lead] could not send the plan:', err)
+      setFailed(true)
     } finally {
       setSubmitting(false)
     }
@@ -155,9 +168,29 @@ export function LeadFormDialog({ open, onClose, onSubmit, hasEstimate }: LeadFor
           </TextField>
         </Stack>
 
-        <Alert severity="info" variant="outlined" sx={{ mt: 2 }}>
-          {t('lead.localOnlyNotice')}
-        </Alert>
+        {messagesReachTheTeam ? (
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 2 }}>
+            {t('lead.privacyNote')}{' '}
+            <Link href="/privacy" target="_blank" rel="noopener">
+              {t('lead.privacyLink')}
+            </Link>
+          </Typography>
+        ) : (
+          <Alert severity="info" variant="outlined" sx={{ mt: 2 }}>
+            {t('lead.localOnlyNotice')}
+          </Alert>
+        )}
+
+        {failed && (
+          <Alert severity="error" sx={{ mt: 2 }}>
+            {t('lead.failed')}{' '}
+            {PHONE && (
+              <Link href={contactHref(PHONE)} color="inherit" sx={{ whiteSpace: 'nowrap' }}>
+                {contactValue(PHONE, 'th')}
+              </Link>
+            )}
+          </Alert>
+        )}
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose} disabled={submitting}>

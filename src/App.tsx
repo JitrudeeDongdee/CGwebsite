@@ -7,6 +7,7 @@ import { SiteHeader } from './ui/SiteHeader'
 import { RouteAnalytics } from './analytics/RouteAnalytics'
 import { CookieConsent } from './consent/CookieConsent'
 import { RouteFallback } from './ui/RouteFallback'
+import { lazyPage } from './routing/lazyPage'
 import { AdminGuard } from './admin/AdminGuard'
 import { AdminLayout } from './admin/AdminLayout'
 
@@ -18,8 +19,11 @@ import { AdminLayout } from './admin/AdminLayout'
  * reading the marketing site should never download a 3D engine they don't open.
  * `HomePage` stays eager on purpose — it is what `/` redirects to, so lazy-loading
  * it would just add a round trip before the first paint.
+ *
+ * `lazyPage` rather than `lazy` for anything a visitor can land on: its code is
+ * fetched before the first render, so opening the page never shows a spinner.
  */
-const DesignerPage = lazy(() => import('./pages/DesignerPage').then((m) => ({ default: m.DesignerPage })))
+const DesignerPage = lazyPage(['/design', '/design/t/:templateId', '/design/:planId'], () => import('./pages/DesignerPage').then((m) => m.DesignerPage))
 const AdminDashboardPage = lazy(() => import('./pages/AdminDashboardPage').then((m) => ({ default: m.AdminDashboardPage })))
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })))
 // The admin screens ship in production now: they talk to Supabase directly as
@@ -31,23 +35,23 @@ const AdminPortfolioEditPage = lazy(() => import('./pages/AdminPortfolioEditPage
 const AdminProductListPage = lazy(() => import('./pages/AdminProductListPage').then((m) => ({ default: m.AdminProductListPage })))
 const AdminProductEditPage = lazy(() => import('./pages/AdminProductEditPage').then((m) => ({ default: m.AdminProductEditPage })))
 const NotFoundPage = lazy(() => import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })))
-const AdminLoginPage = lazy(() => import('./pages/AdminLoginPage').then((m) => ({ default: m.AdminLoginPage })))
+const AdminLoginPage = lazyPage(['/admin/login'], () => import('./pages/AdminLoginPage').then((m) => m.AdminLoginPage))
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage })))
 const AdminCompanyPage = lazy(() => import('./pages/AdminCompanyPage').then((m) => ({ default: m.AdminCompanyPage })))
 const AdminCertificatesPage = lazy(() => import('./pages/AdminCertificatesPage').then((m) => ({ default: m.AdminCertificatesPage })))
 const AdminMessagesPage = lazy(() => import('./pages/AdminMessagesPage').then((m) => ({ default: m.AdminMessagesPage })))
-const LoginPage = lazy(() => import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })))
-const AboutPage = lazy(() => import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })))
-const ContactPage = lazy(() => import('./pages/ContactPage').then((m) => ({ default: m.ContactPage })))
-const PrivacyPage = lazy(() => import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })))
-const ProductsPage = lazy(() => import('./pages/ProductsPage').then((m) => ({ default: m.ProductsPage })))
-const ProductDetailPage = lazy(() => import('./pages/ProductDetailPage').then((m) => ({ default: m.ProductDetailPage })))
-const PortfolioPage = lazy(() => import('./pages/PortfolioPage').then((m) => ({ default: m.PortfolioPage })))
-const ProjectDetailPage = lazy(() => import('./pages/ProjectDetailPage').then((m) => ({ default: m.ProjectDetailPage })))
-const CommunityPage = lazy(() => import('./pages/CommunityPage').then((m) => ({ default: m.CommunityPage })))
-const ArticlesPage = lazy(() => import('./pages/ArticlesPage').then((m) => ({ default: m.ArticlesPage })))
-const ArticleDetailPage = lazy(() => import('./pages/ArticleDetailPage').then((m) => ({ default: m.ArticleDetailPage })))
-const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })))
+const LoginPage = lazyPage(['/login'], () => import('./pages/LoginPage').then((m) => m.LoginPage))
+const AboutPage = lazyPage(['/about'], () => import('./pages/AboutPage').then((m) => m.AboutPage))
+const ContactPage = lazyPage(['/contact'], () => import('./pages/ContactPage').then((m) => m.ContactPage))
+const PrivacyPage = lazyPage(['/privacy'], () => import('./pages/PrivacyPage').then((m) => m.PrivacyPage))
+const ProductsPage = lazyPage(['/products'], () => import('./pages/ProductsPage').then((m) => m.ProductsPage))
+const ProductDetailPage = lazyPage(['/products/:slug'], () => import('./pages/ProductDetailPage').then((m) => m.ProductDetailPage))
+const PortfolioPage = lazyPage(['/portfolio'], () => import('./pages/PortfolioPage').then((m) => m.PortfolioPage))
+const ProjectDetailPage = lazyPage(['/portfolio/:service/:slug', '/portfolio/:slug'], () => import('./pages/ProjectDetailPage').then((m) => m.ProjectDetailPage))
+const CommunityPage = lazyPage(['/community'], () => import('./pages/CommunityPage').then((m) => m.CommunityPage))
+const ArticlesPage = lazyPage(['/articles'], () => import('./pages/ArticlesPage').then((m) => m.ArticlesPage))
+const ArticleDetailPage = lazyPage(['/articles/:slug'], () => import('./pages/ArticleDetailPage').then((m) => m.ArticleDetailPage))
+const ProfilePage = lazyPage(['/account'], () => import('./pages/ProfilePage').then((m) => m.ProfilePage))
 
 /**
  * Chrome for the app routes (designer / admin / login): the shared `SiteHeader`

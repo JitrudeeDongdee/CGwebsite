@@ -321,7 +321,7 @@ Storage) and fully rendered body.
   is silent: the files exist and look plausible.
 - ⚠️ **`useEffect` does not run while prerendering**, so `CatalogProvider` takes an `initial` prop and the
   build hands it the rows it already fetched. Without it every prerendered page is an empty shop.
-- **Deliberately not hydration.** `main.tsx` keeps `createRoot`, which discards the prerendered DOM and
+- **Deliberately not hydration** (how it takes over: "Opening a page", 2026-12-24). `main.tsx` keeps `createRoot`, which discards the prerendered DOM and
   renders fresh. That costs one re-render and avoids the entire hydration-mismatch class: the HTML is
   built as Thai + light (the documented defaults) while a returning visitor may have chosen English or
   dark, and that cannot be known at build time.
@@ -1682,6 +1682,37 @@ Supersedes "a new storey is a deep COPY" (2026-11-13): a full copy was indisting
   shade is lighter (hemisphere 0.3 to 0.55). `HouseFinish` can set `raise` and `curtains`, else a sample gets the defaults.
 - Not in the price: balconies, stairs, garage door extras. The garage's area is counted like a room's.
 
+### Roof of the modern house, after the owner's aerial photo (2026-12-24)
+- `steppedRoof` now has a pale parapet all round with the deck lying down inside it (`deck`, 10 cm over the wall tops: closer flickers).
+  A framed balcony that lines up with the house loses its own lid; the raised roof runs out over it (`capped`).
+- New roof material `gravel`. Five rows of panels on both halves, and two grey units in the middle that the parapet hides from the front.
+- `acUnit` nearly as deep as it is wide draws a rooftop unit (`RooftopUnit`), otherwise the wall-side condenser as before.
+
+## Pictures of the models in the decorate menu (2026-12-24)
+Supersedes "the palette follows the view" (2026-11-12).
+- Furniture, garden, stairs and balcony tiles show a picture of the 3D model that gets placed, in 2D and 3D alike:
+  `public/plans/pieces/<kind>.webp` (47, about 100 kB, loaded lazily). Not product photos: only six kinds match something in the
+  shop, and the model is what lands in the house. The real product still shows on pressing a piece while looking.
+- Made by `node scripts/make-piece-pictures.mjs [kind...]` (dev server running), posed in `scripts/piece-studio.tsx`. Run it after adding a
+  piece or changing a model. A floor void, or a piece with no picture yet, shows its plan symbol.
+- Walls, doors and windows, and roof shapes keep their drawings.
+
+## Searching the furniture and garden menus (2026-12-24)
+Supersedes "Furniture is grouped the way the shop groups products" (2026-11-13): the menu lists pieces by room.
+- `src/ui/PieceMenu.tsx`: a search box and room buttons (living, bedroom, kitchen, bathroom, house; garden and outdoor in the garden tab).
+  Typing searches every piece in all menus, stairs included, in Thai and English whatever the page's language.
+- `src/ui/pieceSearch.ts` holds both lists to keep up when adding a piece: `PLACES` (its rooms; without one it lands under "house") and
+  `ALSO` (what else people call it, e.g. แอร์, ชักโครก).
+- `SearchField` is shared with the plan gallery. Doors, walls, roofs and styles have few choices, so no search.
+
+## The quote request in the designer reaches the team (2026-12-24)
+- Every request sent from `/design` had been refused: `SupabaseLeadRepository.create` read the row back, which RLS allows only to staff.
+  It now only inserts. A failed send keeps the form filled in and shows a message with our phone number.
+- A house with two storeys is stored as `plan` = ground floor plus `plan.floors` = every storey (one jsonb column, no migration).
+- The form no longer says the data stays in the browser; it links to `/privacy`.
+- Not done: `/admin/messages` does not draw the plan or change a request's status, and `notify-contact` covers `contact_messages` only,
+  so a new request notifies nobody.
+
 ## House style in front of every plan's name; file buttons in the toolbar (2026-12-24)
 - **`styleOf(finish)`** (`drawing/houseStyle.ts`) works the style out from the finish: modern, nordic, thai, cabin (`houseStyle.*`).
   Never written on a plan, so saved and drop-in plans get one too. Names in `templates.*` no longer repeat the style.
@@ -1769,7 +1800,7 @@ Supersedes "walls, doors and windows are still drawn in 2D only": only DRAWING a
 The owner's call: they are making new plans, and each one is to be a product with a price to press on. Overrides every mention above
 of the other samples, the two drop-in plans, and "all five published houses".
 - **Removed**: nine templates, both drop-in plans and their pictures (in git before this date). `modern-two-storey-10x9` stays.
-- **Eight pieces it does not use are `retired`** in `FIXTURE_CATALOG`: out of the menu, but still drawn, because saved plans have them.
+- **Eight pieces it does not use are `retired`** in `FIXTURE_CATALOG`: out of the menu and its search, but still drawn, because saved plans have them.
 - **Ten products are hidden, not deleted** (`published` off in the back office): the four small houses, chest freezer, washing machine,
   microwave, rice cooker, kettle, electric car. They are out of `catalog/products.ts` too, which is what shows before Supabase answers.
 - **A new sample house needs**: an entry in `templates.ts`, its picture (`make-plan-previews`), and a house product whose slug is its id.
@@ -1784,6 +1815,25 @@ of the other samples, the two drop-in plans, and "all five published houses".
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.
+
+## Opening a page: no blank, no spinner, photos from blurred to sharp (2026-12-24)
+The owner's report: every page opens slowly. Measured on the live site (slow 4G, 4x CPU), the static HTML was there in under
+a second but was not what people saw. Still `createRoot`, not hydration.
+- **The static pages themselves opened on a spinner.** Above 12.8 kB React writes the Suspense fallback in place and hides the
+  page for a script to move. `progressiveChunkSize: Infinity` in `entry-server.tsx`; `prerender.mjs` now fails on that markup.
+- **The app waits until it can draw the whole page** (`main.tsx`): the page's code (`routing/lazyPage.tsx`) and the content the
+  page was built from (`assets/2/site-<hash>.json`, `boot/snapshot.ts`, 3 s limit, then the bundled seed). Before, it showed a
+  spinner, then the seed's old products and prices, then the real ones. A new public route goes in `App.tsx` with `lazyPage`,
+  and in `pageFile()` in `prerender.mjs` if it is prerendered.
+- **Blurred previews**: a 16px WebP of each cover (about 120 characters) made at build time with `sharp`, in the HTML and the
+  snapshot (`ui/imageMemory.ts`, `SmartImage preview`). A photo uploaded since the last deploy shows the grey shimmer.
+- `boot/handover.ts` keeps loaded photos, running downloads and the scroll position when the app takes over.
+- Large photos use `photoSrcSet` everywhere, the gallery strip uses the 400px copies (it loaded originals), and a carousel
+  loads only the next slide. Other pages' code is fetched once a page has settled.
+- `/assets/*` is cached for a year (`functions/_middleware.ts`). `/design`, sign-in and admin show a logo until the app starts.
+- Same test server, before and after: layout shift 0.40-0.80 to 0 on home, about, products and portfolio; portfolio photos
+  sharp at about 4 s instead of 6 to 6.7 s; first paint of `/portfolio` 0.74 s instead of 1.06 s (mean of 4).
+- Left: about 345 kB of scripts per page, and the home hero is sharp at about 7 s on slow 4G (blurred from 1.1 s).
 
 ## Current state
 **Article covers + diagrams + navbar link + a shareable 3D sample — branch `claude/articles-visuals-nav-3d`, opened as a PR for a human to merge (2026-12-14).** On top of the three new articles: each knock-down-house article now carries a real cover photo and one hand-drawn theme-aware bilingual SVG diagram; `/articles` is in the header nav; and the budget article links to a built-in 3D sample house (`/design/t/budget-1bed-6x4`) that opens for logged-out readers. All article-schema additions are append-only/optional. See the "Article covers, hand-drawn diagrams…" section above for details and verification (build + lint exit 0; browser-verified in light/dark and logged-out).

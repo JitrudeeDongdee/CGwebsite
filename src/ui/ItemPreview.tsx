@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useTheme } from '@mui/material/styles'
 import type { HouseFinish } from '../drawing/houseStyle'
 import { ROOF_FINISH, WALL_FINISH } from '../drawing/materials'
@@ -307,127 +308,43 @@ export function WallTypePreview({ thickness }: { thickness?: number }) {
   )
 }
 
-/** Standing height of each piece, for the isometric preview. */
-const FIXTURE_HEIGHT: Partial<Record<FixtureKind, number>> = {
-  column: 1.2,
-  bedDouble: 0.55,
-  bedSingle: 0.55,
-  sofa: 0.85,
-  sofaL: 0.85,
-  table: 0.75,
-  coffeeTable: 0.4,
-  chair: 0.85,
-  diningRound: 0.78,
-  kitchen: 0.9,
-  fridge: 1.2,
-  wardrobe: 1.2,
-  nightstand: 0.5,
-  toilet: 0.78,
-  sink: 0.85,
-  shower: 1.2,
-  tv: 1.2,
-  campChair: 0.8,
-  firePit: 0.4,
-  floorVoid: 0.02,
-  pool: 0.1,
-  patio: 0.06,
-  steppingStones: 0.06,
-  hedge: 1,
-  shrub: 0.7,
-  grassClump: 0.9,
-  planterBed: 0.5,
-  tree: 2,
-  gardenLight: 0.4,
-  fencePanel: 1.6,
-  lounger: 0.4,
-  outdoorSofa: 0.75,
-  outdoorChair: 0.75,
-  outdoorTable: 0.35,
-  outdoorDining: 0.75,
-  bbq: 1,
-  solar: 0.2,
-  acUnit: 0.75,
-  diningSet: 0.75,
-  island: 0.95,
-  rug: 0.03,
-  plantPot: 1.5,
-  floorLamp: 1.6,
-  balcony: 1,
-  balconyFrame: 1.6,
-}
-
-/** The same 2:1 isometric the plan thumbnails use. */
-const ISO_COS = 0.866
-const ISO_SIN = 0.5
-
 /**
- * What a fixture looks like in the palette.
- *
- * It follows the view: the plan symbol while the plan is on screen, and a
- * little isometric of the same piece once the 3D view is. Picking furniture
- * off a row of identical rectangles told nobody anything, and a 3D view with
- * flat plan symbols beside it reads as two different tools.
+ * What a piece looks like in the menu: a photograph of the very model that gets
+ * placed, in the plan as well as in 3D, since the plan symbols of a tree and a
+ * shrub are both a circle. The symbol stands in for a floor void, which has
+ * nothing to photograph, and for a piece added since the pictures were taken
+ * (scripts/make-piece-pictures.mjs).
  */
-export function FixturePreview({ kind, view = '2d' }: { kind: FixtureKind; view?: '2d' | '3d' }) {
+export function FixturePreview({ kind }: { kind: FixtureKind }) {
   const theme = useTheme()
-  const spec = fixtureSpec(kind)
-  const ink = spec.solid ? theme.scene.wall : theme.scene.dimension
-
-  if (view === '2d') {
-    const scale = Math.min((BOX - 8) / spec.width, (BOX - 8) / spec.depth)
+  const [missing, setMissing] = useState(kind === 'floorVoid')
+  if (!missing) {
     return (
-      <svg width={BOX} height={BOX} style={{ flexShrink: 0 }} aria-hidden>
-        <g transform={`translate(${BOX / 2} ${BOX / 2}) scale(${scale})`} opacity={0.85}>
-          <FixtureSymbol
-            kind={kind}
-            width={spec.width}
-            depth={spec.depth}
-            ink={ink}
-            stroke={1 / scale}
-          />
-        </g>
-      </svg>
+      <img
+        src={`${import.meta.env.BASE_URL}plans/pieces/${kind}.webp`}
+        alt=""
+        width={192}
+        height={192}
+        loading="lazy"
+        draggable={false}
+        onError={() => setMissing(true)}
+        style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+      />
     )
   }
 
-  const h = FIXTURE_HEIGHT[kind] ?? 0.8
-  const spread = spec.width + spec.depth
-  const scale = Math.min((BOX - 6) / (spread * ISO_COS), (BOX - 6) / (spread * ISO_SIN + h))
-  const project = (px: number, py: number): [number, number] => [
-    (px - py) * ISO_COS * scale,
-    (px + py) * ISO_SIN * scale,
-  ]
-
-  const hw = spec.width / 2
-  const hd = spec.depth / 2
-  const lift = h * scale
-  const base = [project(-hw, -hd), project(hw, -hd), project(hw, hd), project(-hw, hd)]
-  const top = base.map(([bx, by]) => [bx, by - lift] as [number, number])
-  const poly = (pts: [number, number][]) => pts.map(([px, py]) => `${px},${py}`).join(' ')
-
-  // Centre the whole solid, which reaches `lift` above the footprint.
-  const midY = (-lift + hd * 2 * ISO_SIN * scale) / 2
-
+  const spec = fixtureSpec(kind)
+  const scale = Math.min((BOX - 8) / spec.width, (BOX - 8) / spec.depth)
   return (
-    <svg width={BOX} height={BOX} style={{ flexShrink: 0 }} aria-hidden>
-      <g transform={`translate(${BOX / 2} ${BOX / 2 - midY})`}>
-        {/* The two faces turned towards the viewer, then the top with the
-            plan symbol laid on it. */}
-        <polygon points={poly([base[3], base[2], top[2], top[3]])} fill={ink} opacity={0.2} />
-        <polygon points={poly([base[2], base[1], top[1], top[2]])} fill={ink} opacity={0.32} />
-        <polygon points={poly(top)} fill={ink} opacity={0.08} stroke={ink} strokeWidth={1} />
-        <g
-          transform={`translate(0 ${-lift}) matrix(${ISO_COS * scale} ${ISO_SIN * scale} ${-ISO_COS * scale} ${ISO_SIN * scale} 0 0)`}
-          opacity={0.9}
-        >
-          <FixtureSymbol
-            kind={kind}
-            width={spec.width}
-            depth={spec.depth}
-            ink={ink}
-            stroke={1 / scale}
-          />
-        </g>
+    <svg width={BOX} height={BOX} style={{ flexShrink: 0, transform: 'scale(1.4)' }} aria-hidden>
+      <g transform={`translate(${BOX / 2} ${BOX / 2}) scale(${scale})`} opacity={0.85}>
+        <FixtureSymbol
+          kind={kind}
+          width={spec.width}
+          depth={spec.depth}
+          ink={spec.solid ? theme.scene.wall : theme.scene.dimension}
+          stroke={1 / scale}
+        />
       </g>
     </svg>
   )

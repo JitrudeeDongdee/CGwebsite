@@ -14,8 +14,9 @@ import { useLocalized } from '../catalog/useLocalized'
 import { getArticle, useArticleDate } from '../content/articles'
 import { ArticleDiagram } from '../content/ArticleDiagrams'
 import { CONTACT_CHANNELS, contactHref, contactValue } from '../content/contact'
-import { imageUrl } from '../supabase/storage'
+import { imageUrl, photoSrcSet } from '../supabase/storage'
 import { SmartImage } from '../ui/SmartImage'
+import { previewFor } from '../ui/imageMemory'
 import { useSeo } from '../seo/useSeo'
 
 ensureMarketingI18n()
@@ -100,6 +101,9 @@ export function ArticleDetailPage() {
           >
             <SmartImage
               src={coverSrc}
+              srcSet={photoSrcSet(article.cover?.src)}
+              sizes="(min-width: 760px) 712px, 100vw"
+              preview={previewFor(article.cover?.src)}
               alt={L(article.cover.alt)}
               eager
               intrinsicWidth={1600}

@@ -9,8 +9,9 @@ import { ensureMarketingI18n } from '../marketing/i18n'
 import { CATEGORY_META } from '../catalog/categories'
 import { useLocalized } from '../catalog/useLocalized'
 import { ARTICLES, useArticleDate } from '../content/articles'
-import { imageUrl } from '../supabase/storage'
+import { imageUrl, photoSrcSet } from '../supabase/storage'
 import { SmartImage } from '../ui/SmartImage'
+import { previewFor } from '../ui/imageMemory'
 import { useSeo } from '../seo/useSeo'
 
 ensureMarketingI18n()
@@ -68,6 +69,9 @@ export function ArticlesPage() {
                   <Box sx={{ borderRadius: 2, overflow: 'hidden', aspectRatio: '16 / 9', bgcolor: 'action.hover' }}>
                     <SmartImage
                       src={imageUrl(a.cover.src)}
+                      srcSet={photoSrcSet(a.cover.src)}
+                      sizes="(min-width: 900px) 520px, 100vw"
+                      preview={previewFor(a.cover.src)}
                       alt={L(a.cover.alt)}
                       intrinsicWidth={1600}
                       intrinsicHeight={900}

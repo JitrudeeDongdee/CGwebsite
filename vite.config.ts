@@ -182,7 +182,8 @@ export default defineConfig(({ mode }) => ({
   // hashes, so a browser that cached a bad response under one keeps it until
   // that file changes; a new folder is the only way to reach it. Must stay
   // under assets/, which functions/_middleware.ts guards.
-  build: { assetsDir: 'assets/2' },
+  // The manifest tells scripts/prerender.mjs which files each page needs.
+  build: { assetsDir: 'assets/2', manifest: true },
   // Honour the PORT the launcher assigns (autoPort); fall back to Vite's default.
   server: { port: process.env.PORT ? Number(process.env.PORT) : undefined },
 }))

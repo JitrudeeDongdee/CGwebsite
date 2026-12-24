@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef } from 'react'
+import { Suspense, useLayoutEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink, Outlet, useLocation } from 'react-router-dom'
 import Box from '@mui/material/Box'
@@ -11,6 +11,7 @@ import { RouteFallback } from '../ui/RouteFallback'
 import { contactHref, contactLabel, contactValue, footerChannels } from '../content/contact'
 import { trackContactClick } from '../analytics/ga'
 import { CookieSettingsLink } from '../consent/CookieConsent'
+import { takeScroll } from '../boot/handover'
 import { ensureMarketingI18n } from './i18n'
 
 ensureMarketingI18n()
@@ -22,12 +23,13 @@ export function MarketingLayout() {
   // The marketing shell scrolls inside its own container (body is locked for the
   // designer), so route changes don't reset the browser's scroll — reset it here,
   // otherwise clicking a card mid-page lands the next page mid-page too.
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ top: 0 })
+  // On the first load it goes to where the visitor had scrolled the static page.
+  useLayoutEffect(() => {
+    scrollRef.current?.scrollTo({ top: takeScroll() })
   }, [pathname])
 
   return (
-    <Box ref={scrollRef} sx={{ height: '100vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
+    <Box ref={scrollRef} data-page-scroll sx={{ height: '100vh', overflowY: 'auto', display: 'flex', flexDirection: 'column', bgcolor: 'background.default' }}>
       <SiteHeader />
       <Box component="main" sx={{ flexGrow: 1 }}>
         <Suspense fallback={<RouteFallback />}>

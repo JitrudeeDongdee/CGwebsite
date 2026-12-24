@@ -94,7 +94,7 @@ export function ProductDetailPage() {
       <Box sx={{ display: 'grid', gap: { xs: 3, md: 5 }, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, mt: 2, alignItems: 'start' }}>
         <Stack spacing={2} sx={{ minWidth: 0 }}>
           <Paper elevation={0} sx={{ borderRadius: 3, border: 1, borderColor: 'divider', overflow: 'hidden' }}>
-            <CatalogImage src={heroImage} category={product.category} alt={L(product.name)} ratio="4 / 3" />
+            <CatalogImage src={heroImage} category={product.category} alt={L(product.name)} ratio="4 / 3" eager responsive sizes="(min-width: 900px) 546px, 100vw" />
           </Paper>
           {template && (
             <HouseModelCard
