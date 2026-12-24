@@ -10,6 +10,7 @@ import { Balcony, type ShellLook } from './Balcony'
 import { GardenPiece } from './Garden'
 import { InteractionContext, isBehind, usePress, type Action } from './interact'
 import { Hinged } from './Moving'
+import { Armchair, Bathtub, Bed, Closet, Counter, Desk, Nightstand, Shelf, Sofa, SofaL, Vanity } from './Interior'
 import { isSold } from '../catalog/forFixture'
 import { Flames } from './Flames'
 
@@ -28,7 +29,7 @@ import { Flames } from './Flames'
  * same way in 3D.
  */
 
-interface Palette {
+export interface Palette {
   wood: THREE.Material
   fabric: THREE.Material
   linen: THREE.Material
@@ -37,6 +38,11 @@ interface Palette {
   worktop: THREE.Material
   recess: THREE.Material
   glass: THREE.Material
+  /** Cushions, throws and chair seats. */
+  accent: THREE.Material
+  shade: THREE.Material
+  mirror: THREE.Material
+  water: THREE.Material
 }
 
 function usePalette(): Palette {
@@ -44,11 +50,15 @@ function usePalette(): Palette {
     const make = (color: string, roughness: number, metalness = 0) =>
       new THREE.MeshStandardMaterial({ color, roughness, metalness })
     return {
-      wood: make('#8A5A32', 0.6),
-      fabric: make('#6E7B84', 0.9),
+      wood: make('#B08A62', 0.6),
+      fabric: make('#CDC4B6', 0.95),
       linen: make('#ECE8E0', 0.85),
       ceramic: make('#F6F6F4', 0.2),
       metal: make('#A8AEB4', 0.3, 0.8),
+      accent: make('#8C7F70', 0.95),
+      shade: new THREE.MeshStandardMaterial({ color: '#F6EAD2', roughness: 0.9, emissive: '#FFC27A', emissiveIntensity: 0.35 }),
+      mirror: make('#DDE6EA', 0.04, 0.95),
+      water: make('#BFE0EA', 0.08),
       worktop: make('#3C4042', 0.35),
       recess: make('#2E3134', 0.7),
       glass: new THREE.MeshStandardMaterial({
@@ -93,57 +103,6 @@ function Box({
     <mesh position={at} material={material} castShadow={cast} receiveShadow>
       <boxGeometry args={size} />
     </mesh>
-  )
-}
-
-function Bed({ w, d, p, pillows }: PieceProps & { pillows: 1 | 2 }) {
-  return (
-    <>
-      <Box size={[w, 0.28, d]} at={[0, 0.14, 0]} material={p.wood} />
-      <Box size={[w - 0.08, 0.2, d - 0.1]} at={[0, 0.38, 0]} material={p.linen} />
-      {/* Headboard, at the back of the footprint. */}
-      <Box size={[w, 0.8, 0.08]} at={[0, 0.4, -(d / 2 - 0.04)]} material={p.wood} />
-      {pillows === 2 ? (
-        [-1, 1].map((side) => (
-          <Box
-            key={side}
-            size={[w * 0.44, 0.12, 0.34]}
-            at={[side * w * 0.24, 0.54, -(d / 2 - 0.32)]}
-            material={p.linen}
-          />
-        ))
-      ) : (
-        <Box size={[w * 0.72, 0.12, 0.34]} at={[0, 0.54, -(d / 2 - 0.32)]} material={p.linen} />
-      )}
-      {/* Blanket folded over the foot of the bed. */}
-      <Box size={[w - 0.04, 0.08, d * 0.5]} at={[0, 0.52, d * 0.2]} material={p.fabric} />
-    </>
-  )
-}
-
-function Sofa({ w, d, p }: PieceProps) {
-  const seatW = (w - 0.4) / 2 - 0.04
-  return (
-    <>
-      <Box size={[w, 0.34, d]} at={[0, 0.17, 0]} material={p.fabric} />
-      <Box size={[w, 0.52, 0.18]} at={[0, 0.6, -(d / 2 - 0.09)]} material={p.fabric} />
-      {[-1, 1].map((side) => (
-        <Box
-          key={side}
-          size={[0.17, 0.26, d]}
-          at={[side * (w / 2 - 0.085), 0.47, 0]}
-          material={p.fabric}
-        />
-      ))}
-      {[-1, 1].map((side) => (
-        <Box
-          key={`cushion${side}`}
-          size={[seatW, 0.14, d - 0.26]}
-          at={[side * (seatW / 2 + 0.02), 0.42, 0.06]}
-          material={p.linen}
-        />
-      ))}
-    </>
   )
 }
 
@@ -218,42 +177,6 @@ function Sink({ w, d, p }: PieceProps) {
   )
 }
 
-
-function SofaL({ w, d, p }: PieceProps) {
-  const seat = 0.95
-  const armX = w / 2 - 0.09
-  return (
-    <>
-      {/* Main run along the back, return down the left — the way the corner
-          sofa sits in the drawing this plan came from. */}
-      <Box size={[w, 0.34, seat]} at={[0, 0.17, -(d / 2 - seat / 2)]} material={p.fabric} />
-      <Box size={[w, 0.52, 0.18]} at={[0, 0.6, -(d / 2 - 0.09)]} material={p.fabric} />
-      <Box
-        size={[seat, 0.34, d - seat]}
-        at={[-(w / 2 - seat / 2), 0.17, (d - seat) / 2 - (d / 2 - seat)]}
-        material={p.fabric}
-      />
-      <Box
-        size={[0.18, 0.52, d - seat]}
-        at={[-armX, 0.6, (d - seat) / 2 - (d / 2 - seat)]}
-        material={p.fabric}
-      />
-      {[-1, 0, 1].map((slot) => (
-        <Box
-          key={slot}
-          size={[w / 3.4, 0.14, seat - 0.2]}
-          at={[slot * (w / 3.2), 0.42, -(d / 2 - seat / 2)]}
-          material={p.linen}
-        />
-      ))}
-      <Box
-        size={[seat - 0.2, 0.14, d - seat - 0.1]}
-        at={[-(w / 2 - seat / 2), 0.42, (d - seat) / 2 - (d / 2 - seat)]}
-        material={p.linen}
-      />
-    </>
-  )
-}
 
 function CoffeeTable({ w, d, p }: PieceProps) {
   return (
@@ -481,16 +404,6 @@ function Wardrobe({ w, d, p, on }: PieceProps & { on: boolean }) {
   )
 }
 
-function Nightstand({ w, d, p }: PieceProps) {
-  return (
-    <>
-      <Box size={[w, 0.5, d]} at={[0, 0.25, 0]} material={p.wood} />
-      <Box size={[w - 0.06, 0.02, 0.02]} at={[0, 0.3, d / 2 + 0.005]} material={p.recess} cast={false} />
-      <Box size={[0.12, 0.025, 0.03]} at={[0, 0.17, d / 2 + 0.02]} material={p.metal} cast={false} />
-    </>
-  )
-}
-
 /**
  * A corner shower: tray, two glass panels and a head on the back wall. The
  * drawing shows a quarter-round enclosure; two flat panels read the same at
@@ -572,6 +485,20 @@ function Piece({
       return <Wardrobe w={w} d={d} p={p} on={on} />
     case 'nightstand':
       return <Nightstand w={w} d={d} p={p} />
+    case 'armchair':
+      return <Armchair w={w} d={d} p={p} />
+    case 'counter':
+      return <Counter w={w} d={d} p={p} />
+    case 'vanity':
+      return <Vanity w={w} d={d} p={p} />
+    case 'bathtub':
+      return <Bathtub w={w} d={d} p={p} />
+    case 'desk':
+      return <Desk w={w} d={d} p={p} />
+    case 'shelf':
+      return <Shelf w={w} d={d} p={p} />
+    case 'closet':
+      return <Closet w={w} d={d} p={p} />
     case 'shower':
       return <Shower w={w} d={d} p={p} />
     case 'tv':

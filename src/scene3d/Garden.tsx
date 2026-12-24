@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { DrawFixture } from '../drawing/types'
-import { solarGrid, stoneRun } from '../drawing/fixtures'
+import { solarGrid, stoneRun, seatsAlong, spread, stoolsAlong } from '../drawing/fixtures'
 import { GrassClumps, Hedges, Shrubs, Trees, type Plant } from './Foliage'
 import { useSolid } from './Surfaces'
 import { Hinged } from './Moving'
@@ -38,7 +38,7 @@ export function useGroundMaterial(pattern: Parameters<typeof sharedMaterial>[0],
 
 type Size = [number, number, number]
 
-function Box({
+export function Box({
   size,
   at,
   material,
@@ -360,12 +360,12 @@ function useOutdoor(): Outdoor {
     frame: useSolid({ color: '#5F5A54', roughness: 0.55, metalness: 0.3 }),
     sling: useSolid({ color: '#B9B2A6', roughness: 0.9, metalness: 0 }),
     cushion: useSolid({ color: '#E9E4DA', roughness: 0.95, metalness: 0 }),
-    accent: useSolid({ color: '#8E9AA0', roughness: 0.95, metalness: 0 }),
+    accent: useSolid({ color: '#B5AA9A', roughness: 0.95, metalness: 0 }),
     teak: useSolid({ color: '#A98056', roughness: 0.6, metalness: 0 }),
   }
 }
 
-function Legs({ w, d, h, thick = 0.05, material }: { w: number; d: number; h: number; thick?: number; material: THREE.Material }) {
+export function Legs({ w, d, h, thick = 0.05, material }: { w: number; d: number; h: number; thick?: number; material: THREE.Material }) {
   return (
     <>
       {[-1, 1].flatMap((sx) =>
@@ -453,15 +453,16 @@ function LowTable({ w, d, m }: { w: number; d: number; m: Outdoor }) {
 function DiningSet({ w, d, top, frame, seat }: { w: number; d: number; top: THREE.Material; frame: THREE.Material; seat: THREE.Material }) {
   const tw = w * 0.86
   const td = d * 0.5
+  const seats = seatsAlong(w)
   return (
     <>
       <Box size={[tw, 0.045, td]} at={[0, 0.735, 0]} material={top} />
       <Legs w={tw - 0.1} d={td - 0.1} h={0.71} thick={0.06} material={frame} />
       {[-1, 1].flatMap((side) =>
-        [-1, 0, 1].map((slot) => (
+        spread(seats, tw * 0.96).map((x) => (
           <group
-            key={`${side}${slot}`}
-            position={[slot * tw * 0.32, 0, side * (d / 2 - 0.24)]}
+            key={`${side}${x}`}
+            position={[x, 0, side * (d / 2 - 0.24)]}
             rotation={[0, side > 0 ? Math.PI : 0, 0]}
           >
             <Legs w={0.46} d={0.44} h={0.44} thick={0.03} material={frame} />
@@ -608,8 +609,8 @@ function Island({ w, d, wood }: { w: number; d: number; wood: THREE.Material }) 
       {[-1, 1].map((side) => (
         <Box key={side} size={[0.05, 0.9, deep]} at={[side * (w / 2 - 0.025), 0.45, back]} material={stone} />
       ))}
-      {[-1, 0, 1].map((slot) => (
-        <group key={slot} position={[slot * w * 0.3, 0, d / 2 - 0.2]}>
+      {spread(stoolsAlong(w), w * 0.94).map((x) => (
+        <group key={x} position={[x, 0, d / 2 - 0.2]}>
           <Legs w={0.34} d={0.34} h={0.64} thick={0.025} material={steel} />
           <Box size={[0.38, 0.05, 0.36]} at={[0, 0.66, 0]} material={wood} soft={0.02} />
         </group>

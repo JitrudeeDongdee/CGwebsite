@@ -134,6 +134,13 @@ export type FixtureKind =
   | 'rug'
   | 'plantPot'
   | 'floorLamp'
+  | 'armchair'
+  | 'counter'
+  | 'vanity'
+  | 'bathtub'
+  | 'desk'
+  | 'shelf'
+  | 'closet'
 
 /**
  * A free-standing item placed on the plan — a structural column or a piece

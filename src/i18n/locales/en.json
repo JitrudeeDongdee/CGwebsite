@@ -213,6 +213,13 @@
     "rug": "Rug",
     "plantPot": "Potted plant",
     "floorLamp": "Floor lamp",
+    "armchair": "Armchair",
+    "counter": "Sink counter",
+    "vanity": "Vanity unit",
+    "bathtub": "Bathtub",
+    "desk": "Desk",
+    "shelf": "Shelves",
+    "closet": "Open closet",
     "floorVoid": "No floor here"
   },
   "rooms": {

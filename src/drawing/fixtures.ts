@@ -39,7 +39,7 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'sink', labelKey: 'fixtures.sink', width: 0.5, depth: 0.45, solid: false, group: 'sanitary' },
   // Added 2026-11-12 for the 12 m cabin sample, which needed every one of
   // these. Sizes are the real article, as above.
-  { kind: 'sofaL', labelKey: 'fixtures.sofaL', width: 2.6, depth: 1.7, solid: false, group: 'furniture', retired: true },
+  { kind: 'sofaL', labelKey: 'fixtures.sofaL', width: 2.6, depth: 1.7, solid: false, group: 'furniture' },
   { kind: 'coffeeTable', labelKey: 'fixtures.coffeeTable', width: 1, depth: 0.6, solid: false, group: 'furniture' },
   { kind: 'diningRound', labelKey: 'fixtures.diningRound', width: 1.4, depth: 1.4, solid: false, group: 'furniture', retired: true },
   { kind: 'chair', labelKey: 'fixtures.chair', width: 0.5, depth: 0.5, solid: false, group: 'furniture' },
@@ -71,10 +71,18 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'solar', labelKey: 'fixtures.solar', width: 3.4, depth: 1.75, solid: false, group: 'electronics' },
   { kind: 'acUnit', labelKey: 'fixtures.acUnit', width: 0.9, depth: 0.35, solid: false, group: 'electronics' },
   { kind: 'diningSet', labelKey: 'fixtures.diningSet', width: 2.2, depth: 1.9, solid: false, group: 'furniture' },
-  { kind: 'island', labelKey: 'fixtures.island', width: 2, depth: 1.3, solid: false, group: 'furniture', retired: true },
+  { kind: 'island', labelKey: 'fixtures.island', width: 2, depth: 1.3, solid: false, group: 'furniture' },
   { kind: 'rug', labelKey: 'fixtures.rug', width: 2.6, depth: 1.8, solid: false, group: 'furniture' },
   { kind: 'plantPot', labelKey: 'fixtures.plantPot', width: 0.6, depth: 0.6, solid: false, group: 'furniture' },
   { kind: 'floorLamp', labelKey: 'fixtures.floorLamp', width: 0.45, depth: 0.45, solid: false, group: 'furniture' },
+  // Indoors, after the furnished floor plan the owner sent.
+  { kind: 'armchair', labelKey: 'fixtures.armchair', width: 0.8, depth: 0.8, solid: false, group: 'furniture' },
+  { kind: 'counter', labelKey: 'fixtures.counter', width: 1.2, depth: 0.6, solid: false, group: 'furniture' },
+  { kind: 'desk', labelKey: 'fixtures.desk', width: 1.2, depth: 1, solid: false, group: 'furniture' },
+  { kind: 'shelf', labelKey: 'fixtures.shelf', width: 1.2, depth: 0.4, solid: false, group: 'furniture' },
+  { kind: 'closet', labelKey: 'fixtures.closet', width: 1.6, depth: 0.55, solid: false, group: 'furniture' },
+  { kind: 'vanity', labelKey: 'fixtures.vanity', width: 1, depth: 0.5, solid: false, group: 'sanitary' },
+  { kind: 'bathtub', labelKey: 'fixtures.bathtub', width: 1.7, depth: 0.75, solid: false, group: 'sanitary' },
   // Set against the outside of a wall, on the storey they open off.
   { kind: 'balcony', labelKey: 'fixtures.balcony', width: 3, depth: 1.2, solid: false, group: 'structure' },
   { kind: 'balconyFrame', labelKey: 'fixtures.balconyFrame', width: 4, depth: 1.2, solid: false, group: 'structure' },
@@ -89,6 +97,15 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
 /** Part of the house rather than something standing in it. */
 export function isBalcony(kind: FixtureKind): boolean {
   return kind === 'balcony' || kind === 'balconyFrame'
+}
+
+/** Chairs down each side of a dining table, and stools at an island. */
+export const seatsAlong = (width: number) => Math.max(1, Math.round(width / 0.7))
+export const stoolsAlong = (width: number) => Math.max(1, Math.round(width / 0.52))
+
+/** Centres of `count` things sharing a length equally, about zero. */
+export function spread(count: number, length: number): number[] {
+  return Array.from({ length: count }, (_, i) => ((i + 0.5) / count - 0.5) * length)
 }
 
 /** Slabs laid across a path, 60 cm apart: a stride. */
