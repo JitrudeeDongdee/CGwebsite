@@ -11,6 +11,7 @@ import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import StraightenIcon from '@mui/icons-material/Straighten'
 import SensorDoorIcon from '@mui/icons-material/SensorDoor'
+import YardIcon from '@mui/icons-material/Yard'
 import ChairIcon from '@mui/icons-material/Chair'
 import VillaIcon from '@mui/icons-material/Villa'
 import RoofingIcon from '@mui/icons-material/Roofing'
@@ -27,7 +28,7 @@ import { RailButton } from './RailButton'
 import { TOOLBAR } from './toolbarSpace'
 import type { FloatingLayout } from './useFloatingLayout'
 import { OPENING_PRESETS } from '../drawing/openings'
-import { FIXTURE_CATALOG, FIXTURE_GROUPS, type FixtureSpec } from '../drawing/fixtures'
+import { FIXTURE_CATALOG, FIXTURE_GROUPS, GARDEN_GROUPS, type FixtureSpec } from '../drawing/fixtures'
 import { HOUSE_STYLES } from '../drawing/houseStyle'
 import {
   EAVES_DEPTHS,
@@ -79,6 +80,7 @@ type TabId =
   | 'walls'
   | 'openings'
   | 'furniture'
+  | 'garden'
   | 'stairs'
   | 'paint'
   | 'style'
@@ -97,12 +99,16 @@ const PLAN_TABS: Tab[] = [
   { id: 'openings', labelKey: 'dock.openings', Icon: SensorDoorIcon },
   { id: 'stairs', labelKey: 'dock.stairs', Icon: StairsIcon },
   { id: 'furniture', labelKey: 'dock.furniture', Icon: ChairIcon },
+  { id: 'garden', labelKey: 'dock.garden', Icon: YardIcon },
   { id: 'paint', labelKey: 'dock.paint', Icon: BrushIcon },
   { id: 'summary', labelKey: 'dock.summary', Icon: CalculateIcon },
 ]
 
 const THREE_TABS: Tab[] = [
   { id: 'style', labelKey: 'dock.style', Icon: VillaIcon },
+  { id: 'furniture', labelKey: 'dock.furniture', Icon: ChairIcon },
+  { id: 'garden', labelKey: 'dock.garden', Icon: YardIcon },
+  { id: 'stairs', labelKey: 'dock.stairs', Icon: StairsIcon },
   { id: 'roof', labelKey: 'dock.roof', Icon: RoofingIcon },
   { id: 'surfaces', labelKey: 'dock.surfaces', Icon: FormatPaintIcon },
   { id: 'paint', labelKey: 'dock.paint', Icon: BrushIcon },
@@ -453,6 +459,7 @@ export function CatalogDock({
             key={id}
             label={t(labelKey)}
             Icon={Icon}
+            tight={tabs.length > 7}
             selected={open && id === active}
             onClick={() => {
               // Pressing the open category puts the house back in full
@@ -568,15 +575,15 @@ export function CatalogDock({
               </DockSection>
             )}
 
-            {active === 'furniture' && (
+            {(active === 'furniture' || active === 'garden') && (
               <>
                 <Typography variant="caption" color="text.secondary">
-                  {t('fixtures.hint')}
+                  {t(active === 'garden' ? 'fixtures.gardenHint' : 'fixtures.hint')}
                 </Typography>
                 {/* One drawer per group, in catalogue order. Sixteen pieces in
                     a single undivided grid meant hunting for the fridge among
                     the beds; the split is the one the shop already uses. */}
-                {FIXTURE_GROUPS.map((group) => {
+                {(active === 'garden' ? GARDEN_GROUPS : FIXTURE_GROUPS).map((group) => {
                   const items = FIXTURE_CATALOG.filter((spec) => spec.group === group.id)
                   if (items.length === 0) return null
                   return (
@@ -704,6 +711,13 @@ export function CatalogDock({
                   values={['none', 'low', 'high'] as const}
                   render={(item) => t(`building3d.raiseOpt.${item}`)}
                   onChange={(raise) => set({ raise })}
+                />
+                <PillRow
+                  label={t('building3d.yard')}
+                  value={options.yard ?? 'gravel'}
+                  values={['gravel', 'lawn'] as const}
+                  render={(item) => t(`building3d.yards.${item}`)}
+                  onChange={(yard) => set({ yard })}
                 />
 
                 <Stack>

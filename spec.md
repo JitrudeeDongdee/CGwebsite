@@ -1732,6 +1732,28 @@ Supersedes parts of "3D view - realism pass" and "Sky, reflections and planting"
   adds a light fill. In 3D a piece behind a wall is not picked up; one behind glass is.
 - Furniture on any storey can be dragged in 3D (was: only the storey being edited); the drag makes its storey the active one.
 
+## Modern garden, things that open, and products on furniture (2026-12-24)
+- **Garden**: dock tab "สวน" (pool, terrace, hedge, shrubs, trees, garden lights, fence) plus outdoor sets, solar, AC, 6-seat table, island, rug, lamp.
+  Models in `scene3d/Garden.tsx`. Ground pieces and `yard: gravel | lawn` use the stencil buffer so a pool cuts whatever lies under it.
+- **Dusk** joins day and night (`night: true, dusk: true`). `modern-two-storey-10x9` was redone after the owner's four photos.
+- **Taking the roof off no longer moves the camera** (supersedes the 2026-11-07 cutaway); "กลับมุมเริ่มต้น" does.
+- **Things open on a press in 3D**, looking or decorating (`scene3d/interact.ts`, `Moving.tsx`): doors, windows, sliders, garage, curtains, wardrobe,
+  fridge, TV, lamps, fire pit, barbecue. The state is the visitor's, never saved, and starts again with another plan.
+- **Furniture shows what the shop sells** (`ui/PieceCard.tsx`, `catalog/forFixture.ts`), only while looking: photo, price and a link in a new tab.
+  Matched by words in the product's Thai name within furniture/electronics, so name a new product "โซฟา ..." and it appears on every sofa.
+  No match offers "สอบถามสินค้านี้" (contact form, filled in). Never invent a price. On 24 Dec six kinds match (fridge, AC, solar, kitchen, wardrobe,
+  bed), all without a price, and no sofa is in the shop.
+- **Gallery cards are pictures of the 3D house**: `public/plans/previews/<id>.webp` from `node scripts/make-plan-previews.mjs [id...]` (dev server
+  running). Run it again after changing a sample or the look of the scene. A saved plan or a missing picture shows the drawn thumbnail.
+- Measured with the computer idle: 60 fps at 1440x900, about the same as before. A busy computer halves it, so check `uptime` first.
+
+### Decorating in 3D, and 3D first (2026-12-24)
+- **"ตกแต่ง" has เฟอร์นิเจอร์, สวน and บันได in 3D too** (`scene3d/Placer.tsx`). Pick a piece, it follows the pointer, a press sets it down, and the
+  menu then lets go of it (2D keeps it armed). It lands on the top storey on show; garden things on the ground, panels on the roof.
+- A piece for indoors takes the roof off and raises the camera to look in. "เสร็จ" puts the roof back; the camera stays.
+- A press on a piece while decorating offers turn and remove, plus open/shut if it has that. Walls, doors and windows are still drawn in 2D only.
+- **Picking a plan (sample, saved, uploaded) or opening `/design/<id>` shows 3D first.** A bare `/design` still opens the 2D sheet, to draw on.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.
@@ -1814,6 +1836,14 @@ is passed `rounded={false}`: two radii leave pale slivers at each corner.
 **Done in Phase 3 so far:** 3.1 schema, 3.2 RLS, 3.3 repositories (`SupabaseProduct/ProjectRepository` + seed fallback + `CatalogProvider` — marketing pages no longer import `PRODUCTS`/`PROJECTS` directly), catalog Storage bucket + `imageUrl()`. **Still pending:** 3.4 real Supabase Auth (still the localStorage mock), the full admin UI (only the dev-only portfolio import exists — products/pricing/leads screens + `AdminGuard` + staff-auth gate not built), and 3.6 RLS verification against the live API.
 
 Verification for the pushed branch: `tsc -b` clean, `oxlint` warnings-only (pre-existing fast-refresh `only-export-components`), rebased onto `origin/main` with no conflicts, `/home/contracting` + `/products?category=contracting` render with no console errors.
+
+**Modern two-storey house product (2026-12-24):** `modern-two-storey-10x9` (house, published), added through
+`/admin/products` from the designer sample of the same id. Areas in the specs come from `findRooms` (86.5 + 89.5 m2, garage
+included). Cover: the owner's reference picture the sample was modelled on (they confirmed the right to use it). Five more: 3D front
+by day, front at dusk, the back, and both floor plans, taken from the uncommitted garden
+version of the sample. Price 3,311,370 THB, labelled "(ราคาประเมิน)": the designer's
+standard-grade total, so it rests on the placeholder rates in `pricing/config.ts` and does not follow them when they change.
+The product page shows only the cover, and its "ปรับแบบนี้" button opens an empty `/design`, not this plan.
 
 **Solar kit product (2026-10-08):** `solar-on-grid-kit` (electronics, quote-only, published) was added straight
 into Supabase from the Page's only product post (cg9723, 2 Oct 2022). Specs copy the post's kit sizes

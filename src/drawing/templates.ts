@@ -284,7 +284,7 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
     depth: 9,
     // Ground: living, bathroom, store, garage. Upstairs has five more.
     expectedRooms: 4,
-    expectedOpenings: 9,
+    expectedOpenings: 14,
     finish: {
       roof: 'flat',
       pitch: 'low',
@@ -297,7 +297,8 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
       gableColor: undefined,
       frame: 'black',
       raise: 'none',
-      curtains: false,
+      curtains: true,
+      yard: 'lawn',
     },
     build: () =>
       buildFromSpec({
@@ -316,21 +317,29 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           [6.5, 8, 10, 8], // garage front, a metre back under the floor above
         ],
         openings: [
-          { x: 3.25, y: 9, width: 5.5, kind: 'door', sliding: true, tall: true, height: 2.4 },
+          { x: 2.6, y: 9, width: 4.6, kind: 'door', sliding: true, tall: true, height: 2.4 },
+          { x: 5.75, y: 9, width: 1, kind: 'door', height: 2.4 }, // front door
+          { x: 5.15, y: 0, width: 2.2, kind: 'door', sliding: true, tall: true, height: 2.4 }, // to the terrace
+          { x: 3, y: 0, width: 0.6, kind: 'window', tall: true, height: 2.4 }, // stairs
           { x: 8.25, y: 8, width: 2.8, kind: 'door', garage: true, height: 2.2 },
           { x: 6.5, y: 0.75, width: 0.7, kind: 'door' }, // bathroom
           { x: 6.5, y: 2.25, width: 0.8, kind: 'door' }, // store
           { x: 6.5, y: 3.7, width: 0.8, kind: 'door' }, // garage
           { x: 10, y: 0.75, width: 0.6, kind: 'window' },
+          { x: 10, y: 4.6, width: 0.6, kind: 'window', tall: true, height: 2.4 }, // garage
+          { x: 10, y: 6.4, width: 0.6, kind: 'window', tall: true, height: 2.4 },
           { x: 1, y: 0, width: 1, kind: 'window' }, // kitchen
-          { x: 5.2, y: 0, width: 1.2, kind: 'window' },
-          { x: 0, y: 4.9, width: 1.5, kind: 'window' }, // dining
+          { x: 0, y: 4, width: 0.6, kind: 'window', tall: true, height: 2.4 }, // dining
+          { x: 0, y: 5.4, width: 0.6, kind: 'window', tall: true, height: 2.4 },
         ],
         furniture: [
           { kind: 'tv', x: 0.35, y: 7.2, rotation: -Math.PI / 2 },
           { kind: 'coffeeTable', x: 2, y: 7.2, rotation: Math.PI / 2 },
           { kind: 'sofa', x: 3.5, y: 7.2, rotation: Math.PI / 2 },
-          { kind: 'diningRound', x: 1.8, y: 4.7 },
+          { kind: 'rug', x: 2.2, y: 7.2, rotation: Math.PI / 2 },
+          { kind: 'diningSet', x: 1.9, y: 4.6 },
+          { kind: 'plantPot', x: 0.5, y: 8.5 },
+          { kind: 'floorLamp', x: 3.6, y: 5.9 },
           { kind: 'kitchen', x: 0.42, y: 1.6, rotation: -Math.PI / 2 },
           { kind: 'fridge', x: 0.45, y: 3.2, rotation: -Math.PI / 2 },
           { kind: 'stairU', x: 3, y: 1.45 },
@@ -338,6 +347,42 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { kind: 'sink', x: 6.95, y: 0.36 },
           { kind: 'shower', x: 9.4, y: 0.6, rotation: Math.PI / 2 },
           { kind: 'wardrobe', x: 9.55, y: 2.25, rotation: Math.PI / 2 },
+          // The front: a terrace under the frame, stones to the door, a bed.
+          { kind: 'patio', x: 3.1, y: 9.7, width: 7.2, depth: 1.2 },
+          { kind: 'steppingStones', x: 5.75, y: 12.9, width: 1.3, depth: 5 },
+          { kind: 'planterBed', x: 1.9, y: 11.2, width: 5, depth: 1 },
+          { kind: 'gardenLight', x: 4.8, y: 11.4 },
+          { kind: 'gardenLight', x: 4.8, y: 14 },
+          { kind: 'planterBed', x: 10.75, y: 5.6, width: 6, depth: 0.9, rotation: Math.PI / 2 },
+          { kind: 'planterBed', x: -1.3, y: 5.2, width: 6, depth: 0.9, rotation: Math.PI / 2 },
+          { kind: 'tree', x: -2.6, y: 12.2, width: 2.6, depth: 2.6 },
+          { kind: 'tree', x: 12.2, y: 0.6, width: 2.2, depth: 2.2 },
+          // The back: terrace, then the pool, closed in by a hedge.
+          { kind: 'patio', x: 3.75, y: -2.25, width: 10.5, depth: 4.3 },
+          { kind: 'pool', x: 2.5, y: -6.4, width: 8, depth: 3.8 },
+          { kind: 'patio', x: 8.2, y: -6.4, width: 3.2, depth: 3.8 },
+          { kind: 'outdoorSofa', x: 0.8, y: -1, rotation: Math.PI },
+          { kind: 'outdoorTable', x: 0.8, y: -2.3 },
+          { kind: 'outdoorChair', x: -0.6, y: -2.4, rotation: -Math.PI / 2 },
+          { kind: 'outdoorChair', x: 2.2, y: -2.4, rotation: Math.PI / 2 },
+          { kind: 'outdoorDining', x: 5.6, y: -2.6 },
+          { kind: 'bbq', x: 8, y: -0.6, rotation: Math.PI },
+          { kind: 'lounger', x: 8.2, y: -5.4, rotation: Math.PI / 2 },
+          { kind: 'outdoorTable', x: 8.8, y: -6.4, width: 0.45, depth: 0.45 },
+          { kind: 'lounger', x: 8.2, y: -7.4, rotation: Math.PI / 2 },
+          { kind: 'hedge', x: 3.6, y: -9.2, width: 14 },
+          { kind: 'hedge', x: -3.1, y: -4.2, width: 9.2, rotation: Math.PI / 2 },
+          { kind: 'fencePanel', x: 11.1, y: -4.4, width: 10.8, rotation: Math.PI / 2 },
+          { kind: 'grassClump', x: 10.4, y: -5.2 },
+          { kind: 'grassClump', x: 10.4, y: -6.2 },
+          { kind: 'shrub', x: 10.4, y: -7.1 },
+          { kind: 'grassClump', x: 10.4, y: -3.4 },
+          { kind: 'shrub', x: 10.3, y: -2.4 },
+          { kind: 'tree', x: 10, y: -8.3 },
+          { kind: 'tree', x: -2.6, y: 1.4, width: 1.8, depth: 1.8 },
+          { kind: 'gardenLight', x: -2.3, y: -4 },
+          { kind: 'gardenLight', x: -2.3, y: -8 },
+          { kind: 'gardenLight', x: 6, y: -8.7 },
         ],
         labels: [
           { x: 5, y: 5.6, nameKey: 'rooms.living' },
@@ -374,11 +419,19 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { x: 10, y: 1.25, width: 0.6, kind: 'window' },
           { x: 10, y: 7.6, width: 1.2, kind: 'window' },
           { x: -0.5, y: 1.5, width: 1.2, kind: 'window' },
-          { x: 5.2, y: 0, width: 1.2, kind: 'window' },
+          { x: -0.5, y: 5.2, width: 0.6, kind: 'window', tall: true, height: 2.4 },
+          { x: -0.5, y: 7.6, width: 0.6, kind: 'window', tall: true, height: 2.4 },
+          { x: 3, y: 0, width: 0.6, kind: 'window', tall: true, height: 2.4 }, // stairs
+          { x: 5.15, y: 0, width: 2.2, kind: 'door', sliding: true, tall: true, height: 2.4 },
         ],
         furniture: [
           { kind: 'balconyFrame', x: 3, y: 9.65, width: 7.2, depth: 1.1 },
           { kind: 'balcony', x: 8.35, y: 9.65, width: 3.5, depth: 1.1 },
+          { kind: 'balcony', x: 5.1, y: -0.65, width: 3.2, depth: 1.1, rotation: Math.PI },
+          // On the roof, wherever they are drawn.
+          { kind: 'solar', x: 3, y: 3, width: 4.5, depth: 3.5 },
+          { kind: 'acUnit', x: 7.6, y: 1, rotation: Math.PI },
+          { kind: 'acUnit', x: 8.7, y: 1, rotation: Math.PI },
           { kind: 'bedDouble', x: 0.62, y: 6.4, rotation: -Math.PI / 2 },
           { kind: 'nightstand', x: -0.18, y: 5.3, rotation: -Math.PI / 2 },
           { kind: 'wardrobe', x: 0.7, y: 4.4, width: 2 },
@@ -593,7 +646,7 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { kind: 'sofa', x: 1.3, y: 0.7 },
           { kind: 'table', x: 3, y: 0.8 },
           { kind: 'kitchen', x: 4.6, y: 1.9, rotation: Math.PI, width: 2.4, depth: 0.55 },
-          { kind: 'bedDouble', x: 1.4, y: 3.2 },
+          { kind: 'bedDouble', x: 1.1, y: 3.15, rotation: -Math.PI / 2, width: 1.5 },
           { kind: 'wardrobe', x: 3.4, y: 3.6, rotation: Math.PI },
           { kind: 'toilet', x: 5.3, y: 3.4 },
           { kind: 'sink', x: 4.5, y: 3.6 },

@@ -730,6 +730,139 @@ export function nightDomeMap(): THREE.Texture {
   return texture
 }
 
+/**
+ * Just after sunset: deep blue overhead, pink low down and a warm glow where
+ * the sun went, with thin cloud catching the last of it.
+ */
+function duskCanvas(): HTMLCanvasElement {
+  const el = document.createElement('canvas')
+  el.width = 2048
+  el.height = 1024
+  const ctx = el.getContext('2d')
+  if (!ctx) throw new Error('2d canvas unavailable')
+  const g = ctx.createLinearGradient(0, 0, 0, 1024)
+  // Pulled down towards the horizon, like the day's (see `skyCanvas`).
+  g.addColorStop(0, '#22407F')
+  g.addColorStop(0.24, '#3A5FA3')
+  g.addColorStop(0.36, '#6C87BE')
+  g.addColorStop(0.43, '#A3A4C8')
+  g.addColorStop(0.475, '#D9B3BC')
+  g.addColorStop(0.498, '#F0C3A6')
+  g.addColorStop(0.504, '#6E6660')
+  g.addColorStop(1, '#3A3833')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 2048, 1024)
+
+  ctx.save()
+  ctx.beginPath()
+  ctx.rect(0, 0, 2048, 512)
+  ctx.clip()
+  for (const [x, strength] of [[1540, 0.75], [-508, 0.75]]) {
+    ctx.save()
+    ctx.translate(x, 512)
+    ctx.scale(3.4, 1)
+    const glow = ctx.createRadialGradient(0, 0, 0, 0, 0, 170)
+    glow.addColorStop(0, `rgba(255,190,130,${strength})`)
+    glow.addColorStop(0.5, `rgba(250,160,140,${strength * 0.35})`)
+    glow.addColorStop(1, 'rgba(240,150,160,0)')
+    ctx.fillStyle = glow
+    ctx.fillRect(-180, -180, 360, 180)
+    ctx.restore()
+  }
+  const rand = rng(5209)
+  ctx.filter = 'blur(7px)'
+  for (let i = 0; i < 46; i++) {
+    const y = 300 + rand() * 185
+    const x = rand() * 2048
+    const long = 90 + rand() * 260
+    ctx.fillStyle = `rgba(${225 + rand() * 30},${165 + rand() * 40},${185 + rand() * 30},${0.05 + rand() * 0.13})`
+    for (let k = 0; k < 4; k++) {
+      const [cx, cy] = [x + (rand() - 0.5) * long, y + (rand() - 0.5) * 12]
+      const [rx, ry] = [long * (0.3 + rand() * 0.4), 3 + rand() * 5]
+      // Again off either end, so the sky has no seam where it meets itself.
+      for (const wrap of [-2048, 0, 2048]) {
+        ctx.beginPath()
+        ctx.ellipse(cx + wrap, cy, rx, ry, 0, 0, Math.PI * 2)
+        ctx.fill()
+      }
+    }
+  }
+  ctx.restore()
+  return el
+}
+
+let dusk: SkyPhoto | null = null
+
+export function duskSky(): SkyPhoto {
+  if (dusk) return dusk
+  const canvas = duskCanvas()
+  const dome = new THREE.CanvasTexture(canvas)
+  dome.colorSpace = THREE.SRGBColorSpace
+  dome.wrapS = THREE.RepeatWrapping
+  dome.repeat.x = -1
+  const light = new THREE.CanvasTexture(canvas)
+  light.colorSpace = THREE.SRGBColorSpace
+  light.mapping = THREE.EquirectangularReflectionMapping
+  dusk = { dome, light }
+  return dusk
+}
+
+let ripples: THREE.Texture | null = null
+
+/** Small crossing waves as a normal map, seamless because every wave fits it whole. */
+export function rippleNormals(): THREE.Texture {
+  if (ripples) return ripples
+  const SIZE = 256
+  const rand = rng(6113)
+  const waves = Array.from({ length: 22 }, () => {
+    const [a, b] = [Math.round((rand() - 0.5) * 18), Math.round((rand() - 0.5) * 18)]
+    return { a, b: a || b ? b : 3, phase: rand() * Math.PI * 2, high: 1 / (2 + Math.hypot(a, b)) }
+  })
+  const data = new Uint8Array(SIZE * SIZE * 4)
+  for (let y = 0; y < SIZE; y++) {
+    for (let x = 0; x < SIZE; x++) {
+      let [dx, dy] = [0, 0]
+      for (const wave of waves) {
+        const slope = Math.cos(((wave.a * x + wave.b * y) / SIZE) * Math.PI * 2 + wave.phase) * wave.high
+        dx += slope * wave.a
+        dy += slope * wave.b
+      }
+      const n = new THREE.Vector3(-dx * 0.22, -dy * 0.22, 1).normalize()
+      data.set([(n.x * 0.5 + 0.5) * 255, (n.y * 0.5 + 0.5) * 255, (n.z * 0.5 + 0.5) * 255, 255], (y * SIZE + x) * 4)
+    }
+  }
+  const texture = new THREE.DataTexture(data, SIZE, SIZE)
+  texture.wrapS = THREE.RepeatWrapping
+  texture.wrapT = THREE.RepeatWrapping
+  texture.magFilter = THREE.LinearFilter
+  texture.minFilter = THREE.LinearMipmapLinearFilter
+  texture.generateMipmaps = true
+  texture.needsUpdate = true
+  ripples = texture
+  return texture
+}
+
+let glowMap: THREE.Texture | null = null
+
+/** A soft round falloff, for light lying on a surface. */
+export function glowTexture(): THREE.Texture {
+  if (glowMap) return glowMap
+  const el = document.createElement('canvas')
+  el.width = 128
+  el.height = 128
+  const ctx = el.getContext('2d')
+  if (!ctx) throw new Error('2d canvas unavailable')
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
+  g.addColorStop(0, 'rgb(255,255,255)')
+  g.addColorStop(0.25, 'rgb(130,130,130)')
+  g.addColorStop(0.6, 'rgb(28,28,28)')
+  g.addColorStop(1, 'rgb(0,0,0)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, 128, 128)
+  glowMap = new THREE.CanvasTexture(el)
+  return glowMap
+}
+
 /** Star positions on a dome of this radius. Seeded, so they never move. */
 export function starPositions(radius: number, count: number): Float32Array {
   const rand = rng(4099)

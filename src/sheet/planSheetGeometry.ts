@@ -55,6 +55,24 @@ export function sheetBounds(state: DrawingState): SheetBounds | null {
   )
 }
 
+/** The walls and everything placed round them: what a sheet has to show. */
+export function drawnBounds(state: DrawingState): SheetBounds | null {
+  const walls = sheetBounds(state)
+  if (!walls) return null
+  return state.fixtures.reduce<SheetBounds>((box, f) => {
+    const c = Math.abs(Math.cos(f.rotation))
+    const s = Math.abs(Math.sin(f.rotation))
+    const halfX = (f.width * c + f.depth * s) / 2
+    const halfY = (f.width * s + f.depth * c) / 2
+    return {
+      minX: Math.min(box.minX, f.x - halfX),
+      maxX: Math.max(box.maxX, f.x + halfX),
+      minY: Math.min(box.minY, f.y - halfY),
+      maxY: Math.max(box.maxY, f.y + halfY),
+    }
+  }, walls)
+}
+
 /** Distinct sorted coordinates, collapsing values within COORD_EPSILON. */
 function distinctCoords(values: number[]): number[] {
   const sorted = [...values].sort((a, b) => a - b)

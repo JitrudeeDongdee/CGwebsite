@@ -459,7 +459,7 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
  * flight rather than under it: a path running beneath a stair reads as a
  * mistake.
  */
-export function entryPathBoxes(units: OpeningUnit[], raise: number): WallBox[] {
+export function entryPathBoxes(units: OpeningUnit[], raise: number, taken: Bounds[] = []): WallBox[] {
   const exterior = entryDoors(units)
   // ONE path, to the widest exterior door — the main entrance. Every door
   // gets steps, because you have to get down from each of them, but a brick
@@ -474,10 +474,13 @@ export function entryPathBoxes(units: OpeningUnit[], raise: number): WallBox[] {
   const steps = Math.max(1, Math.round(raise / 0.17)) * 0.3
   const RUN = 3.2
 
-  return doors.map((door) => {
+  return doors.flatMap((door) => {
     const out = door.outward!
+    // The garden already has something laid there.
+    const [px, pz] = [door.x + out.x * (steps + 0.6), door.z + out.z * (steps + 0.6)]
+    if (taken.some((r) => px > r.minX && px < r.maxX && pz > r.minZ && pz < r.maxZ)) return []
     const away = steps + 0.1 + RUN / 2
-    return {
+    return [{
       id: `path-${door.id}`,
       x: door.x + out.x * away,
       y: 0.012,
@@ -487,7 +490,7 @@ export function entryPathBoxes(units: OpeningUnit[], raise: number): WallBox[] {
       height: 0.024,
       thickness: RUN,
       angle: door.angle,
-    }
+    }]
   })
 }
 

@@ -12,6 +12,7 @@ export function RailButton({
   selected = false,
   expanded,
   tip = 'left',
+  tight = false,
 }: {
   label: string
   /** What is written under the icon, when the full name breaks badly there. */
@@ -22,6 +23,8 @@ export function RailButton({
   /** For a button that opens a panel rather than picking a category. */
   expanded?: boolean
   tip?: 'left' | 'right'
+  /** One of so many that a full-height rail would not show them all. */
+  tight?: boolean
 }) {
   return (
     <Tooltip title={label} placement={tip}>
@@ -37,8 +40,8 @@ export function RailButton({
           width: { xs: 'auto', sm: 58 },
           // Thai labels wrap to two lines where English does not, so
           // the buttons are a fixed height rather than a ragged rail.
-          minHeight: 50,
-          py: 0.75,
+          minHeight: { xs: 50, sm: tight ? 42 : 50 },
+          py: { xs: 0.75, sm: tight ? 0.5 : 0.75 },
           borderRadius: 1.5,
           color: selected ? 'primary.main' : 'text.secondary',
           bgcolor: selected ? 'background.paper' : 'transparent',

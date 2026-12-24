@@ -9,15 +9,20 @@ import type { DrawFixture, FixtureKind, Point } from './types'
  * counterpart in the shop — nobody buys a structural column or a WC off the
  * products page — so they are the designer's own.
  */
-export type FixtureGroup = 'furniture' | 'electronics' | 'sanitary' | 'structure' | 'outdoor' | 'stairs'
+export type FixtureGroup = 'furniture' | 'electronics' | 'sanitary' | 'structure' | 'outdoor' | 'garden' | 'stairs'
 
 /** Drawer order in the furniture tab. Stairs are not here: they have their own. */
 export const FIXTURE_GROUPS: { id: FixtureGroup; labelKey: string }[] = [
   { id: 'furniture', labelKey: 'fixtures.groupFurniture' },
   { id: 'electronics', labelKey: 'fixtures.groupElectronics' },
   { id: 'sanitary', labelKey: 'fixtures.groupSanitary' },
-  { id: 'outdoor', labelKey: 'fixtures.groupOutdoor' },
   { id: 'structure', labelKey: 'fixtures.groupStructure' },
+]
+
+/** The drawers of the garden tab. */
+export const GARDEN_GROUPS: { id: FixtureGroup; labelKey: string }[] = [
+  { id: 'garden', labelKey: 'fixtures.groupGarden' },
+  { id: 'outdoor', labelKey: 'fixtures.groupOutdoor' },
 ]
 
 export interface FixtureSpec {
@@ -57,9 +62,33 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   // The terrace in the reference render: folding chairs round a fire pit.
   { kind: 'campChair', labelKey: 'fixtures.campChair', width: 0.7, depth: 0.7, solid: false, group: 'outdoor' },
   { kind: 'firePit', labelKey: 'fixtures.firePit', width: 0.9, depth: 0.9, solid: false, group: 'outdoor' },
+  // What stands round the owner's reference photos of a modern house.
+  { kind: 'pool', labelKey: 'fixtures.pool', width: 8, depth: 4, solid: false, group: 'garden' },
+  { kind: 'patio', labelKey: 'fixtures.patio', width: 4, depth: 3, solid: false, group: 'garden' },
+  { kind: 'steppingStones', labelKey: 'fixtures.steppingStones', width: 1.1, depth: 4, solid: false, group: 'garden' },
+  { kind: 'hedge', labelKey: 'fixtures.hedge', width: 3, depth: 0.7, solid: false, group: 'garden' },
+  { kind: 'shrub', labelKey: 'fixtures.shrub', width: 0.8, depth: 0.8, solid: false, group: 'garden' },
+  { kind: 'grassClump', labelKey: 'fixtures.grassClump', width: 0.9, depth: 0.9, solid: false, group: 'garden' },
+  { kind: 'planterBed', labelKey: 'fixtures.planterBed', width: 3, depth: 0.9, solid: false, group: 'garden' },
+  { kind: 'tree', labelKey: 'fixtures.tree', width: 2.4, depth: 2.4, solid: false, group: 'garden' },
+  { kind: 'gardenLight', labelKey: 'fixtures.gardenLight', width: 0.25, depth: 0.25, solid: false, group: 'garden' },
+  { kind: 'fencePanel', labelKey: 'fixtures.fencePanel', width: 2.4, depth: 0.12, solid: false, group: 'garden' },
+  { kind: 'lounger', labelKey: 'fixtures.lounger', width: 0.7, depth: 1.95, solid: false, group: 'outdoor' },
+  { kind: 'outdoorSofa', labelKey: 'fixtures.outdoorSofa', width: 2.1, depth: 0.85, solid: false, group: 'outdoor' },
+  { kind: 'outdoorChair', labelKey: 'fixtures.outdoorChair', width: 0.8, depth: 0.8, solid: false, group: 'outdoor' },
+  { kind: 'outdoorTable', labelKey: 'fixtures.outdoorTable', width: 1.2, depth: 0.65, solid: false, group: 'outdoor' },
+  { kind: 'outdoorDining', labelKey: 'fixtures.outdoorDining', width: 2.2, depth: 1.9, solid: false, group: 'outdoor' },
+  { kind: 'bbq', labelKey: 'fixtures.bbq', width: 1.4, depth: 0.6, solid: false, group: 'outdoor' },
+  { kind: 'solar', labelKey: 'fixtures.solar', width: 3.4, depth: 1.75, solid: false, group: 'electronics' },
+  { kind: 'acUnit', labelKey: 'fixtures.acUnit', width: 0.9, depth: 0.35, solid: false, group: 'electronics' },
+  { kind: 'diningSet', labelKey: 'fixtures.diningSet', width: 2.2, depth: 1.9, solid: false, group: 'furniture' },
+  { kind: 'island', labelKey: 'fixtures.island', width: 2, depth: 1.3, solid: false, group: 'furniture' },
+  { kind: 'rug', labelKey: 'fixtures.rug', width: 2.6, depth: 1.8, solid: false, group: 'furniture' },
+  { kind: 'plantPot', labelKey: 'fixtures.plantPot', width: 0.6, depth: 0.6, solid: false, group: 'furniture' },
+  { kind: 'floorLamp', labelKey: 'fixtures.floorLamp', width: 0.45, depth: 0.45, solid: false, group: 'furniture' },
   // Set against the outside of a wall, on the storey they open off.
-  { kind: 'balcony', labelKey: 'fixtures.balcony', width: 3, depth: 1.2, solid: false, group: 'outdoor' },
-  { kind: 'balconyFrame', labelKey: 'fixtures.balconyFrame', width: 4, depth: 1.2, solid: false, group: 'outdoor' },
+  { kind: 'balcony', labelKey: 'fixtures.balcony', width: 3, depth: 1.2, solid: false, group: 'structure' },
+  { kind: 'balconyFrame', labelKey: 'fixtures.balconyFrame', width: 4, depth: 1.2, solid: false, group: 'structure' },
   // 0.9 m wide with a 25 cm going, 16 risers to the next floor.
   { kind: 'stairStraight', labelKey: 'stairs.straight', width: 0.9, depth: 3.75, solid: false, group: 'stairs' },
   { kind: 'stairL', labelKey: 'stairs.l', width: 2.65, depth: 2.65, solid: false, group: 'stairs' },
@@ -73,15 +102,40 @@ export function isBalcony(kind: FixtureKind): boolean {
   return kind === 'balcony' || kind === 'balconyFrame'
 }
 
+/** Slabs laid across a path, 60 cm apart: a stride. */
+export function stoneRun(depth: number): { count: number; pitch: number; slab: number } {
+  const count = Math.max(1, Math.round(depth / 0.6))
+  const pitch = depth / count
+  return { count, pitch, slab: pitch * 0.72 }
+}
+
+/** Panels of about 1.13 x 1.75 m. */
+export function solarGrid(width: number, depth: number): { across: number; down: number } {
+  return {
+    across: Math.max(1, Math.round(width / 1.13)),
+    down: Math.max(1, Math.round(depth / 1.75)),
+  }
+}
+
+/**
+ * Lies flat, with other things standing on it: drawn first, picked last.
+ * Solar panels too: they are on the roof, over the rooms of the storey below.
+ */
+export function isGroundCover(kind: FixtureKind): boolean {
+  return kind === 'patio' || kind === 'rug' || kind === 'steppingStones' || kind === 'solar'
+}
+
 export function fixtureSpec(kind: FixtureKind): FixtureSpec {
   return FIXTURE_CATALOG.find((item) => item.kind === kind) ?? FIXTURE_CATALOG[0]
 }
 
 /**
  * Nearest fixture whose footprint contains the point, for click targeting.
- * Tested in the fixture's own rotated frame so a turned sofa still hits.
+ * Tested in the fixture's own rotated frame so a turned sofa still hits. A
+ * patio or rug only answers where nothing stands on it.
  */
 export function findFixtureAt(fixtures: DrawFixture[], point: Point): DrawFixture | null {
+  let cover: DrawFixture | null = null
   // Later fixtures draw on top, so hit-test them first.
   for (let i = fixtures.length - 1; i >= 0; i--) {
     const fixture = fixtures[i]
@@ -96,8 +150,9 @@ export function findFixtureAt(fixtures: DrawFixture[], point: Point): DrawFixtur
       Math.abs(localX) <= fixture.width / 2 &&
       Math.abs(localY) <= fixture.depth / 2
     ) {
-      return fixture
+      if (!isGroundCover(fixture.kind)) return fixture
+      cover ??= fixture
     }
   }
-  return null
+  return cover
 }

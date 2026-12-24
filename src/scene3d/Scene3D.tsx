@@ -1,10 +1,19 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { Canvas } from '@react-three/fiber'
 import { useTheme } from '@mui/material/styles'
+import Menu from '@mui/material/Menu'
+import MenuItem from '@mui/material/MenuItem'
+import Button from '@mui/material/Button'
+import { PieceCard } from '../ui/PieceCard'
+import { Placer } from './Placer'
+import type { FixtureKind } from '../drawing/types'
+import { useTranslation } from 'react-i18next'
+import { InteractionContext, type Action, type Interaction } from './interact'
 import { extend, useFrame, useThree, type ThreeElement } from '@react-three/fiber'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { DrawFixture } from '../drawing/types'
+import { fixtureSpec } from '../drawing/fixtures'
 import type { SurfacePattern } from '../drawing/materials'
 import {
   LEVEL_HEIGHT,
@@ -44,7 +53,9 @@ import { ContactShade, GrassTufts } from './Foliage'
 import { pointInPolygon } from '../drawing/rooms'
 import { EXTERIOR_WALL_THICKNESS } from '../drawing/wallOutline'
 import { OpeningsView } from './Openings'
-import { FurnitureView } from './Furniture'
+import { FurnitureView, type Resting } from './Furniture'
+import { useGroundMaterial } from './Garden'
+import { SteppedRoof } from './FlatRoof'
 import { floorHoles, holeOutline } from '../drawing/stairs'
 import type { ShellLook } from './Balcony'
 import { useFixtureDrag } from './useFixtureDrag'
@@ -102,6 +113,10 @@ export interface Building3DOptions {
   gableColor?: string
   /** After dark: moonlight, stars, and the lamps on in the house. */
   night: boolean
+  /** With `night`: just after sunset instead, the lamps on and the sky still light. */
+  dusk?: boolean
+  /** Chippings round the house, or grass up to its walls. */
+  yard?: 'gravel' | 'lawn'
 }
 
 /**
@@ -174,18 +189,10 @@ function Orbit({
   // `controls ?? own` expression is a fresh value every render, which makes
   // the effect below depend on something that always changes.
   const ref = useRef<OrbitControls>(null)
-  const wasCutaway = useRef(cutaway)
 
   useFrame(() => ref.current?.update())
 
-  // Move only when the customer takes the roof off or puts it back — never
-  // on a plan edit, which would yank the view out from under them mid-orbit.
-  useEffect(() => {
-    if (wasCutaway.current === cutaway) return
-    wasCutaway.current = cutaway
-    camera.position.set(...cameraFor(span, eaves, cutaway))
-    ref.current?.update()
-  }, [camera, cutaway, span, eaves])
+  // Taking the roof off or putting it back leaves the camera where it is.
 
   // The toolbar's zoom: nearer or further along the line of sight.
   useEffect(() => {
@@ -266,6 +273,48 @@ function faceOut<P extends string, U extends string>(
   return { [positionsKey]: p, [uvsKey]: t } as Record<P | U, number[]>
 }
 
+/** The roof's triangles, resting on the walls. */
+function roofMesh(
+  bounds: NonNullable<Building3D['bounds']>,
+  shape: RoofShape,
+  pitch: RoofPitch,
+  eaves: number,
+  overhang: number,
+) {
+  // Rest it on the OUTER face of the walls. From their centreline, the
+  // outer half of each wall came up through the slope as a pale stripe.
+  const half = EXTERIOR_WALL_THICKNESS / 2
+  const outer = {
+    minX: bounds.minX - half,
+    maxX: bounds.maxX + half,
+    minZ: bounds.minZ - half,
+    maxZ: bounds.maxZ + half,
+  }
+  // A flat one goes a hair above the wall tops, or it would share them.
+  return buildRoof(outer, shape, {
+    eaves: shape === 'flat' ? eaves + 0.01 : eaves,
+    pitch,
+    overhang: Math.max(0.02, overhang - half),
+  })
+}
+
+/** The roof's height and slope over a point, or null past its edge. */
+function roofOver(positions: number[], x: number, z: number): Resting | null {
+  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+  const down = new THREE.Ray(new THREE.Vector3(x, 100, z), new THREE.Vector3(0, -1, 0))
+  const hit = new THREE.Vector3()
+  let best: Resting | null = null
+  for (let i = 0; i + 8 < positions.length; i += 9) {
+    a.fromArray(positions, i)
+    b.fromArray(positions, i + 3)
+    c.fromArray(positions, i + 6)
+    if (!down.intersectTriangle(a, b, c, false, hit) || (best && best.y >= hit.y)) continue
+    const up = new THREE.Triangle(a, b, c).getNormal(new THREE.Vector3())
+    best = { y: hit.y, up: up.y < 0 ? up.negate() : up }
+  }
+  return best
+}
+
 function Roof({
   bounds,
   shape,
@@ -289,21 +338,7 @@ function Roof({
 }) {
   const mesh = useMemo(
     () => {
-      // Rest it on the OUTER face of the walls. From their centreline, the
-      // outer half of each wall came up through the slope as a pale stripe.
-      const half = EXTERIOR_WALL_THICKNESS / 2
-      const outer = {
-        minX: bounds.minX - half,
-        maxX: bounds.maxX + half,
-        minZ: bounds.minZ - half,
-        maxZ: bounds.maxZ + half,
-      }
-      // A flat one goes a hair above the wall tops, or it would share them.
-      const made = buildRoof(outer, shape, {
-        eaves: shape === 'flat' ? eaves + 0.01 : eaves,
-        pitch,
-        overhang: Math.max(0.02, overhang - half),
-      })
+      const made = roofMesh(bounds, shape, pitch, eaves, overhang)
       const x = (bounds.minX + bounds.maxX) / 2
       const z = (bounds.minZ + bounds.maxZ) / 2
       return {
@@ -589,8 +624,10 @@ function Ground({
   floors,
   raise,
   openings,
+  lawn,
 }: {
   bounds: Building3D['bounds']
+  lawn: boolean
   openings: Building3D['openings']
   footprints: Building3D['footprints']
   span: number
@@ -601,10 +638,10 @@ function Ground({
   raise: number
 }) {
   const ground = span * 30
-  const grass = useShared('grass', '#87A055')
+  const grass = useGroundMaterial('grass', '#87A055')
   // The yard in the reference render is pale chippings, not a paved slab —
   // the brick path is the only laid surface on it.
-  const paving = useShared('gravel', '#E6E2DA')
+  const paving = useGroundMaterial('gravel', '#E6E2DA')
   const floor = useShared('floorWood', '#C9A67C')
   const ceiling = useShared('paint', '#F4F1EA')
   // Only the field is tiled to its size; the apron and the floor slab show
@@ -636,6 +673,7 @@ function Ground({
       <mesh
         rotation={[-Math.PI / 2, 0, 0]}
         position={[centreX, -0.02, centreZ]}
+        // After the pools, which mark out where it is not to be drawn.
         material={grass}
         geometry={field}
         receiveShadow
@@ -645,13 +683,15 @@ function Ground({
         <>
           {/* Gravelled yard, wider than the house, so it stands in a plot
               rather than on a slab the exact size of itself. */}
-          <mesh
-            rotation={[-Math.PI / 2, 0, 0]}
-            position={[centreX, 0.005, centreZ]}
-            material={paving}
-            geometry={yard}
-            receiveShadow
-          />
+          {!lawn && (
+            <mesh
+              rotation={[-Math.PI / 2, 0, 0]}
+              position={[centreX, 0.005, centreZ]}
+              material={paving}
+              geometry={yard}
+              receiveShadow
+            />
+          )}
 
           <ContactShade
             area={footprints[0] ?? bounds}
@@ -745,14 +785,20 @@ function Furnishings({
   floors,
   furniture,
   look,
+  rest,
   orbit,
   onStart,
   onMove,
   onDrop,
+  onTurn,
+  onRemove,
 }: {
+  onTurn?: (fixtureId: string) => void
+  onRemove?: (fixtureId: string) => void
   floors: FloorPlan[]
   furniture: boolean
   look: ShellLook
+  rest: (fixture: DrawFixture, level: number) => Resting | null | undefined
   orbit: React.RefObject<OrbitControls | null>
   onStart?: (level: number) => void
   onMove?: (fixtureId: string, point: Point) => void
@@ -779,10 +825,13 @@ function Furnishings({
           open={index < floors.length - 1}
           furniture={furniture}
           look={look}
+          rest={(fixture) => rest(fixture, index)}
           drag={
             live
               ? {
                   ...drag,
+                  turn: onTurn,
+                  remove: onRemove,
                   grab: (...held) => {
                     level.current = index
                     drag.grab(...held)
@@ -841,7 +890,14 @@ export function Scene3D({
   onFixtureDragStart,
   onFixtureDrag,
   onFixtureDrop,
+  onFixtureTurn,
+  onFixtureRemove,
+  placing,
+  onPlace,
+  houseToken = 0,
 }: {
+  /** Changes with the house on screen, which starts with everything shut. */
+  houseToken?: number
   /** One entry per storey, ground floor first — each with its own plan. */
   floors: FloorPlan[]
   options: Building3DOptions
@@ -859,19 +915,63 @@ export function Scene3D({
   onFixtureDragStart?: (level: number) => void
   onFixtureDrag?: (fixtureId: string, point: Point) => void
   onFixtureDrop?: (fixtureId: string, point: Point) => void
+  /** Offered when a piece is pressed while decorating. */
+  onFixtureTurn?: (fixtureId: string) => void
+  onFixtureRemove?: (fixtureId: string) => void
+  /** Picked in the menu and waiting to be set down. */
+  placing?: FixtureKind | null
+  onPlace?: (kind: FixtureKind, at: Point, level: number) => void
 }) {
   const { scene: sceneColors } = useTheme()
+  const { t } = useTranslation()
+  /** What has been opened or switched. Not saved: it is the visitor looking round. */
+  const [states, setStates] = useState<Record<string, boolean>>({})
+  const [menu, setMenu] = useState<{ actions: Action[]; at: { x: number; y: number }; piece?: FixtureKind } | null>(null)
+  const [house, setHouse] = useState(houseToken)
+  if (house !== houseToken) {
+    setHouse(houseToken)
+    setStates({})
+    setMenu(null)
+  }
+  const toggle = useCallback(({ id, initially = false, run }: Action) => {
+    if (run) run()
+    else setStates((now) => ({ ...now, [id]: !(now[id] ?? initially) }))
+  }, [])
+  /** The press that sets a piece down is not also a press on the door behind. */
+  const placedAt = useRef(0)
+  const place = useCallback(
+    (kind: FixtureKind, at: Point, level: number) => {
+      placedAt.current = performance.now()
+      onPlace?.(kind, at, level)
+    },
+    [onPlace],
+  )
+  const interaction = useMemo<Interaction>(
+    () => ({
+      states,
+      press: (actions, at, piece) => {
+        if (placing || performance.now() - placedAt.current < 400) return
+        if (actions.length === 1 && !piece) toggle(actions[0])
+        else setMenu({ actions, at, piece })
+      },
+    }),
+    [states, toggle, placing],
+  )
   const orbitRef = useRef<OrbitControls>(null)
   const building = useMemo(() => buildBuilding3D(floors), [floors])
   const storeys = Math.max(1, floors.length)
 
-  const centre: [number, number, number] = building.bounds
-    ? [
-        (building.bounds.minX + building.bounds.maxX) / 2,
-        0,
-        (building.bounds.minZ + building.bounds.maxZ) / 2,
-      ]
-    : [0, 0, 0]
+  const centre = useMemo<[number, number, number]>(
+    () =>
+      building.bounds
+        ? [
+            (building.bounds.minX + building.bounds.maxX) / 2,
+            0,
+            (building.bounds.minZ + building.bounds.maxZ) / 2,
+          ]
+        : [0, 0, 0],
+    [building],
+  )
 
   const span = building.bounds
     ? Math.max(
@@ -882,6 +982,8 @@ export function Scene3D({
 
   const { eaves } = building
   const { night } = options
+  const dusk = night && options.dusk === true
+  const lawn = options.yard === 'lawn'
   const raise = RAISE_HEIGHTS[options.raise] ?? 0
   const wallPattern = WALL_FINISH[options.wall].pattern
   // A framed balcony on a flat-roofed house steps the roof behind it.
@@ -894,24 +996,76 @@ export function Scene3D({
           EAVES_OVERHANG[options.eaves],
         )
       : null
-  const paths = useMemo(() => entryPathBoxes(building.openings, raise), [building, raise])
+  const site = floors[0]?.state.fixtures
+  /** Everything of the garden's that covers the ground. */
+  const covered = useMemo(
+    () =>
+      (site ?? [])
+        .filter((f) => ['pool', 'patio', 'steppingStones', 'hedge', 'planterBed'].includes(f.kind))
+        .map((f) => {
+          const c = Math.abs(Math.cos(f.rotation))
+          const s = Math.abs(Math.sin(f.rotation))
+          const halfX = (f.width * c + f.depth * s) / 2
+          const halfZ = (f.width * s + f.depth * c) / 2
+          return { minX: f.x - halfX, maxX: f.x + halfX, minZ: f.y - halfZ, maxZ: f.y + halfZ }
+        }),
+    [site],
+  )
+  const ownGarden = (site ?? []).some((f) => fixtureSpec(f.kind).group === 'garden')
+  const paths = useMemo(() => entryPathBoxes(building.openings, raise, covered), [building, raise, covered])
   const drives = useMemo(() => drivewayBoxes(building.openings), [building])
   const laid = useMemo(
-    () =>
-      [...paths, ...drives].map((box) => {
+    () => [
+      ...covered,
+      ...[...paths, ...drives].map((box) => {
         const c = Math.abs(Math.cos(box.angle))
         const s = Math.abs(Math.sin(box.angle))
         const halfX = (box.length * c + box.thickness * s) / 2
         const halfZ = (box.length * s + box.thickness * c) / 2
         return { minX: box.x - halfX, maxX: box.x + halfX, minZ: box.z - halfZ, maxZ: box.z + halfZ }
       }),
-    [paths, drives],
+    ],
+    [paths, drives, covered],
   )
+  const slopes = useMemo(
+    () =>
+      building.roofBounds
+        ? roofMesh(building.roofBounds, options.roof, options.pitch, eaves, EAVES_OVERHANG[options.eaves]).positions
+        : [],
+    [building, options.roof, options.pitch, eaves, options.eaves],
+  )
+  /**
+   * Where a piece stands: panels on the roof, and an air-con unit too if the
+   * roof is flat; anything beyond the ground floor's slab on the ground,
+   * however high the house was raised.
+   */
+  const rest = (fixture: DrawFixture, level: number): Resting | null | undefined => {
+    const { x, y: z, kind } = fixture
+    if (kind === 'solar' || (kind === 'acUnit' && options.roof === 'flat' && level === floors.length - 1)) {
+      const box = stepped && [...stepped.raised, ...stepped.canopies].find(
+        (one) => Math.abs(x - one.x) <= one.length / 2 && Math.abs(z - one.z) <= one.thickness / 2,
+      )
+      const top = stepped ? (box ? { y: box.y + box.height / 2 } : null) : roofOver(slopes, x, z)
+      if (top) return options.showRoof ? top : null
+    }
+    const slab = building.footprints[0]
+    if (level > 0 || !slab) return undefined
+    const inside = x > slab.minX && x < slab.maxX && z > slab.minZ && z < slab.maxZ
+    if (inside) return undefined
+    // On the paving, if it stands on some.
+    const paved = covered.some((r) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ)
+    const ground = ['pool', 'patio', 'steppingStones', 'hedge', 'planterBed'].includes(kind)
+    return { y: (paved && !ground ? 0.03 : 0) - raise }
+  }
+  const [below, above] = building.footprints
+  const overhangs =
+    below && above && above.minX <= below.minX && above.maxX >= below.maxX && above.minZ <= below.minZ && above.maxZ >= below.maxZ
   /** Lit from one side so the massing reads, filled from the other. */
   const sun = span * 1.2 + 6
   const shadowExtent = span * 1.1 + 6
 
   return (
+    <>
     <Canvas
       // PCF, not the softer variant: three 0.185 deprecated PCFSoftShadowMap
       // — which is what both `shadows` and `shadows="soft"` ask for — and
@@ -919,7 +1073,7 @@ export function Scene3D({
       shadows="percentage"
       // Neutral keeps a white wall white and a picked colour itself; the
       // default (ACES) greys the one and shifts the other.
-      gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping }}
+      gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, stencil: true }}
       camera={{
         // Far enough back that the whole house plus its roof fits.
         position: cameraFor(span, eaves, !options.showRoof),
@@ -929,15 +1083,16 @@ export function Scene3D({
       }}
       style={{ width: '100%', height: '100%' }}
     >
+      <InteractionContext value={interaction}>
       <FirstFrame onReady={onReady} />
 
       {/* Behind the sky, so there is something sane for the first frame. */}
       <color attach="background" args={[night ? '#0B1533' : sceneColors.background]} />
       {/* The lawn fades into the horizon instead of ending on a line. */}
-      <fog attach="fog" args={[night ? '#1B2A4E' : '#CBD6E0', span * 5 + 30, span * 15 + 60]} />
-      <SkyDome night={night} />
-      <SkyEnvironment night={night} />
-      {night && <NightSky />}
+      <fog attach="fog" args={[dusk ? '#A98F9E' : night ? '#1B2A4E' : '#CBD6E0', span * 5 + 30, span * 15 + 60]} />
+      <SkyDome night={night} dusk={dusk} />
+      <SkyEnvironment night={night} dusk={dusk} />
+      {night && !dusk && <NightSky />}
 
       {/* The sky carries most of the ambient, so the hemisphere only tops it
           up — left at its old strength everything washed out. With the roof
@@ -945,8 +1100,8 @@ export function Scene3D({
           each room into a black triangle, and the point of that view is to
           see the rooms. */}
       <hemisphereLight
-        intensity={night ? 0.55 : options.showRoof ? 0.6 : 0.9}
-        color={night ? '#7F9AD6' : '#dceaf5'}
+        intensity={dusk ? 0.95 : night ? 0.55 : options.showRoof ? 0.6 : 0.9}
+        color={dusk ? '#B9BFE0' : night ? '#7F9AD6' : '#dceaf5'}
         groundColor={night ? '#2A3040' : '#B5A890'}
       />
       <directionalLight
@@ -957,8 +1112,8 @@ export function Scene3D({
         ]}
         // By night this is the moon: same direction, so the elevation the
         // customer is looking at stays readable, but cool and faint.
-        color={night ? '#A9BFF2' : '#FFF8EE'}
-        intensity={night ? 0.55 : options.showRoof ? 3.1 : 1.6}
+        color={dusk ? '#FFD3C0' : night ? '#A9BFF2' : '#FFF8EE'}
+        intensity={dusk ? 0.45 : night ? 0.55 : options.showRoof ? 3.1 : 1.6}
         castShadow
         shadow-mapSize={window.innerWidth < 720 ? [2048, 2048] : [4096, 4096]}
         shadow-bias={-0.0004}
@@ -988,19 +1143,19 @@ export function Scene3D({
       {/* Centred on the origin, so the light, its shadow camera and the orbit
           target all work from one place whatever the plan's coordinates. */}
       <group position={[-centre[0], 0, -centre[2]]}>
-        <Ground bounds={building.bounds} footprints={building.footprints} span={span} storeys={storeys} floors={floors} raise={raise} openings={building.openings} />
+        <Ground bounds={building.bounds} footprints={building.footprints} span={span} storeys={storeys} floors={floors} raise={raise} openings={building.openings} lawn={lawn} />
 
         {options.scenery && building.bounds && (
-          <GrassTufts yard={yardOf(building.bounds)} clear={laid} reach={7} />
+          <GrassTufts yard={lawn ? (building.footprints[0] ?? building.bounds) : yardOf(building.bounds)} clear={laid} reach={lawn ? 9 : 7} />
         )}
-        {options.scenery && <Planting bounds={building.bounds} span={span} />}
+        {options.scenery && <Planting bounds={building.bounds} span={span} near={!ownGarden} />}
         {options.fence && <Fence bounds={building.bounds} span={span} />}
-        {options.scenery && <PlantingBeds bounds={building.bounds} />}
+        {options.scenery && !ownGarden && <PlantingBeds bounds={building.bounds} />}
         {paths.map((box) => (
-          <PatternedBox key={box.id} box={box} pattern="cobble" color="#C9A68C" cast={false} />
+          <PatternedBox key={box.id} box={box} pattern={lawn ? 'paving' : 'cobble'} color={lawn ? '#CFCBC2' : '#C9A68C'} cast={false} />
         ))}
         {drives.map((box) => (
-          <PatternedBox key={box.id} box={box} pattern="paving" color="#A9ABAA" cast={false} />
+          <PatternedBox key={box.id} box={box} pattern="paving" color={lawn ? '#C4C1BA' : '#A9ABAA'} cast={false} />
         ))}
         <Piers bounds={building.bounds} raise={raise} />
         <RaisedSkirt bounds={building.bounds} raise={raise} />
@@ -1069,23 +1224,47 @@ export function Scene3D({
             roofed: options.showRoof,
             night,
           }}
+          rest={rest}
           orbit={orbitRef}
           onStart={onFixtureDragStart}
           onMove={onFixtureDrag}
           onDrop={onFixtureDrop}
+          onTurn={onFixtureTurn}
+          onRemove={onFixtureRemove}
         />
+        {placing && (
+          <Placer
+            kind={placing}
+            centre={centre}
+            raise={raise}
+            eaves={eaves}
+            footprints={building.footprints}
+            rest={rest}
+            controls={orbitRef}
+            onPlace={place}
+          />
+        )}
 
-        {options.showRoof &&
-          stepped &&
-          [...stepped.raised, ...stepped.canopies].map((box) => (
-            <PatternedBox
-              key={box.id}
-              box={box}
-              pattern={wallPattern}
-              color={options.wallColor}
-              top={{ pattern: ROOF_FINISH[options.roofMaterial].pattern, color: options.roofColor }}
-            />
-          ))}
+        {options.showRoof && stepped && building.roofBounds && (
+          <SteppedRoof
+            {...stepped}
+            house={building.roofBounds}
+            wall={{ pattern: wallPattern, color: options.wallColor }}
+            top={{ pattern: ROOF_FINISH[options.roofMaterial].pattern, color: options.roofColor }}
+            soffit={options.gableColor ?? '#B08152'}
+            lit={night}
+          />
+        )}
+        {/* Under an upper storey that reaches past the one below. */}
+        {floors.length > 1 && overhangs && (
+          <PorchSoffit
+            bounds={building.footprints[1]}
+            rooms={floors[0].rooms ?? []}
+            y={LEVEL_HEIGHT - SLAB_THICKNESS - 0.02}
+            pattern="woodLap"
+            color={options.gableColor ?? '#B08152'}
+          />
+        )}
         {options.showRoof && !stepped && building.roofBounds && (
           <Roof
             bounds={building.roofBounds}
@@ -1101,6 +1280,37 @@ export function Scene3D({
         )}
         </group>
       </group>
+      </InteractionContext>
     </Canvas>
+      {menu?.piece && (
+        <PieceCard kind={menu.piece} at={menu.at} onClose={() => setMenu(null)}>
+          {menu.actions.map((action) => (
+            <Button key={action.id} size="small" onClick={() => toggle(action)}>
+              {t(`interact.${(states[action.id] ?? action.initially) ? action.shut : action.open}`)}
+            </Button>
+          ))}
+        </PieceCard>
+      )}
+      <Menu
+        open={menu !== null && !menu.piece}
+        onClose={() => setMenu(null)}
+        anchorReference="anchorPosition"
+        anchorPosition={menu ? { top: menu.at.y, left: menu.at.x } : undefined}
+        transitionDuration={{ exit: 0 }}
+      >
+        {menu?.actions.map((action) => (
+          <MenuItem
+            key={action.id}
+            onClick={() => {
+              toggle(action)
+              // Turning is often wanted twice.
+              if (action.open !== 'turn') setMenu(null)
+            }}
+          >
+            {t(`interact.${(states[action.id] ?? action.initially) ? action.shut : action.open}`)}
+          </MenuItem>
+        ))}
+      </Menu>
+    </>
   )
 }

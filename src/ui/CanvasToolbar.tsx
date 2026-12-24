@@ -234,7 +234,7 @@ export function CanvasToolbar({
 
       <Tooltip placement={tip} title={t('plans.save')}>
         <span>
-          <IconButton size="small" onClick={onSave} disabled={saving} color="primary">
+          <IconButton size="small" onClick={onSave} disabled={saving} color="primary" aria-label={t('plans.save')}>
             <Save fontSize="small" />
           </IconButton>
         </span>

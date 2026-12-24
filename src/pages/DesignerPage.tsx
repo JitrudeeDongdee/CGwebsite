@@ -5,6 +5,7 @@ import { ThemeProvider, useTheme } from '@mui/material/styles'
 import CameraswitchIcon from '@mui/icons-material/Cameraswitch'
 import RoofingIcon from '@mui/icons-material/Roofing'
 import LightModeIcon from '@mui/icons-material/LightMode'
+import WbTwilightIcon from '@mui/icons-material/WbTwilight'
 import DarkModeIcon from '@mui/icons-material/DarkMode'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import Typography from '@mui/material/Typography'
@@ -16,7 +17,7 @@ import Snackbar from '@mui/material/Snackbar'
 import Alert from '@mui/material/Alert'
 import { useDrawingState } from '../drawing/useDrawingState'
 import { findNodeAt, findWallAt } from '../drawing/geometry'
-import type { Point } from '../drawing/types'
+import type { FixtureKind, Point } from '../drawing/types'
 import { PlanEditor } from '../sheet/PlanEditor'
 import { LeadFormDialog } from '../ui/LeadFormDialog'
 import { CanvasContextMenu, type ContextTarget } from '../ui/CanvasContextMenu'
@@ -27,7 +28,7 @@ import { FIXED_PANEL } from '../ui/panelFit'
 import { TOOLBAR } from '../ui/toolbarSpace'
 import { wallTypeById } from '../drawing/wallTypes'
 import { findOpeningAt, placeOpenings } from '../drawing/openings'
-import { findFixtureAt } from '../drawing/fixtures'
+import { findFixtureAt, fixtureSpec } from '../drawing/fixtures'
 import { pointInPolygon } from '../drawing/rooms'
 import { RoomNameDialog } from '../ui/RoomNameDialog'
 import { PlanNameDialog } from '../ui/PlanNameDialog'
@@ -66,7 +67,7 @@ import type { DrawingState } from '../drawing/types'
 const NIGHT_THEME = buildTheme('dark')
 
 /** What a sample plan goes back to unless it says otherwise. */
-const SITE_DEFAULTS = { raise: 'low', curtains: true } as const
+const SITE_DEFAULTS = { raise: 'low', curtains: true, yard: 'gravel' } as const
 
 export function DesignerPage() {
   const { t } = useTranslation()
@@ -155,7 +156,7 @@ export function DesignerPage() {
   const [selectedFixtureId, setSelectedFixtureId] = useState<string | null>(null)
   // A sample-template link opens straight in 3D — the reader followed it to
   // "see the house", not to edit a plan.
-  const [view, setView] = useState<'plan' | 'three'>(templateId ? 'three' : 'plan')
+  const [view, setView] = useState<'plan' | 'three'>(templateId || planId ? 'three' : 'plan')
   /**
    * 3D only: the top storey to build, or null for the whole house. Separate
    * from the floor being edited — looking at the ground floor in 3D must not
@@ -280,15 +281,24 @@ export function DesignerPage() {
     [state, exteriorWallIds, rooms],
   )
 
+  /** Set while the roof is off only so that a piece can be put inside. */
+  const roofLifted = useRef(false)
+  const putRoofBack = useCallback(() => {
+    if (!roofLifted.current) return
+    roofLifted.current = false
+    setBuilding3d((current) => ({ ...current, showRoof: true }))
+  }, [])
+
   /** Back to just looking: nothing armed, nothing selected, the menu shut. */
   const stopEditing = useCallback(() => {
     cancelDrawingRef.current?.()
+    putRoofBack()
     setTool(SELECT_TOOL)
     setSelectedFixtureId(null)
     setContextTarget(null)
     setDockOpen(false)
     setEditing(false)
-  }, [])
+  }, [putRoofBack])
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -417,7 +427,8 @@ export function DesignerPage() {
         id,
         name,
         floors: structuredClone(floors),
-        options: { ...building3d },
+        // A roof off only to put a chair in is not how the house was left.
+        options: { ...building3d, showRoof: building3d.showRoof || roofLifted.current },
       })
       setPlanName(name)
       setSaveState('saved')
@@ -429,6 +440,15 @@ export function DesignerPage() {
     }
   }
 
+  /** A house just picked opens as a house; the drawing is one button away. */
+  const showHouse = () => {
+    roofLifted.current = false
+    setShownFloor(null)
+    if (view === 'three') return
+    setSceneReady(false)
+    setView('three')
+  }
+
   const handleLoadPlanState = (next: DrawingState | DrawingState[], finish?: HouseFinish) => {
     applyTemplate(next)
     // A sample plan carries the finishes it is meant to be seen in.
@@ -436,6 +456,7 @@ export function DesignerPage() {
     setTool(SELECT_TOOL)
     cancelDrawingRef.current?.()
     setFitToken((n) => n + 1)
+    showHouse()
   }
 
   const planFiles = usePlanFiles(floors, handleLoadPlanState)
@@ -463,6 +484,27 @@ export function DesignerPage() {
   const pickTool = (next: ToolMode) => {
     setTool(next)
     if (!roomy && next.type !== 'select') setDockOpen(false)
+  }
+
+  /** In 3D a piece for indoors needs the roof off, and a panel needs it on. */
+  const pickFixture = (kind: FixtureKind | null) => {
+    pickTool(kind ? { type: 'fixture', kind } : SELECT_TOOL)
+    if (!kind || view !== 'three') return
+    const { group } = fixtureSpec(kind)
+    if (kind === 'solar') {
+      roofLifted.current = false
+      setBuilding3d((current) => ({ ...current, showRoof: true }))
+    } else if (group !== 'garden' && group !== 'outdoor' && building3d.showRoof) {
+      roofLifted.current = true
+      setBuilding3d((current) => ({ ...current, showRoof: false }))
+    }
+  }
+
+  const placeIn3d = (kind: FixtureKind, at: Point, level: number) => {
+    selectFloor(level)
+    placeFixture(kind, at)
+    // One at a time here: the next thing wanted is to move or turn it.
+    setTool(SELECT_TOOL)
   }
 
   const handleSelectWallType = (id: string) => {
@@ -493,14 +535,19 @@ export function DesignerPage() {
         exclusive
         size="small"
         aria-label={t('view.time')}
-        value={building3d.night ? 'night' : 'day'}
-        onChange={(_, next: 'day' | 'night' | null) => {
-          if (next) setBuilding3d((current) => ({ ...current, night: next === 'night' }))
+        value={building3d.night ? (building3d.dusk ? 'dusk' : 'night') : 'day'}
+        onChange={(_, next: 'day' | 'dusk' | 'night' | null) => {
+          if (next) setBuilding3d((current) => ({ ...current, night: next !== 'day', dusk: next === 'dusk' }))
         }}
       >
         <ToggleButton value="day" aria-label={t('view.day')}>
           <Tooltip title={t('view.day')}>
             <LightModeIcon fontSize="small" />
+          </Tooltip>
+        </ToggleButton>
+        <ToggleButton value="dusk" aria-label={t('view.dusk')}>
+          <Tooltip title={t('view.dusk')}>
+            <WbTwilightIcon fontSize="small" />
           </Tooltip>
         </ToggleButton>
         <ToggleButton value="night" aria-label={t('view.night')}>
@@ -568,6 +615,24 @@ export function DesignerPage() {
       ))}
     </Typography>
     </ThemeProvider>
+  )
+
+  /** Pieces can be picked up: decorating, with nothing in hand. */
+  const arranging = editing && tool.type !== 'fixture'
+
+  /** Over the 3D view, so it brings its own background. */
+  const hint3d = (
+    <Typography
+      variant="caption"
+      component="p"
+      sx={{ width: 'fit-content', px: 1.25, py: 0.5, borderRadius: 4, color: '#fff', bgcolor: 'rgba(20,24,28,0.55)' }}
+    >
+      {editing && tool.type === 'fixture'
+        ? t(tool.kind === 'solar' ? 'interact.placeRoof' : floorCount > 1 && fixtureSpec(tool.kind).group !== 'garden' ? 'interact.placeOn' : 'interact.place', {
+            n: shownFloors.length,
+          })
+        : t(editing ? 'interact.arrange' : 'interact.hint')}
+    </Typography>
   )
 
   return (
@@ -641,26 +706,36 @@ export function DesignerPage() {
               floors={shownFloors}
               options={building3d}
               resetToken={resetToken}
+              houseToken={fitToken}
               zoomRef={zoom3dRef}
               onReady={() => setSceneReady(true)}
               // The same three calls the 2D editor uses, so a drag in either
               // view is one undo step and the two stay in step with no extra
               // state between them.
+              // With a piece in hand a press sets it down, wherever it is.
+              placing={editing && tool.type === 'fixture' ? tool.kind : null}
+              onPlace={placeIn3d}
+              onFixtureTurn={editing ? turnFixture : undefined}
+              onFixtureRemove={editing ? removeFixture : undefined}
               onFixtureDragStart={
-                editing
+                arranging
                   ? (level) => {
                       selectFloor(level)
                       beginNodeDrag()
                     }
                   : undefined
               }
-              onFixtureDrag={editing ? updateFixturePosition : undefined}
-              onFixtureDrop={editing ? finalizeFixtureMove : undefined}
+              onFixtureDrag={arranging ? updateFixturePosition : undefined}
+              onFixtureDrop={arranging ? finalizeFixtureMove : undefined}
             />
           </Suspense>
           {/* One cover for the whole wait — the chunk download AND the first
               frame. The Suspense fallback alone ended at the download, which
               is why the canvas sat blank afterwards. */}
+          {!layout && (
+            // Under the view card: the menus take the whole foot of a phone.
+            <Box sx={{ position: 'absolute', top: 148, left: 12, right: 12, pointerEvents: 'none' }}>{hint3d}</Box>
+          )}
           {!sceneReady && <Scene3DLoading state={state} />}
         </>
       ) : (
@@ -717,9 +792,10 @@ export function DesignerPage() {
       {layout && (
         <PlanGallery
           layout={layout}
-          hint={view === 'plan' ? hint : undefined}
+          hint={view === 'plan' ? hint : hint3d}
           currentFloors={floors}
           onLoadPlan={handleLoadPlanState}
+          onOpenSaved={showHouse}
         />
       )}
 
@@ -745,7 +821,7 @@ export function DesignerPage() {
         tool={tool}
         onSelectWallType={handleSelectWallType}
         onSelectOpening={(next) => pickTool(next ? { type: 'opening', ...next } : SELECT_TOOL)}
-        onSelectFixture={(kind) => pickTool(kind ? { type: 'fixture', kind } : SELECT_TOOL)}
+        onSelectFixture={pickFixture}
         onSelectPaint={(paint) => pickTool(paint ? { type: 'paint', ...paint } : SELECT_TOOL)}
         onResetPaint={() => {
           resetWallFinishes()
@@ -768,7 +844,7 @@ export function DesignerPage() {
       </Box>
 
       {!layout && (
-        <PlanGallery currentFloors={floors} onLoadPlan={handleLoadPlanState} />
+        <PlanGallery currentFloors={floors} onLoadPlan={handleLoadPlanState} onOpenSaved={showHouse} />
       )}
 
       {planFiles.element}

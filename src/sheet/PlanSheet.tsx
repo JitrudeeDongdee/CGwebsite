@@ -6,13 +6,13 @@ import { computeWallOutlines } from '../drawing/wallOutline'
 import { placeOpenings } from '../drawing/openings'
 import { findRooms, pointInPolygon, type Room } from '../drawing/rooms'
 import { isStair, stairPlan } from '../drawing/stairs'
-import { findFixtureAt } from '../drawing/fixtures'
+import { findFixtureAt, isGroundCover } from '../drawing/fixtures'
 import { FixtureSymbol } from './fixtureSymbols'
 import {
   dimensionChain,
   nodeDegrees,
   planGrid,
-  sheetBounds,
+  drawnBounds,
   type SheetBounds,
 } from './planSheetGeometry'
 
@@ -292,7 +292,7 @@ function Fixtures({
   const palette = usePalette()
   return (
     <g>
-      {state.fixtures.map((fixture) => {
+      {[...state.fixtures].sort((a, b) => Number(isGroundCover(b.kind)) - Number(isGroundCover(a.kind))).map((fixture) => {
         const deg = (fixture.rotation * 180) / Math.PI
         const selected = fixture.id === selectedId
         const hovered = !selected && fixture.id === hoverId
@@ -313,6 +313,7 @@ function Fixtures({
             {(selected || hovered) && (
               <Brackets width={fixture.width} depth={fixture.depth} color={palette.accent} />
             )}
+            <g opacity={fixture.kind === 'solar' ? 0.35 : undefined}>
             <FixtureSymbol
               kind={fixture.kind}
               width={fixture.width}
@@ -320,6 +321,7 @@ function Fixtures({
               ink={selected ? palette.accent : palette.ink}
               nonScaling
             />
+            </g>
             <StairLabel fixture={fixture} textKey="stairs.up" ink={palette.ink} />
           </g>
         )
@@ -639,7 +641,7 @@ export function PlanSheet({
 }: PlanSheetProps) {
   const themePalette = useThemeSheetPalette(upper)
   const active = palette ?? themePalette
-  const bounds = useMemo(() => sheetBounds(state), [state])
+  const bounds = useMemo(() => drawnBounds(state), [state])
 
   // Controlled viewBox (editor pan/zoom) wins; otherwise auto-fit the plan.
   const view = viewBox ?? fitView(bounds, Boolean(title))

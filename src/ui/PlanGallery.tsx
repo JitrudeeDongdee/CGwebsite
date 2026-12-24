@@ -38,6 +38,8 @@ interface GalleryPlan {
    * which plan is on screen.
    */
   savedId?: string
+  /** A picture of the finished house. A plan somebody saved has none. */
+  photo?: string
   /** Built-in plans can also carry the finishes they are meant to wear. */
   finish?: HouseFinish
 }
@@ -49,6 +51,8 @@ interface PlanGalleryProps {
   /** Every storey of the plan on screen. */
   currentFloors: DrawingState[]
   onLoadPlan: (floors: DrawingState | DrawingState[], finish?: HouseFinish) => void
+  /** A saved plan was picked; its own address loads it. */
+  onOpenSaved?: () => void
   /** Set when there is room for a movable panel, bottom left, rather than a bar. */
   layout?: FloatingLayout
   /** The drawing hints, which keep clear of the panel in the bottom-left corner. */
@@ -69,6 +73,8 @@ const VIEW_ORDER: GalleryView[] = ['hidden', 'row', 'full']
 /** Pixels of drag that move it one step. */
 const DRAG_STEP = 44
 
+const photoOf = (id: string) => `${import.meta.env.BASE_URL}plans/previews/${id}.webp`
+
 function PlanCard({
   plan,
   label,
@@ -84,6 +90,8 @@ function PlanCard({
   onClick: () => void
 }) {
   const { t } = useTranslation()
+  /** Newly added plans have no picture until the script is run. */
+  const [noPhoto, setNoPhoto] = useState(false)
   return (
     <ButtonBase
       onClick={onClick}
@@ -105,7 +113,8 @@ function PlanCard({
     >
       <Box
         sx={{
-          height: 92,
+          aspectRatio: '3 / 2',
+          overflow: 'hidden',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
@@ -113,7 +122,21 @@ function PlanCard({
           borderRadius: 1,
         }}
       >
-        <IsoThumbnail state={plan.state} size={82} finish={plan.finish} storeys={plan.floors?.length} />
+        {plan.photo && !noPhoto ? (
+          <Box
+            component="img"
+            src={plan.photo}
+            alt=""
+            width={480}
+            height={320}
+            loading="lazy"
+            decoding="async"
+            onError={() => setNoPhoto(true)}
+            sx={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          />
+        ) : (
+          <IsoThumbnail state={plan.state} size={78} finish={plan.finish} storeys={plan.floors?.length} />
+        )}
       </Box>
       <Typography
         variant="body2"
@@ -153,7 +176,7 @@ function PlanCard({
   )
 }
 
-export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGalleryProps) {
+export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hint }: PlanGalleryProps) {
   const { t } = useTranslation()
   const corner = layout !== undefined
   const navigate = useNavigate()
@@ -190,6 +213,7 @@ export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGal
         state: template.build(),
         floors: templateFloors(template),
         finish: template.finish,
+        photo: photoOf(template.id),
       })),
     [],
   )
@@ -248,6 +272,7 @@ export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGal
                   depth: plan.depth,
                   state: plan.state,
                   floors: plan.floors,
+                  photo: photoOf(file.replace(/\.json$/i, '')),
                 }
                 return gp
               } catch {
@@ -323,7 +348,10 @@ export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGal
       onClick={() => {
         // Open, it would sit over the plan just picked.
         setView('hidden')
-        if (plan.savedId) navigate(`/design/${plan.savedId}`)
+        if (plan.savedId) {
+          onOpenSaved?.()
+          navigate(`/design/${plan.savedId}`)
+        }
         else onLoadPlan(plan.floors ?? plan.state, plan.finish ?? DEFAULT_FINISH)
       }}
     />

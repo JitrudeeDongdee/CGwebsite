@@ -29,6 +29,8 @@ export interface HouseFinish {
   /** How far the house stands off the ground, and whether it has sheers. */
   raise?: 'none' | 'low' | 'high'
   curtains?: boolean
+  /** What the house stands in: chippings all round, or grass up to its walls. */
+  yard?: 'gravel' | 'lawn'
 }
 
 /** What a plan with no finish of its own wears: on its card, and once opened. */
