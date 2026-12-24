@@ -1,5 +1,5 @@
 import type { FixtureKind } from '../drawing/types'
-import { solarGrid, stoneRun } from '../drawing/fixtures'
+import { seatsAlong, solarGrid, spread, stoneRun, stoolsAlong } from '../drawing/fixtures'
 import { stairPlan } from '../drawing/stairs'
 
 /**
@@ -200,6 +200,70 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
           {/* The crossed box is the standard closet symbol. */}
           <line x1={x} y1={y} x2={x + w} y2={y + d} {...thin} />
           <line x1={x + w} y1={y} x2={x} y2={y + d} {...thin} />
+        </>
+      )
+
+    case 'closet':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          <line x1={x} y1={0} x2={x + w} y2={0} {...thin} />
+          {spread(Math.max(3, Math.round(w / 0.16)), w * 0.94).map((at) => (
+            <line key={at} x1={at} y1={y + d * 0.15} x2={at + 0.03} y2={y + d * 0.85} {...thin} />
+          ))}
+        </>
+      )
+
+    case 'shelf':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          <line x1={x} y1={y + d * 0.3} x2={x + w} y2={y + d * 0.3} {...thin} />
+          <line x1={0} y1={y} x2={0} y2={y + d} {...thin} />
+        </>
+      )
+
+    case 'armchair':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} rx={w * 0.14} {...body} />
+          <rect x={x + w * 0.17} y={y + d * 0.22} width={w * 0.66} height={d * 0.74} rx={w * 0.08} {...thin} />
+        </>
+      )
+
+    case 'desk': {
+      const top = Math.min(0.55, d * 0.6)
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={top} {...body} />
+          <rect x={-0.18} y={y + top * 0.3} width={0.36} height={0.24} {...thin} />
+          <rect x={-0.22} y={y + d - 0.46} width={0.44} height={0.44} rx={0.1} {...thin} />
+        </>
+      )
+    }
+
+    case 'counter':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          <rect x={-Math.min(0.28, w * 0.25)} y={y + d * 0.25} width={Math.min(0.56, w * 0.5)} height={d * 0.55} rx={0.04} {...thin} />
+        </>
+      )
+
+    case 'vanity':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          <ellipse cx={0} cy={d * 0.06} rx={Math.min(0.25, w * 0.3)} ry={d * 0.3} {...thin} />
+        </>
+      )
+
+    case 'bathtub':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} rx={0.05} {...body} />
+          <rect x={x + 0.08} y={y + 0.08} width={w - 0.16} height={d - 0.16} rx={(d - 0.16) * 0.45} {...thin} />
+          <circle cx={x + w - 0.26} cy={0} r={0.035} {...thin} />
         </>
       )
 
@@ -461,10 +525,10 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
         <>
           <rect x={-top.w / 2} y={-top.d / 2} width={top.w} height={top.d} rx={0.04} {...body} />
           {[-1, 1].map((side) =>
-            [-1, 0, 1].map((slot) => (
+            spread(seatsAlong(w), top.w * 0.96).map((at) => (
               <rect
-                key={`${side}${slot}`}
-                x={slot * top.w * 0.32 - 0.22}
+                key={`${side}${at}`}
+                x={at - 0.22}
                 y={side < 0 ? y : y + d - 0.42}
                 width={0.44}
                 height={0.42}
@@ -483,8 +547,8 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
         <>
           <rect x={x} y={y} width={w} height={top} {...body} />
           <rect x={x + w * 0.1} y={y + top * 0.25} width={w * 0.2} height={top * 0.5} rx={0.05} {...thin} />
-          {[-1, 0, 1].map((slot) => (
-            <circle key={slot} cx={slot * w * 0.3} cy={y + d - 0.2} r={0.19} {...thin} />
+          {spread(stoolsAlong(w), w * 0.94).map((at) => (
+            <circle key={at} cx={at} cy={y + d - 0.2} r={0.19} {...thin} />
           ))}
         </>
       )

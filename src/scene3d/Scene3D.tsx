@@ -658,7 +658,7 @@ function HardFloors({
 }) {
   const tile = useShared('paving', '#DAD7D0')
   const geometry = useMemo(() => {
-    const wet = (floor?.state.fixtures ?? []).filter((f) => f.kind === 'toilet' || f.kind === 'shower')
+    const wet = (floor?.state.fixtures ?? []).filter((f) => f.kind === 'toilet' || f.kind === 'shower' || f.kind === 'bathtub')
     const garages = level > 0 ? [] : openings
       .filter((unit) => unit.garage && unit.outward && unit.y < LEVEL_HEIGHT)
       .map((unit) => ({ x: unit.x - unit.outward!.x * 0.6, y: unit.z - unit.outward!.z * 0.6 }))

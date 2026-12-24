@@ -1800,7 +1800,7 @@ Supersedes "walls, doors and windows are still drawn in 2D only": only DRAWING a
 The owner's call: they are making new plans, and each one is to be a product with a price to press on. Overrides every mention above
 of the other samples, the two drop-in plans, and "all five published houses".
 - **Removed**: nine templates, both drop-in plans and their pictures (in git before this date). `modern-two-storey-10x9` stays.
-- **Eight pieces it does not use are `retired`** in `FIXTURE_CATALOG`: out of the menu and its search, but still drawn, because saved plans have them.
+- **Six pieces it does not use are `retired`** (the L sofa and the island came back, see below) in `FIXTURE_CATALOG`: out of the menu and its search, but still drawn, because saved plans have them.
 - **Ten products are hidden, not deleted** (`published` off in the back office): the four small houses, chest freezer, washing machine,
   microwave, rice cooker, kettle, electric car. They are out of `catalog/products.ts` too, which is what shows before Supabase answers.
 - **A new sample house needs**: an entry in `templates.ts`, its picture (`make-plan-previews`), and a house product whose slug is its id.
@@ -1811,6 +1811,22 @@ of the other samples, the two drop-in plans, and "all five published houses".
 - The budget article lost its "see a sample house in 3D" button; that house is gone.
 - **Photos for the 21 products that had none (2026-12-24, live data, no code)**: 7 from our own jobs, 8 public-domain (CC0), 2 from our 3D model,
   4 drawn by us (LED tubes, UPS, rack fan). All but `demolition-work` say "(ภาพประกอบ สินค้าจริงอาจต่างจากนี้)". Replace with real shop photos when there are any.
+
+## The modern house is furnished indoors (2026-12-24)
+- After a furnished floor plan the owner sent. **Walls, doors and stairs did not move**: the front follows the owner's photos. So one bathroom
+  downstairs, not two, six dining chairs, not eight, and no walk-in rooms: the wardrobes stand in the bedrooms.
+- New pieces, in the menus too: `armchair`, `counter` (sink run with nothing on the wall, for under a window), `desk` (with its chair), `shelf`,
+  `closet` (open, hanging clothes), `vanity` (with mirror), `bathtub`. Models in `scene3d/Interior.tsx`.
+- Beds, sofas and bedside tables were remodelled, and the shared colours went from blue and dark orange to cream and light oak. This changes every
+  plan, saved ones too.
+- Dining chairs and island stools are counted from the width (`seatsAlong`, `stoolsAlong`), the same in 2D and 3D.
+
+## The owner's rules for houses and furniture (2026-12-24)
+The full SOP is a Claude doc of the owner's (link in Claude's project memory). In short:
+- Every sample house has a product page, and every piece of furniture or appliance in it has a product. Never an invented price or photo.
+- Every house states its style, storeys, bedrooms, bathrooms and how many people it suits.
+- Every new piece goes in the decorate menu (model picture, Thai and English names, search words) and can be placed, moved, turned and removed.
+- **Open on 24 Dec**: gallery cards lack bathrooms and storeys; most pieces in the modern house have no product; the six that do have no price.
 
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
