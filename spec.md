@@ -1846,7 +1846,7 @@ The second sample house, after two pictures the owner sent (a front photo, and a
 - **`japanese-two-storey-10x8`**: 10 x 8.5 m, 84.6 + 73.2 m2, 2 bedrooms, 2 bathrooms, 2 tatami rooms, 4 people (counted from the beds). No size
   was given, so it is scaled off the front door. The sheet's rear view and floor plan disagree about the back; the rear view was followed.
 - **Not copied**: the company sign in the photo. The photo looks like another company's, so do not use it as a product cover without the owner's word.
-- **Stand-ins** still in the sample: tatami floors are plain timber, no low table with cushions, washing machine, or front deck. The pieces exist now (above).
+- **Japanese pieces in the sample**: mats and a low table in both tatami rooms, shoe cabinet in the hall, washer in the washroom, slatted deck at the front.
 - **Roof `crossGable`** (`drawing/crossRoof.ts`): two gables at a right angle, each trimmed where the other stands higher, so the valley is exact. An L-shaped
   top storey (`notchOf`) is roofed as an L; a plain rectangle gets a smaller front gable. It is in the roof menu. Pitched roofs are now lined underneath.
 - **Floors follow the outline** when a storey is not a box (`outlines`); a storey below that reaches further is a paved terrace. Boxes are cut as before.
@@ -1854,7 +1854,8 @@ The second sample house, after two pictures the owner sent (a front photo, and a
 - **New pieces** in the "house" part of the furniture menu: `balconyWood`, `canopy`, `veranda`, `skylight` (`Attached` and `Skylight` in `scene3d/Balcony.tsx`).
 - Style `japanese`, read from the `crossGable` roof; also a style in the 3D menu. Not in the price: the four pieces above.
 - Fixed on the way: a downloaded plan lost the paint on its walls (`planFile.ts`).
-- **Open**: no product page yet (needs the owner's price and a cover photo).
+- **Product page (24 Dec, live data)**: same slug, added by `scripts/add-japanese-house.mjs`. 3,061,210 THB "(ราคาประเมิน)", the designer's standard-grade
+  total on the placeholder rates, at the owner's request. Six pictures of our own 3D model. The page shows only the cover, like every product.
 
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
