@@ -74,12 +74,18 @@ export interface DrawOpening {
   garage?: boolean
   /** Head height above the floor, where it is not the standard one. */
   height?: number
+  /** A window's sill above the floor, where it is not the standard one. */
+  sill?: number
+  /** A window running up into the gable above it, its head following the roof. */
+  raked?: boolean
+  /** The leaf in its own finish: a timber front door in a house with metal frames. */
+  timber?: boolean
 }
 
 /** Everything about an opening beyond its kind, width and place. */
 export type OpeningFlags = Pick<
   DrawOpening,
-  'tall' | 'sliding' | 'fullWall' | 'open' | 'garage' | 'height'
+  'tall' | 'sliding' | 'fullWall' | 'open' | 'garage' | 'height' | 'sill' | 'raked' | 'timber'
 >
 
 export type FixtureKind =
@@ -92,6 +98,14 @@ export type FixtureKind =
   /** Hung on the outside of a wall. `balconyFrame` has a surround and a lid. */
   | 'balcony'
   | 'balconyFrame'
+  /** A balcony with a timber rail in place of the glass. */
+  | 'balconyWood'
+  /** A flat slab standing out over the ground floor, at its ceiling. */
+  | 'canopy'
+  /** A timber deck under a lean-to roof on posts, against a wall. */
+  | 'veranda'
+  /** Let into the roof. */
+  | 'skylight'
   | 'column'
   | 'bedDouble'
   | 'bedSingle'

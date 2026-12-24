@@ -86,6 +86,10 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   // Set against the outside of a wall, on the storey they open off.
   { kind: 'balcony', labelKey: 'fixtures.balcony', width: 3, depth: 1.2, solid: false, group: 'structure' },
   { kind: 'balconyFrame', labelKey: 'fixtures.balconyFrame', width: 4, depth: 1.2, solid: false, group: 'structure' },
+  { kind: 'balconyWood', labelKey: 'fixtures.balconyWood', width: 3, depth: 1.5, solid: false, group: 'structure' },
+  { kind: 'canopy', labelKey: 'fixtures.canopy', width: 4, depth: 0.8, solid: false, group: 'structure' },
+  { kind: 'veranda', labelKey: 'fixtures.veranda', width: 5, depth: 2.6, solid: false, group: 'structure' },
+  { kind: 'skylight', labelKey: 'fixtures.skylight', width: 0.8, depth: 0.7, solid: false, group: 'structure' },
   // 0.9 m wide with a 25 cm going, 16 risers to the next floor.
   { kind: 'stairStraight', labelKey: 'stairs.straight', width: 0.9, depth: 3.75, solid: false, group: 'stairs', retired: true },
   { kind: 'stairL', labelKey: 'stairs.l', width: 2.65, depth: 2.65, solid: false, group: 'stairs', retired: true },
@@ -96,7 +100,7 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
 
 /** Part of the house rather than something standing in it. */
 export function isBalcony(kind: FixtureKind): boolean {
-  return kind === 'balcony' || kind === 'balconyFrame'
+  return ['balcony', 'balconyFrame', 'balconyWood', 'canopy', 'veranda'].includes(kind)
 }
 
 /** Chairs down each side of a dining table, and stools at an island. */
@@ -107,6 +111,9 @@ export const stoolsAlong = (width: number) => Math.max(1, Math.round(width / 0.5
 export function spread(count: number, length: number): number[] {
   return Array.from({ length: count }, (_, i) => ((i + 0.5) / count - 0.5) * length)
 }
+
+/** Posts along the front of a veranda, one at each end. */
+export const verandaPosts = (width: number) => Math.max(2, Math.round(width / 3) + 1)
 
 /** Slabs laid across a path, 60 cm apart: a stride. */
 export function stoneRun(depth: number): { count: number; pitch: number; slab: number } {
@@ -165,5 +172,5 @@ export function findFixtureAt(fixtures: DrawFixture[], point: Point): DrawFixtur
 
 /** Panels stand on the roof, and so does an air-con unit on the top storey if the roof is flat. */
 export function isOnRoof(kind: FixtureKind, topStorey: boolean, flat: boolean): boolean {
-  return kind === 'solar' || (kind === 'acUnit' && flat && topStorey)
+  return kind === 'solar' || (kind === 'skylight' && topStorey) || (kind === 'acUnit' && flat && topStorey)
 }

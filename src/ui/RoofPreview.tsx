@@ -7,6 +7,7 @@ const H = 34
 /** Section profile of each roof shape, drawn over a stub of wall. */
 const PROFILE: Record<RoofShape, string> = {
   gable: `M 3 ${H - 9} L ${W / 2} 6 L ${W - 3} ${H - 9}`,
+  crossGable: `M 3 ${H - 9} L 17 9 L 27 ${H - 14} M 17 9 L ${W - 8} 9 L ${W - 3} ${H - 9} L 31 ${H - 9}`,
   hip: `M 3 ${H - 9} L 13 6 L ${W - 13} 6 L ${W - 3} ${H - 9}`,
   shed: `M 3 ${H - 9} L ${W - 3} 6`,
   flat: `M 3 9 L ${W - 3} 9`,

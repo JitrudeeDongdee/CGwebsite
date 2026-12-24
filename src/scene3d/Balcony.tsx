@@ -1,8 +1,10 @@
-import type * as THREE from 'three'
+import * as THREE from 'three'
 import type { DrawFixture } from '../drawing/types'
 import type { SurfacePattern } from '../drawing/materials'
 import { LEVEL_HEIGHT, PARAPET_HEIGHT, WALL_HEIGHT } from '../drawing/building3d'
-import { useShared, useSolid } from './Surfaces'
+import { spread, verandaPosts } from '../drawing/fixtures'
+import { TRIM_SURFACE } from '../drawing/materials'
+import { usePlaneGeometry, useShared, useSolid } from './Surfaces'
 import { Downlights, type Downlight } from './Downlights'
 
 /** What the house is finished in, for the parts of it that are balcony. */
@@ -16,6 +18,8 @@ export interface ShellLook {
   night: boolean
   /** Framed balconies the roof behind runs out over. */
   capped?: readonly string[]
+  /** The house's roof, for a lean-to in the same. */
+  roofing?: { pattern: SurfacePattern; color: string }
 }
 
 const SLAB = 0.35
@@ -45,7 +49,7 @@ function Slab({
  * against the house. `framed` wraps it in a deep surround running up past the
  * roof, as on a box-fronted modern house.
  */
-export function Balcony({
+function Balcony({
   fixture,
   framed,
   covered,
@@ -120,6 +124,133 @@ export function Balcony({
           )}
         </>
       )}
+    </>
+  )
+}
+
+/** Pale timber, as on slatted rails, decks and posts outdoors. */
+const TIMBER = '#C39A6B'
+
+/** A balcony railed with timber slats. Its slab is thin enough to lie on a flat roof. */
+function TimberBalcony({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
+  const { width: w, depth: d } = fixture
+  const shell = useShared(look.pattern, look.color)
+  const deck = useShared('woodLap', look.soffit)
+  const slat = useSolid({ color: TIMBER, roughness: 0.7, metalness: 0 })
+  const steel = useSolid({ color: '#8F8A82', roughness: 0.5, metalness: 0.4 })
+  const slats = 6
+  const pitch = 0.18
+  const run = (length: number, key: string, at: [number, number, number], turn: number) => (
+    <group key={key} position={at} rotation={[0, turn, 0]}>
+      {Array.from({ length: slats }, (_, i) => (
+        <Slab key={i} size={[length, 0.145, 0.025]} at={[0, 0.12 + i * pitch, 0]} material={slat} />
+      ))}
+      <Slab size={[length, 0.035, 0.09]} at={[0, 0.12 + slats * pitch - 0.08, 0]} material={slat} />
+      {spread(Math.max(2, Math.round(length / 1.2)), length).map((x) => (
+        <Slab key={x} size={[0.05, slats * pitch, 0.04]} at={[x, (slats * pitch) / 2, -0.035]} material={steel} />
+      ))}
+    </group>
+  )
+  return (
+    <>
+      <Slab size={[w, 0.2, d]} at={[0, -0.1, 0]} material={shell} />
+      <Slab size={[w - 0.1, 0.03, d - 0.06]} at={[0, 0.01, 0]} material={deck} />
+      {run(w, 'front', [0, 0, d / 2 - 0.02], 0)}
+      {run(d - 0.04, 'left', [-w / 2 + 0.02, 0, 0], -Math.PI / 2)}
+      {run(d - 0.04, 'right', [w / 2 - 0.02, 0, 0], Math.PI / 2)}
+    </>
+  )
+}
+
+/** A flat slab out over the ground floor, edged along the top in timber. */
+function Canopy({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
+  const { width: w, depth: d } = fixture
+  const shell = useShared(look.pattern, look.color)
+  const timber = useSolid({ color: TIMBER, roughness: 0.7, metalness: 0 })
+  const thick = 0.5
+  const under = LEVEL_HEIGHT - thick
+  const lamps = spread(Math.max(1, Math.round(w / 2.4)), w).map((x) => ({
+    x,
+    y: under - 0.01,
+    z: 0,
+    wall: { x, z: -d / 2 + 0.03, turn: 0 },
+  }))
+  return (
+    <>
+      <Slab size={[w, thick, d]} at={[0, under + thick / 2, 0]} material={shell} />
+      <Slab size={[w + 0.04, 0.13, d + 0.04]} at={[0, LEVEL_HEIGHT - 0.07, 0]} material={timber} />
+      <Downlights lamps={lamps} lit={look.night} />
+    </>
+  )
+}
+
+/** A timber deck with a lean-to roof on posts. */
+function Veranda({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
+  const { width: w, depth: d } = fixture
+  const deck = useShared('woodLap', '#A9744A')
+  const lining = useShared('woodLap', look.soffit)
+  const post = useSolid({ color: TIMBER, roughness: 0.7, metalness: 0 })
+  const trim = useSolid(TRIM_SURFACE)
+  const { pattern, color } = look.roofing ?? { pattern: 'roofTile' as const, color: '#4A5055' }
+  const tiles = useShared(pattern, color)
+  // Against the wall just under the storey above, down to over the posts.
+  const [high, low] = [2.86, 2.3]
+  const out = d + 0.35
+  const slope = Math.atan2(high - low, out)
+  const long = Math.hypot(out, high - low)
+  const over = w + 0.5
+  const roof = usePlaneGeometry(over, long, pattern)
+  const posts = verandaPosts(w)
+  const beam = low + (0.35 + 0.1) * Math.tan(slope) - 0.2
+  return (
+    <>
+      <Slab size={[w, 0.13, d]} at={[0, -0.035, 0]} material={deck} />
+      <Slab size={[w * 0.4, 0.07, 0.35]} at={[w * 0.25, -0.05, d / 2 + 0.17]} material={deck} />
+      {Array.from({ length: posts }, (_, i) => (
+        <Slab
+          key={i}
+          size={[0.12, beam, 0.12]}
+          at={[-w / 2 + 0.06 + ((w - 0.12) * i) / (posts - 1), beam / 2, d / 2 - 0.1]}
+          material={post}
+        />
+      ))}
+      <Slab size={[w, 0.18, 0.12]} at={[0, beam, d / 2 - 0.1]} material={post} />
+      {look.roofed && (
+        <group position={[0, (high + low) / 2, -d / 2 + out / 2]} rotation={[0, Math.PI, 0]}>
+          <mesh geometry={roof} material={tiles} rotation={[-Math.PI / 2 - slope, 0, 0]} position={[0, 0.005, 0]} castShadow receiveShadow />
+          <group rotation={[-slope, 0, 0]}>
+            <Slab size={[over, 0.12, long]} at={[0, -0.065, 0]} material={trim} />
+            <Slab size={[over - 0.08, 0.02, long - 0.08]} at={[0, -0.13, 0]} material={lining} />
+          </group>
+        </group>
+      )}
+    </>
+  )
+}
+
+/** Whatever hangs on the outside of the house. */
+export function Attached(props: { fixture: DrawFixture; covered: boolean; look: ShellLook }) {
+  switch (props.fixture.kind) {
+    case 'balconyWood':
+      return <TimberBalcony {...props} />
+    case 'canopy':
+      // In the way of a look down into the rooms behind it.
+      return props.look.roofed ? <Canopy {...props} /> : null
+    case 'veranda':
+      return <Veranda {...props} />
+    default:
+      return <Balcony {...props} framed={props.fixture.kind === 'balconyFrame'} />
+  }
+}
+
+/** A window lying in the slope of the roof. */
+export function Skylight({ w, d }: { w: number; d: number }) {
+  const frame = useSolid({ color: '#5A5F63', roughness: 0.45, metalness: 0.5 })
+  const glass = useSolid({ color: '#A9C4D2', roughness: 0.03, metalness: 0.7 }, { envMapIntensity: 1.8, side: THREE.DoubleSide })
+  return (
+    <>
+      <Slab size={[w, 0.09, d]} at={[0, 0.035, 0]} material={frame} />
+      <Slab size={[w - 0.14, 0.01, d - 0.14]} at={[0, 0.085, 0]} material={glass} />
     </>
   )
 }

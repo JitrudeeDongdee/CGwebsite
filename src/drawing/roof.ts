@@ -1,4 +1,6 @@
-export const ROOF_SHAPES = ['gable', 'hip', 'shed', 'flat'] as const
+import { crossRoof, sidesOf, without, type Notch } from './crossRoof'
+
+export const ROOF_SHAPES = ['gable', 'crossGable', 'hip', 'shed', 'flat'] as const
 export type RoofShape = (typeof ROOF_SHAPES)[number]
 
 /** Overhang past the walls, and the default rise of the ridge, in metres. */
@@ -64,6 +66,10 @@ export interface RoofOptions {
   /** The angle; the rise is worked out from the span it has to cover. */
   pitch?: RoofPitch
   overhang?: number
+  /** The corner an L-shaped storey is missing, for `crossGable`. */
+  notch?: Notch | null
+  /** Windows running up into a gable: each one's outline on the wall. */
+  holes?: V3[][]
 }
 
 /** A triangulated roof, ready to hand to BufferGeometries. */
@@ -168,8 +174,43 @@ export function buildRoof(bounds: RoofBounds, shape: RoofShape, options: RoofOpt
   }
 
   /** A piece of wall closing the gap between the wall top and the roof. */
-  const closeWall = (poly: V3[], along: 'x' | 'z') =>
-    emitPolygon(gables, gableUvs, poly, along === 'x' ? (p) => [p[0], p[1]] : (p) => [p[2], p[1]])
+  const closeWall = (poly: V3[], along: 'x' | 'z') => {
+    const [across, off] = along === 'x' ? [0, 2] : [2, 0]
+    const at = poly[0][off]
+    let pieces = [poly.map((p): [number, number] => [p[across], p[1]])]
+    for (const hole of options.holes ?? []) {
+      if (hole.some((p) => Math.abs(p[off] - at) > 0.25)) continue
+      const cut = sidesOf(hole.map((p) => [p[across], p[1]]))
+      pieces = pieces.flatMap((piece) => without(piece, cut))
+    }
+    for (const piece of pieces) {
+      emitPolygon(
+        gables,
+        gableUvs,
+        piece.map(([u, y]): V3 => (along === 'x' ? [u, y, at] : [at, y, u])),
+        along === 'x' ? (p) => [p[0], p[1]] : (p) => [p[2], p[1]],
+      )
+    }
+  }
+
+  if (shape === 'crossGable') {
+    const made = crossRoof(bounds, options.notch, {
+      eaves,
+      slope: riseFor(pitch, 1),
+      overhang,
+    })
+    for (const { ridge, points } of made.slopes) {
+      emitPolygon(positions, uvs, points, ridge === 'x' ? (p) => [p[0], p[2]] : (p) => [p[2], p[0]])
+    }
+    for (const [a, b] of made.edges) band(a, b)
+    for (const { along, at, points } of made.walls) {
+      closeWall(
+        points.map(([u, y]): V3 => (along === 'x' ? [u, y, at] : [at, y, u])),
+        along,
+      )
+    }
+    return { positions, uvs, fascia, fasciaUvs, gables, gableUvs, apex: made.apex }
+  }
 
   if (shape === 'flat') {
     emitPolygon(

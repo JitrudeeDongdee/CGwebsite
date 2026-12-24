@@ -21,9 +21,9 @@ const OUT = fileURLToPath(new URL('../public/plans/previews/', import.meta.url))
 const HEADER = 48
 const [W, H] = [960, 640]
 /** Wheel notches closer than the opening camera. */
-const CLOSER = { 'modern-two-storey-10x9': 0 }
+const CLOSER = { 'modern-two-storey-10x9': 0, 'japanese-two-storey-10x8': 1 }
 /** Quarter turns for a house whose best side the count of openings gets wrong. */
-const TURNS = { 'modern-two-storey-10x9': 0 }
+const TURNS = { 'modern-two-storey-10x9': 0, 'japanese-two-storey-10x8': 0 }
 
 const pause = (ms) => new Promise((done) => setTimeout(done, ms))
 const dir = mkdtempSync(join(tmpdir(), 'previews-'))

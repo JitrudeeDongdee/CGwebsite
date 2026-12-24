@@ -281,6 +281,9 @@ export function addOpening(
     ...(flags?.garage ? { garage: true } : {}),
     ...(flags?.height ? { height: flags.height } : {}),
     ...(flags?.open ? { open: true } : {}),
+    ...(flags?.sill !== undefined ? { sill: flags.sill } : {}),
+    ...(flags?.raked ? { raked: true } : {}),
+    ...(flags?.timber ? { timber: true } : {}),
   }
   return { ...state, openings: [...state.openings, opening] }
 }

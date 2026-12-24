@@ -203,6 +203,83 @@ function WindowUnit({
   )
 }
 
+/** Along the wall and up from the foot of the gable, left to right. */
+export type Rake = [number, number][]
+
+/**
+ * A tall window whose head follows the roof: two rows of panes, one of which
+ * opens, and one large light above them running up into the gable.
+ */
+function RakedWindow({ unit, mats, head }: { unit: OpeningUnit; mats: UnitMaterials; head?: Rake }) {
+  const { width, height, wallThickness } = unit
+  const depth = wallThickness * 0.8
+  const room = roomSide(unit)
+  const { open, handlers } = useUnit(unit)
+  const [l, r] = [-width / 2 + MEMBER / 2, width / 2 - MEMBER / 2]
+  const foot = -height / 2
+  const rows = [foot + MEMBER / 2, foot + height * 0.3, foot + height * 0.55]
+  const pane = (r - l) / 2 - MULLION
+  const line = useMemo<Rake>(
+    () => (head ?? [[-width / 2, 0], [width / 2, 0]]).map(([u, y]) => [Math.max(l, Math.min(r, u)), height / 2 + y - MEMBER / 2]),
+    [head, width, height, l, r],
+  )
+  const top = useMemo(() => {
+    const base = foot + height * 0.55
+    const shape = new THREE.Shape([[l, base], ...line, [r, base]].map(([x, y]) => new THREE.Vector2(x, y)))
+    return new THREE.ExtrudeGeometry(shape, { depth: 0.018, bevelEnabled: false })
+  }, [line, foot, height, l, r])
+  useEffect(() => () => top.dispose(), [top])
+  // Where the centre post meets the head.
+  const middle = line.reduce((best, [u, y], i) => {
+    const [v, z] = line[i + 1] ?? [u, y]
+    return u <= 0 && v >= 0 && v > u ? y + ((z - y) * -u) / (v - u) : best
+  }, line[0][1])
+  const bar = (key: string, a: [number, number], b: [number, number], thick = MEMBER) => (
+    <mesh
+      key={key}
+      position={[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0]}
+      rotation={[0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]}
+      material={mats.frame}
+      castShadow
+    >
+      <boxGeometry args={[Math.hypot(b[0] - a[0], b[1] - a[1]) + thick, thick, depth]} />
+    </mesh>
+  )
+  return (
+    <group
+      position={[unit.x, unit.y, unit.z]}
+      rotation={[0, -unit.angle, 0]}
+      {...handlers}
+      userData={unit.exterior && unit.outward ? { outward: unit.outward } : undefined}
+    >
+      {bar('left', [l, foot], line[0])}
+      {bar('right', [r, foot], line[line.length - 1])}
+      {line.slice(1).map((to, i) => bar(`head${i}`, line[i], to))}
+      {rows.map((y, i) => bar(`row${i}`, [l, y], [r, y]))}
+      {bar('centre', [0, foot], [0, middle], MULLION)}
+      <mesh geometry={top} material={mats.glass} />
+      {([-1, 1] as const).map((side) => (
+        <group key={side}>
+          <mesh position={[(side * (r - l)) / 4, (rows[0] + rows[1]) / 2, 0]} material={mats.glass}>
+            <boxGeometry args={[pane, rows[1] - rows[0] - MEMBER, 0.018]} />
+          </mesh>
+          <Hinged open={open} hinge={[side * r, 0, -room * depth * 0.3]} angle={-side * room * 1.05}>
+            <Sash
+              width={pane}
+              height={rows[2] - rows[1] - MEMBER}
+              at={[(side * (r - l)) / 4, (rows[1] + rows[2]) / 2, 0]}
+              mats={mats}
+            />
+          </Hinged>
+        </group>
+      ))}
+      <mesh position={[0, foot - 0.03, 0]} material={mats.trim} castShadow>
+        <boxGeometry args={[width + 0.14, 0.06, wallThickness + 0.16]} />
+      </mesh>
+    </group>
+  )
+}
+
 /** One pane in its own slim frame. */
 function Sash({
   width,
@@ -459,13 +536,17 @@ export function OpeningsView({
   frame,
   curtains,
   night = false,
+  rakes,
 }: {
   units: OpeningUnit[]
+  /** Heads of the windows that run up into a gable, by unit. */
+  rakes?: Map<string, Rake>
   frame: FrameMaterial
   curtains?: boolean
   /** Lamps on inside: the glazing and the sheers glow. */
   night?: boolean
 }) {
+  const timber = useSolid(DOOR_SURFACE.wood)
   const mats: UnitMaterials = {
     frame: useSolid(FRAME_SURFACE[frame]),
     leaf: useSolid(DOOR_SURFACE[frame]),
@@ -504,6 +585,7 @@ export function OpeningsView({
   return (
     <>
       {units.map((unit) => {
+        if (unit.raked) return <RakedWindow key={unit.id} unit={unit} mats={mats} head={rakes?.get(unit.id)} />
         if (unit.kind === 'window') {
           return <WindowUnit key={unit.id} unit={unit} mats={mats} curtains={curtains} />
         }
@@ -513,7 +595,7 @@ export function OpeningsView({
           )
         }
         if (unit.garage) return <GarageDoorUnit key={unit.id} unit={unit} mats={mats} />
-        return <DoorUnit key={unit.id} unit={unit} mats={mats} />
+        return <DoorUnit key={unit.id} unit={unit} mats={unit.timber ? { ...mats, leaf: timber } : mats} />
       })}
     </>
   )
