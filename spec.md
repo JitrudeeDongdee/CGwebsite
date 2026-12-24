@@ -1647,7 +1647,21 @@ Supersedes "a new storey is a deep COPY" (2026-11-13): a full copy was indisting
   is on a tinted sheet (`scene.backgroundUpper`, light and dark), and the storey below is traced in dashes.
   `fitView(bounds, titled)` leaves room for the title; adding a storey re-frames the plan.
 - **A shell has no windows or doors**, so in 3D the upper storey is blank walls until they are added.
-- Not built: stairs, and turning the plan in 90 degree steps.
+- Not built: turning the plan in 90 degree steps.
+
+## Stairs (2026-12-23)
+- **Dock tab "บันได"** (plan view, group `stairs`): `stairStraight` 0.9 x 3.75, `stairL` 2.65 x 2.65, `stairU` 1.9 x 2.65 m.
+  16 risers of 18.4 cm (`LEVEL_HEIGHT / STAIR_RISERS`), 25 cm going. They are ordinary fixtures: drag, turn, delete, undo, save.
+- **`src/drawing/stairs.ts` is the one source of the geometry**: treads, rails, walking line and the opening upstairs.
+  The plan symbol, `src/scene3d/Stairs.tsx` and the floor cut all read it.
+- **The opening above is derived, never stored** (`floorHoles(state, below)`): it follows the stairs, comes off the upper
+  floor's area (`findRooms(state, below)`), and in 3D is cut from the slab with a guard rail, open where you step off.
+  Upstairs the plan shows the same stairs marked "ลง".
+- Copying a floor leaves its stairs behind. With no storey above, treads and rails that would pass the ceiling are left off.
+- "แสดงเฟอร์นิเจอร์" off keeps the stairs. Stairs are not in the price estimate. No mirrored L or U yet.
+- Fixed on the way: floor voids were cut mirrored front to back, and the floors stayed at ground level when the
+  house was raised 45 or 90 cm.
+- Placing any piece now shows its symbol under the cursor, not a bare rectangle.
 
 ## Current state
 **Article covers + diagrams + navbar link + a shareable 3D sample — branch `claude/articles-visuals-nav-3d`, opened as a PR for a human to merge (2026-12-14).** On top of the three new articles: each knock-down-house article now carries a real cover photo and one hand-drawn theme-aware bilingual SVG diagram; `/articles` is in the header nav; and the budget article links to a built-in 3D sample house (`/design/t/budget-1bed-6x4`) that opens for logged-out readers. All article-schema additions are append-only/optional. See the "Article covers, hand-drawn diagrams…" section above for details and verification (build + lint exit 0; browser-verified in light/dark and logged-out).

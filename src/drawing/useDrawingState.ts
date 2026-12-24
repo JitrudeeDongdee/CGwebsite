@@ -280,7 +280,7 @@ export function useDrawingState() {
 
   // Every enclosed room of every storey. Per floor, so the editor can report
   // the storey on screen while the price is quoted on the whole house.
-  const perFloor = useMemo(() => floors.map((floor) => findRooms(floor)), [floors])
+  const perFloor = useMemo(() => floors.map((floor, i) => findRooms(floor, floors[i - 1])), [floors])
   const plan = perFloor[activeFloor]
   const roomArea = plan.rooms.length > 0 ? plan.totalArea : null
   /** Summed over every storey — what the house costs to build. */

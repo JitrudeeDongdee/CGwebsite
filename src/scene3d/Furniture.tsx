@@ -2,6 +2,8 @@ import { useMemo, useEffect } from 'react'
 import * as THREE from 'three'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import type { DrawFixture, DrawingState, Point } from '../drawing/types'
+import { isStair } from '../drawing/stairs'
+import { Stairs, StairwellRail } from './Stairs'
 
 /**
  * The furniture from the plan, built in 3D.
@@ -452,7 +454,7 @@ function Shower({ w, d, p }: PieceProps) {
   )
 }
 
-function Piece({ fixture, p }: { fixture: DrawFixture; p: Palette }) {
+function Piece({ fixture, p, open }: { fixture: DrawFixture; p: Palette; open: boolean }) {
   const w = Math.max(0.1, fixture.width)
   const d = Math.max(0.1, fixture.depth)
 
@@ -493,6 +495,10 @@ function Piece({ fixture, p }: { fixture: DrawFixture; p: Palette }) {
       return <CampChair w={w} d={d} p={p} />
     case 'firePit':
       return <FirePit w={w} d={d} p={p} />
+    case 'stairStraight':
+    case 'stairL':
+    case 'stairU':
+      return <Stairs fixture={fixture} open={open} wood={p.wood} steel={p.recess} />
     default:
       return null
   }
@@ -503,9 +509,18 @@ export function FurnitureView({
   state,
   floor,
   drag,
+  below,
+  open = false,
+  furniture = true,
 }: {
   state: DrawingState
   floor: number
+  /** The storey underneath, whose stairs come up through this one. */
+  below?: DrawingState
+  /** There is a storey above for stairs to come out on. */
+  open?: boolean
+  /** Off leaves the stairs, which are part of the house. */
+  furniture?: boolean
   /**
    * Makes the pieces draggable. Omitted — which is what every storey except
    * the one being edited passes — they are scenery and ignore the pointer,
@@ -524,7 +539,7 @@ export function FurnitureView({
       {state.fixtures
         // Columns are drawn by the building, and a floor void is a hole in
         // the slab rather than a thing standing on it.
-        .filter((fixture) => fixture.kind !== 'column' && fixture.kind !== 'floorVoid')
+        .filter(({ kind }) => isStair(kind) || (furniture && kind !== 'column' && kind !== 'floorVoid'))
         .map((fixture) => (
           <group
             key={fixture.id}
@@ -556,7 +571,18 @@ export function FurnitureView({
                 : undefined
             }
           >
-            <Piece fixture={fixture} p={palette} />
+            <Piece fixture={fixture} p={palette} open={open} />
+          </group>
+        ))}
+      {below?.fixtures
+        .filter((fixture) => isStair(fixture.kind))
+        .map((fixture) => (
+          <group
+            key={fixture.id}
+            position={[fixture.x, floor, fixture.y]}
+            rotation={[0, -fixture.rotation, 0]}
+          >
+            <StairwellRail fixture={fixture} wood={palette.wood} steel={palette.recess} />
           </group>
         ))}
     </>

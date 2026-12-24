@@ -15,6 +15,7 @@ import ChairIcon from '@mui/icons-material/Chair'
 import VillaIcon from '@mui/icons-material/Villa'
 import RoofingIcon from '@mui/icons-material/Roofing'
 import FormatPaintIcon from '@mui/icons-material/FormatPaint'
+import StairsIcon from '@mui/icons-material/Stairs'
 import CalculateIcon from '@mui/icons-material/Calculate'
 import BrushIcon from '@mui/icons-material/Brush'
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown'
@@ -27,7 +28,7 @@ import { RailButton } from './RailButton'
 import { TOOLBAR } from './toolbarSpace'
 import type { FloatingLayout } from './useFloatingLayout'
 import { OPENING_PRESETS } from '../drawing/openings'
-import { FIXTURE_CATALOG, FIXTURE_GROUPS } from '../drawing/fixtures'
+import { FIXTURE_CATALOG, FIXTURE_GROUPS, type FixtureSpec } from '../drawing/fixtures'
 import { HOUSE_STYLES } from '../drawing/houseStyle'
 import {
   EAVES_DEPTHS,
@@ -79,6 +80,7 @@ type TabId =
   | 'walls'
   | 'openings'
   | 'furniture'
+  | 'stairs'
   | 'paint'
   | 'style'
   | 'roof'
@@ -94,6 +96,7 @@ interface Tab {
 const PLAN_TABS: Tab[] = [
   { id: 'walls', labelKey: 'dock.walls', Icon: StraightenIcon },
   { id: 'openings', labelKey: 'dock.openings', Icon: SensorDoorIcon },
+  { id: 'stairs', labelKey: 'dock.stairs', Icon: StairsIcon },
   { id: 'furniture', labelKey: 'dock.furniture', Icon: ChairIcon },
   { id: 'paint', labelKey: 'dock.paint', Icon: BrushIcon },
   { id: 'summary', labelKey: 'dock.summary', Icon: CalculateIcon },
@@ -307,6 +310,23 @@ export function CatalogDock({
 
   const side = open && big
 
+  const fixtureSwatch = (spec: FixtureSpec) => (
+    <Swatch
+      key={spec.kind}
+      label={t(spec.labelKey)}
+      caption={t(spec.labelKey)}
+      hint={`${spec.width}×${spec.depth} m`}
+      selected={activeFixture === spec.kind}
+      onClick={() => onSelectFixture(activeFixture === spec.kind ? null : spec.kind)}
+    >
+      <Box sx={{ transform: 'scale(1.4)' }}>
+        {/* Follows the view, so the palette never shows flat plan symbols
+            beside a 3D house. */}
+        <FixturePreview kind={spec.kind} view={view === 'three' ? '3d' : '2d'} />
+      </Box>
+    </Swatch>
+  )
+
   const controls = (
     <>
       <Tooltip title={t(big ? 'dock.shrink' : 'dock.expand')}>
@@ -517,6 +537,14 @@ export function CatalogDock({
               </DockSection>
             )}
 
+            {active === 'stairs' && (
+              <DockSection label={t('stairs.title')} hint={t('stairs.hint')}>
+                <SwatchGrid>
+                  {FIXTURE_CATALOG.filter((spec) => spec.group === 'stairs').map(fixtureSwatch)}
+                </SwatchGrid>
+              </DockSection>
+            )}
+
             {active === 'furniture' && (
               <>
                 <Typography variant="caption" color="text.secondary">
@@ -531,27 +559,7 @@ export function CatalogDock({
                   return (
                     <DockSection key={group.id} label={t(group.labelKey)}>
                       <SwatchGrid>
-                        {items.map((spec) => (
-                          <Swatch
-                            key={spec.kind}
-                            label={t(spec.labelKey)}
-                            caption={t(spec.labelKey)}
-                            hint={`${spec.width}×${spec.depth} m`}
-                            selected={activeFixture === spec.kind}
-                            onClick={() =>
-                              onSelectFixture(activeFixture === spec.kind ? null : spec.kind)
-                            }
-                          >
-                            <Box sx={{ transform: 'scale(1.4)' }}>
-                              {/* Follows the view, so the palette never shows
-                                  flat plan symbols beside a 3D house. */}
-                              <FixturePreview
-                                kind={spec.kind}
-                                view={view === 'three' ? '3d' : '2d'}
-                              />
-                            </Box>
-                          </Swatch>
-                        ))}
+                        {items.map(fixtureSwatch)}
                       </SwatchGrid>
                     </DockSection>
                   )
