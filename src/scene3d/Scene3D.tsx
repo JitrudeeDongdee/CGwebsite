@@ -35,9 +35,14 @@ import {
   PatternedBox,
   usePlaneGeometry,
   useRoofGeometry,
+  scaleUv,
   useShared,
   useSolid,
 } from './Surfaces'
+import { tilesAcross } from './textures'
+import { ContactShade, GrassTufts } from './Foliage'
+import { pointInPolygon } from '../drawing/rooms'
+import { EXTERIOR_WALL_THICKNESS } from '../drawing/wallOutline'
 import { OpeningsView } from './Openings'
 import { FurnitureView } from './Furniture'
 import { floorHoles, holeOutline } from '../drawing/stairs'
@@ -133,14 +138,15 @@ function FirstFrame({ onReady }: { onReady?: () => void }) {
  * readable.
  */
 function cameraFor(span: number, eaves: number, cutaway: boolean): [number, number, number] {
+  // An upright phone sees half as much across, so stand further back.
+  const back = window.innerWidth < window.innerHeight ? 1.6 : 1
   return cutaway
-    ? [span * 0.6, eaves + span * 1.9, span * 0.8]
-    : // About 15 degrees above the horizon for the outside view, so the
-      // horizon and some sky sit in the top of the frame. Steeper than about
-      // 22 degrees and the top edge of a 45-degree frame falls BELOW the
-      // horizon — the sky is then rendered and never seen, which is exactly
-      // what the first attempt at this did.
-      [span * 1.25, eaves + span * 0.35, span * 1.6]
+    ? [span * 0.6 * back, eaves + span * 1.9 * back, span * 0.8 * back]
+    : // Just under the eaves, near where a photographer would stand: from
+      // higher up a house is mostly roof and reads as a model on a table. It
+      // also keeps the sky in the frame, which goes once the camera looks
+      // down by more than half its 45-degree view.
+      [span * 1.15 * back, eaves * 0.7 + span * 0.18 * back, span * 1.55 * back]
 }
 
 /** Free orbit here — unlike the locked top-down plan view. */
@@ -227,6 +233,39 @@ function Orbit({
   )
 }
 
+/**
+ * Turns every triangle to face the way `outward` scores positive.
+ *
+ * Drawn double-sided either winding looks right, but the shadow bias pushes
+ * along the normal: a sheet facing down is pushed under itself and lies in
+ * its own shadow.
+ */
+function faceOut<P extends string, U extends string>(
+  positionsKey: P,
+  uvsKey: U,
+  positions: number[],
+  uvs: number[],
+  outward: (normal: THREE.Vector3, at: THREE.Vector3) => number,
+): Record<P | U, number[]> {
+  const p = positions.slice()
+  const t = uvs.slice()
+  const [a, b, c] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]
+  const triangle = new THREE.Triangle(a, b, c)
+  const normal = new THREE.Vector3()
+  const middle = new THREE.Vector3()
+  for (let i = 0; i + 8 < p.length; i += 9) {
+    a.fromArray(p, i)
+    b.fromArray(p, i + 3)
+    c.fromArray(p, i + 6)
+    if (outward(triangle.getNormal(normal), triangle.getMidpoint(middle)) >= 0) continue
+    c.toArray(p, i + 3)
+    b.toArray(p, i + 6)
+    const at = (i / 9) * 6
+    ;[t[at + 2], t[at + 3], t[at + 4], t[at + 5]] = [t[at + 4], t[at + 5], t[at + 2], t[at + 3]]
+  }
+  return { [positionsKey]: p, [uvsKey]: t } as Record<P | U, number[]>
+}
+
 function Roof({
   bounds,
   shape,
@@ -249,7 +288,31 @@ function Roof({
   overhang: number
 }) {
   const mesh = useMemo(
-    () => buildRoof(bounds, shape, { eaves, pitch, overhang }),
+    () => {
+      // Rest it on the OUTER face of the walls. From their centreline, the
+      // outer half of each wall came up through the slope as a pale stripe.
+      const half = EXTERIOR_WALL_THICKNESS / 2
+      const outer = {
+        minX: bounds.minX - half,
+        maxX: bounds.maxX + half,
+        minZ: bounds.minZ - half,
+        maxZ: bounds.maxZ + half,
+      }
+      // A flat one goes a hair above the wall tops, or it would share them.
+      const made = buildRoof(outer, shape, {
+        eaves: shape === 'flat' ? eaves + 0.01 : eaves,
+        pitch,
+        overhang: Math.max(0.02, overhang - half),
+      })
+      const x = (bounds.minX + bounds.maxX) / 2
+      const z = (bounds.minZ + bounds.maxZ) / 2
+      return {
+        ...made,
+        ...faceOut('positions', 'uvs', made.positions, made.uvs, (n) => n.y),
+        ...faceOut('fascia', 'fasciaUvs', made.fascia, made.fasciaUvs, (n, at) => n.x * (at.x - x) + n.z * (at.z - z)),
+        ...faceOut('gables', 'gableUvs', made.gables, made.gableUvs, (n, at) => n.x * (at.x - x) + n.z * (at.z - z)),
+      }
+    },
     [bounds, shape, pitch, eaves, overhang],
   )
 
@@ -312,7 +375,10 @@ function useFloorGeometry(
       shape.holes.push(path)
     }
 
-    return new THREE.ShapeGeometry(shape)
+    // A shape's UVs are its own metres.
+    const geom = new THREE.ShapeGeometry(shape)
+    scaleUv(geom, ...tilesAcross('floorWood', 1, 1))
+    return geom
   }, [width, depth, centreX, centreZ, voids])
 
   useEffect(() => () => geometry.dispose(), [geometry])
@@ -467,6 +533,53 @@ function FloorSlab({
   )
 }
 
+/** Generous, because the render's chippings run well past the building. */
+const APRON = 2.6
+
+function yardOf(bounds: NonNullable<Building3D['bounds']>) {
+  return {
+    minX: bounds.minX - APRON,
+    maxX: bounds.maxX + APRON,
+    minZ: bounds.minZ - APRON,
+    maxZ: bounds.maxZ + APRON,
+  }
+}
+
+/** Tiled floors: rooms with plumbing, and the garage. */
+function HardFloors({
+  floor,
+  level,
+  y,
+  openings,
+}: {
+  floor: FloorPlan | undefined
+  level: number
+  y: number
+  openings: Building3D['openings']
+}) {
+  const tile = useShared('paving', '#DAD7D0')
+  const geometry = useMemo(() => {
+    const wet = (floor?.state.fixtures ?? []).filter((f) => f.kind === 'toilet' || f.kind === 'shower')
+    const garages = level > 0 ? [] : openings
+      .filter((unit) => unit.garage && unit.outward && unit.y < LEVEL_HEIGHT)
+      .map((unit) => ({ x: unit.x - unit.outward!.x * 0.6, y: unit.z - unit.outward!.z * 0.6 }))
+    const marks = [...wet.map(({ x, y: z }) => ({ x, y: z })), ...garages]
+    const shapes = (floor?.rooms ?? [])
+      .filter(({ polygon }) => marks.some((mark) => pointInPolygon(mark, polygon)))
+      .map(({ polygon }) => new THREE.Shape(polygon.map((p) => new THREE.Vector2(p.x, -p.y))))
+    if (shapes.length === 0) return null
+    const geom = new THREE.ShapeGeometry(shapes)
+    scaleUv(geom, ...tilesAcross('paving', 1, 1))
+    return geom
+  }, [floor, level, openings])
+
+  useEffect(() => () => geometry?.dispose(), [geometry])
+  if (!geometry) return null
+  return (
+    <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, y, 0]} geometry={geometry} material={tile} receiveShadow />
+  )
+}
+
 /** Ground, paving apron and the floor of each storey. */
 function Ground({
   bounds,
@@ -475,8 +588,10 @@ function Ground({
   storeys,
   floors,
   raise,
+  openings,
 }: {
   bounds: Building3D['bounds']
+  openings: Building3D['openings']
   footprints: Building3D['footprints']
   span: number
   storeys: number
@@ -486,17 +601,15 @@ function Ground({
   raise: number
 }) {
   const ground = span * 30
-  const grass = useShared('grass', '#8FA86B')
+  const grass = useShared('grass', '#87A055')
   // The yard in the reference render is pale chippings, not a paved slab —
   // the brick path is the only laid surface on it.
   const paving = useShared('gravel', '#E6E2DA')
-  const floor = useShared('paving', '#D8D3CA')
+  const floor = useShared('floorWood', '#C9A67C')
   const ceiling = useShared('paint', '#F4F1EA')
   // Only the field is tiled to its size; the apron and the floor slab show
   // one tile across the whole slab, as they always have.
   const field = usePlaneGeometry(ground, ground, 'grass')
-  // Generous, because the render's chippings run well past the building.
-  const APRON = 2.6
   const yardW = (bounds ? bounds.maxX - bounds.minX : 0) + APRON * 2
   const yardD = (bounds ? bounds.maxZ - bounds.minZ : 0) + APRON * 2
   const yard = usePlaneGeometry(yardW, yardD, 'gravel')
@@ -539,6 +652,21 @@ function Ground({
             geometry={yard}
             receiveShadow
           />
+
+          <ContactShade
+            area={footprints[0] ?? bounds}
+            y={0.012}
+          />
+
+          {floors.map((floorPlan, level) => (
+            <HardFloors
+              key={level}
+              floor={floorPlan}
+              level={level}
+              y={raise + level * LEVEL_HEIGHT + 0.025}
+              openings={openings}
+            />
+          ))}
 
           {Array.from({ length: storeys }, (_, level) => ({ level, area: slab(level) })).map(
             ({ level, area }) => (
@@ -759,6 +887,19 @@ export function Scene3D({
           EAVES_OVERHANG[options.eaves],
         )
       : null
+  const paths = useMemo(() => entryPathBoxes(building.openings, raise), [building, raise])
+  const drives = useMemo(() => drivewayBoxes(building.openings), [building])
+  const laid = useMemo(
+    () =>
+      [...paths, ...drives].map((box) => {
+        const c = Math.abs(Math.cos(box.angle))
+        const s = Math.abs(Math.sin(box.angle))
+        const halfX = (box.length * c + box.thickness * s) / 2
+        const halfZ = (box.length * s + box.thickness * c) / 2
+        return { minX: box.x - halfX, maxX: box.x + halfX, minZ: box.z - halfZ, maxZ: box.z + halfZ }
+      }),
+    [paths, drives],
+  )
   /** Lit from one side so the massing reads, filled from the other. */
   const sun = span * 1.2 + 6
   const shadowExtent = span * 1.1 + 6
@@ -769,7 +910,9 @@ export function Scene3D({
       // — which is what both `shadows` and `shadows="soft"` ask for — and
       // falls back to exactly this, with a warning on every context.
       shadows="percentage"
-      gl={{ antialias: true }}
+      // Neutral keeps a white wall white and a picked colour itself; the
+      // default (ACES) greys the one and shifts the other.
+      gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping }}
       camera={{
         // Far enough back that the whole house plus its roof fits.
         position: cameraFor(span, eaves, !options.showRoof),
@@ -783,6 +926,8 @@ export function Scene3D({
 
       {/* Behind the sky, so there is something sane for the first frame. */}
       <color attach="background" args={[night ? '#0B1533' : sceneColors.background]} />
+      {/* The lawn fades into the horizon instead of ending on a line. */}
+      <fog attach="fog" args={[night ? '#1B2A4E' : '#CBD6E0', span * 5 + 30, span * 15 + 60]} />
       <SkyDome night={night} />
       <SkyEnvironment night={night} />
       {night && <NightSky />}
@@ -793,9 +938,9 @@ export function Scene3D({
           each room into a black triangle, and the point of that view is to
           see the rooms. */}
       <hemisphereLight
-        intensity={night ? 0.55 : options.showRoof ? 0.55 : 0.8}
+        intensity={night ? 0.55 : options.showRoof ? 0.6 : 0.9}
         color={night ? '#7F9AD6' : '#dceaf5'}
-        groundColor={night ? '#2A3040' : '#8a8275'}
+        groundColor={night ? '#2A3040' : '#B5A890'}
       />
       <directionalLight
         position={[
@@ -805,11 +950,12 @@ export function Scene3D({
         ]}
         // By night this is the moon: same direction, so the elevation the
         // customer is looking at stays readable, but cool and faint.
-        color={night ? '#A9BFF2' : '#ffffff'}
-        intensity={night ? 0.55 : options.showRoof ? 2 : 1.25}
+        color={night ? '#A9BFF2' : '#FFF8EE'}
+        intensity={night ? 0.55 : options.showRoof ? 3.1 : 1.6}
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={window.innerWidth < 720 ? [2048, 2048] : [4096, 4096]}
         shadow-bias={-0.0004}
+        shadow-normalBias={0.03}
         shadow-camera-near={0.5}
         shadow-camera-far={sun * 5}
         shadow-camera-left={-shadowExtent}
@@ -818,7 +964,7 @@ export function Scene3D({
         shadow-camera-bottom={-shadowExtent}
       />
       {/* Fill from the shaded side, so a north wall is not a black slab. */}
-      <directionalLight position={[-sun, sun * 0.7, -sun * 0.8]} intensity={night ? 0.12 : 0.35} />
+      <directionalLight position={[-sun, sun * 0.7, -sun * 0.8]} intensity={night ? 0.12 : 0.55} />
 
       <Orbit
         // Aimed above the middle of the walls, which drops the house in the
@@ -835,16 +981,19 @@ export function Scene3D({
       {/* Centred on the origin, so the light, its shadow camera and the orbit
           target all work from one place whatever the plan's coordinates. */}
       <group position={[-centre[0], 0, -centre[2]]}>
-        <Ground bounds={building.bounds} footprints={building.footprints} span={span} storeys={storeys} floors={floors} raise={raise} />
+        <Ground bounds={building.bounds} footprints={building.footprints} span={span} storeys={storeys} floors={floors} raise={raise} openings={building.openings} />
 
+        {options.scenery && building.bounds && (
+          <GrassTufts yard={yardOf(building.bounds)} clear={laid} reach={7} />
+        )}
         {options.scenery && <Planting bounds={building.bounds} span={span} />}
         {options.fence && <Fence bounds={building.bounds} span={span} />}
         {options.scenery && <PlantingBeds bounds={building.bounds} />}
-        {entryPathBoxes(building.openings, raise).map((box) => (
+        {paths.map((box) => (
           <PatternedBox key={box.id} box={box} pattern="cobble" color="#C9A68C" cast={false} />
         ))}
-        {drivewayBoxes(building.openings).map((box) => (
-          <PatternedBox key={box.id} box={box} pattern="paving" color="#8E9296" cast={false} />
+        {drives.map((box) => (
+          <PatternedBox key={box.id} box={box} pattern="paving" color="#A9ABAA" cast={false} />
         ))}
         <Piers bounds={building.bounds} raise={raise} />
         <RaisedSkirt bounds={building.bounds} raise={raise} />
@@ -923,7 +1072,13 @@ export function Scene3D({
         {options.showRoof &&
           stepped &&
           [...stepped.raised, ...stepped.canopies].map((box) => (
-            <PatternedBox key={box.id} box={box} pattern={wallPattern} color={options.wallColor} />
+            <PatternedBox
+              key={box.id}
+              box={box}
+              pattern={wallPattern}
+              color={options.wallColor}
+              top={{ pattern: ROOF_FINISH[options.roofMaterial].pattern, color: options.roofColor }}
+            />
           ))}
         {options.showRoof && !stepped && building.roofBounds && (
           <Roof

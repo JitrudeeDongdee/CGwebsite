@@ -1704,6 +1704,21 @@ Supersedes "Textures are DRAWN IN CODE, not loaded as images" (2026-11-07) for 1
   and swaps the photo into the same texture once loaded; only patterns on screen are fetched; if one fails the drawing stays.
 - Still drawn: paint, fibre cement, metal roof, concrete deck.
 
+### Realism pass, modern two-storey house first (2026-12-24)
+Supersedes parts of "3D view - realism pass" and "Sky, reflections and planting" (2026-11). Applies to every house.
+- **Normal maps replace bump maps**: `<pattern>-normal.webp`. `paint`, `roofFlat` and the new `floorWood` have photos too, so only
+  `fibre` and `roofMetal` are still drawn. `make-textures.py` now needs `<id>_nor.jpg` (OpenGL), not `_disp`.
+- **Photographed sky** (`sky.webp`, Poly Haven CC0) is both the dome and the environment light. It is turned so its sun is at
+  `SUN_DIRECTION`; change that and `SUN_AT` in the script together. The drawn gradient stays as fallback and at night.
+- **Tone mapping is `NeutralToneMapping`**: r3f's default (ACES) greyed white walls. Fog fades the lawn into the horizon.
+- **`Foliage.tsx`**: trees, shrubs and grass are instanced cards with a drawn leaf cluster. The card material overrides
+  `normal_fragment_begin`, so check it when three.js is upgraded. All of it goes with "แสดงต้นไม้รอบบ้าน".
+- Floors are timber, tiled where there is a toilet or shower and in the garage. A box's UVs are scaled per face.
+- The roof rests on the walls' outer face; from the centreline the wall came up through the slope as a pale stripe.
+- The camera opens just under the eaves, further back on an upright screen.
+- Measured on an AMD 5300M: 60 fps at 1440x900, about 45 on a retina screen (47 before). Images for one house: about 1.7 MB.
+- Testing when the Browser pane is not on screen: it draws no frames, so drive a separate headless Chrome instead.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.
