@@ -28,16 +28,16 @@ import { FIXED_PANEL } from '../ui/panelFit'
 import { TOOLBAR } from '../ui/toolbarSpace'
 import { wallTypeById } from '../drawing/wallTypes'
 import { findOpeningAt, placeOpenings } from '../drawing/openings'
-import { findFixtureAt, fixtureSpec } from '../drawing/fixtures'
+import { findFixtureAt, fixtureSpec, isOnRoof } from '../drawing/fixtures'
 import { pointInPolygon } from '../drawing/rooms'
 import { RoomNameDialog } from '../ui/RoomNameDialog'
 import { PlanNameDialog } from '../ui/PlanNameDialog'
 import { Scene3DLoading } from '../ui/Scene3DLoading'
 import { useSeo } from '../seo/useSeo'
 import { buildTheme } from '../theme/theme'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { planRepository } from '../plans/localStorageRepository'
-import type { Building3DOptions } from '../scene3d/Scene3D'
+import type { Building3DOptions, ShownPiece } from '../scene3d/Scene3D'
 import { DEFAULT_FINISH, type HouseFinish } from '../drawing/houseStyle'
 import { WALL_FINISH } from '../drawing/materials'
 
@@ -59,7 +59,7 @@ import { leadRepository } from '../leads/localStorageRepository'
 import type { LeadContact } from '../leads/types'
 import { PlanGallery } from '../ui/PlanGallery'
 import { usePlanFiles } from '../ui/usePlanFiles'
-import { PLAN_TEMPLATES, templateFloors } from '../drawing/templates'
+import { PLAN_TEMPLATES, fixturePlace, templateFloors } from '../drawing/templates'
 import { useAuth } from '../auth/AuthProvider'
 import type { DrawingState } from '../drawing/types'
 
@@ -74,6 +74,8 @@ export function DesignerPage() {
   const siteTheme = useTheme()
   const { requireAuth } = useAuth()
   const { planId, templateId } = useParams<{ planId?: string; templateId?: string }>()
+  /** The kind of piece a product page sent the visitor to look at. */
+  const wanted = useSearchParams()[0].get('show')
   const navigate = useNavigate()
   // /design is in the sitemap, so Google is actively invited here — but the page
   // carried index.html's site-wide title and no canonical, which made it a
@@ -163,6 +165,7 @@ export function DesignerPage() {
    * change which plan the next edit lands on.
    */
   const [shownFloor, setShownFloor] = useState<number | null>(null)
+  const [shownPiece, setShownPiece] = useState<ShownPiece | null>(null)
   /** False until the 3D view has drawn a frame; the loading cover reads it. */
   const [sceneReady, setSceneReady] = useState(false)
   const [building3d, setBuilding3d] = useState<Building3DOptions>({
@@ -413,11 +416,25 @@ export function DesignerPage() {
       setPlanMissing(true)
       return
     }
-    applyTemplate(templateFloors(template))
+    const storeys = templateFloors(template)
+    applyTemplate(storeys)
     if (template.finish) setBuilding3d((current) => ({ ...current, ...SITE_DEFAULTS, ...DEFAULT_FINISH, ...template.finish }))
+    const place = wanted ? fixturePlace(storeys, wanted) : null
+    if (place) {
+      const { level, fixture } = place
+      const { group } = fixtureSpec(fixture.kind)
+      const flat = (template.finish ?? DEFAULT_FINISH).roof === 'flat'
+      setShownPiece({ level, id: fixture.id })
+      if (!isOnRoof(fixture.kind, level === storeys.length - 1, flat) && group !== 'outdoor' && group !== 'garden') {
+        // Look down into the storey it is on.
+        if (level < storeys.length - 1) setShownFloor(level)
+        roofLifted.current = true
+        setBuilding3d((current) => ({ ...current, showRoof: false }))
+      }
+    }
     setTool(SELECT_TOOL)
     setFitToken((n) => n + 1)
-  }, [templateId, applyTemplate])
+  }, [templateId, wanted, applyTemplate])
 
   const handleSave = async (name: string) => {
     const id = planId ?? crypto.randomUUID()
@@ -442,7 +459,13 @@ export function DesignerPage() {
 
   /** A house just picked opens as a house; the drawing is one button away. */
   const showHouse = () => {
+    // Looking into the last house, not a choice about this one.
+    if (shownPiece) {
+      putRoofBack()
+      setResetToken((n) => n + 1)
+    }
     roofLifted.current = false
+    setShownPiece(null)
     setShownFloor(null)
     if (view === 'three') return
     setSceneReady(false)
@@ -706,6 +729,7 @@ export function DesignerPage() {
               floors={shownFloors}
               options={building3d}
               resetToken={resetToken}
+              shown={shownPiece}
               houseToken={fitToken}
               zoomRef={zoom3dRef}
               onReady={() => setSceneReady(true)}

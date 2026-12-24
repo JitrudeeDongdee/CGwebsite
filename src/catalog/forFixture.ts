@@ -1,4 +1,5 @@
 import type { FixtureKind } from '../drawing/types'
+import { fixturePlace, templateFloors, PLAN_TEMPLATES, type PlanTemplate } from '../drawing/templates'
 import type { Product } from './types'
 
 /**
@@ -42,15 +43,40 @@ export function isSold(kind: FixtureKind): boolean {
   return WORDS[kind] !== undefined
 }
 
+/** Something that can stand in a house, going by its shelf and its name. */
+function isPiece({ category, name }: Product): boolean {
+  return (category === 'furniture' || category === 'electronics') && !SERVICE.test(name.th)
+}
+
+/**
+ * The first sample house with this product in it, or null if none has one.
+ * "โต๊ะอาหาร" is a dining table, not just any table, so the longest name wins.
+ */
+export function houseWith(product: Product): { template: PlanTemplate; kind: FixtureKind } | null {
+  if (!isPiece(product)) return null
+  const fits = (Object.entries(WORDS) as [FixtureKind, string[]][])
+    .map(([kind, words]) => ({
+      kind,
+      fit: Math.max(0, ...words.filter((word) => product.name.th.includes(word)).map((word) => word.length)),
+    }))
+    .filter(({ fit }) => fit > 0)
+  if (fits.length === 0) return null
+  const best = Math.max(...fits.map(({ fit }) => fit))
+  const kinds = fits.filter(({ fit }) => fit === best).map(({ kind }) => kind)
+  for (const template of PLAN_TEMPLATES) {
+    const floors = templateFloors(template)
+    const kind = kinds.find((one) => fixturePlace(floors, one))
+    if (kind) return { template, kind }
+  }
+  return null
+}
+
 /** Products to offer on a piece, best sellers first. */
 export function productsFor(kind: FixtureKind, products: Product[]): Product[] {
   const words = WORDS[kind] ?? []
   return products
     .filter(
-      ({ category, name }) =>
-        (category === 'furniture' || category === 'electronics') &&
-        !SERVICE.test(name.th) &&
-        words.some((word) => name.th.includes(word)),
+      (product) => isPiece(product) && words.some((word) => product.name.th.includes(word)),
     )
     .sort((a, b) => Number(b.bestSeller ?? false) - Number(a.bestSeller ?? false))
     .slice(0, 4)

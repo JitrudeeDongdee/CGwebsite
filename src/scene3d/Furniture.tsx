@@ -612,6 +612,22 @@ export function GhostPiece({ fixture, y, up = UP }: { fixture: DrawFixture; y: n
   )
 }
 
+/** The marks on a piece somebody was sent here to see. */
+function ShownMark({ fixture }: { fixture: DrawFixture }) {
+  const here = useRef<THREE.Group>(null)
+  const [height, setHeight] = useState<number | null>(null)
+  useEffect(() => {
+    if (!here.current?.parent) return
+    const box = new THREE.Box3().setFromObject(here.current.parent)
+    if (!box.isEmpty()) setHeight(box.max.y - box.min.y)
+  }, [])
+  return (
+    <group ref={here}>
+      {height !== null && <Brackets width={fixture.width} depth={fixture.depth} height={height} />}
+    </group>
+  )
+}
+
 function Brackets({ width, depth, height }: { width: number; depth: number; height: number }) {
   const points = useMemo(() => {
     const x = width / 2 + 0.06
@@ -667,7 +683,10 @@ export function FurnitureView({
   furniture = true,
   look,
   rest,
+  shown,
 }: {
+  /** Marked for as long as it is on screen. */
+  shown?: string
   state: DrawingState
   floor: number
   /** The storey underneath, whose stairs come up through this one. */
@@ -803,6 +822,7 @@ export function FurnitureView({
             {drag && pointed?.id === fixture.id && (
               <Brackets width={fixture.width} depth={fixture.depth} height={pointed.height} />
             )}
+            {shown === fixture.id && pointed?.id !== fixture.id && <ShownMark fixture={fixture} />}
           </group>
           )
         })}

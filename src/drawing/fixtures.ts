@@ -156,3 +156,8 @@ export function findFixtureAt(fixtures: DrawFixture[], point: Point): DrawFixtur
   }
   return cover
 }
+
+/** Panels stand on the roof, and so does an air-con unit on the top storey if the roof is flat. */
+export function isOnRoof(kind: FixtureKind, topStorey: boolean, flat: boolean): boolean {
+  return kind === 'solar' || (kind === 'acUnit' && flat && topStorey)
+}
