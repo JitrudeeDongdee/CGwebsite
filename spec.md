@@ -1857,6 +1857,12 @@ The second sample house, after two pictures the owner sent (a front photo, and a
 - **Product page (24 Dec, live data)**: same slug, added by `scripts/add-japanese-house.mjs`. 3,061,210 THB "(ราคาประเมิน)", the designer's standard-grade
   total on the placeholder rates, at the owner's request. Six pictures of our own 3D model. The page shows only the cover, like every product.
 
+## Bathroom pieces remodelled (2026-12-24)
+- Toilet, basin, vanity, bathtub and shower are in `scene3d/Bathroom.tsx`, in every plan, saved ones too. Sizes and plan symbols did not change.
+- China and the tub are curved: `Loft` skins a stack of outlines (`Ring`), up the outside, over the rim and down the inside. `eased` rounds a profile.
+- A press lifts the toilet lid and opens the shower door. New shared finishes in `Palette`: `chrome`, `stone`, `bath`; the mirror is paler, as it mirrored the lawn.
+- Costs 82 more draw calls in the modern house (1,231 to 1,313); the frame rate measured the same.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.

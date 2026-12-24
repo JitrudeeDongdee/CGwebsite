@@ -138,39 +138,6 @@ export function Counter({ w, d, p }: PieceProps) {
   )
 }
 
-/** Basin on a cabinet, with the mirror over it. */
-export function Vanity({ w, d, p }: PieceProps) {
-  return (
-    <>
-      <Box size={[w, 0.5, d - 0.02]} at={[0, 0.55, -0.01]} material={p.wood} soft={0.01} />
-      <Box size={[w - 0.04, 0.008, 0.01]} at={[0, 0.56, d / 2 - 0.018]} material={p.recess} cast={false} />
-      <Box size={[w, 0.035, d]} at={[0, 0.82, 0]} material={p.ceramic} />
-      <Box size={[Math.min(0.5, w * 0.6), 0.11, d * 0.66]} at={[0, 0.89, 0.03]} material={p.ceramic} soft={0.04} />
-      <Box size={[Math.min(0.42, w * 0.5), 0.008, d * 0.5]} at={[0, 0.947, 0.03]} material={p.recess} cast={false} />
-      <Box size={[0.03, 0.24, 0.03]} at={[0, 0.96, -d / 2 + 0.06]} material={p.metal} />
-      <Box size={[w * 0.86, 0.85, 0.02]} at={[0, 1.6, -d / 2 + 0.015]} material={p.mirror} />
-    </>
-  )
-}
-
-export function Bathtub({ w, d, p }: PieceProps) {
-  const rim = 0.07
-  return (
-    <>
-      <Box size={[w, 0.12, d]} at={[0, 0.06, 0]} material={p.ceramic} soft={0.04} />
-      {[-1, 1].map((side) => (
-        <group key={side}>
-          <Box size={[w, 0.54, rim]} at={[0, 0.29, side * (d / 2 - rim / 2)]} material={p.ceramic} soft={0.03} />
-          <Box size={[rim, 0.54, d]} at={[side * (w / 2 - rim / 2), 0.29, 0]} material={p.ceramic} soft={0.03} />
-        </group>
-      ))}
-      <Box size={[w - rim * 2, 0.02, d - rim * 2]} at={[0, 0.42, 0]} material={p.water} cast={false} />
-      <Box size={[0.03, 0.2, 0.03]} at={[w / 2 - 0.12, 0.64, -d / 2 + 0.05]} material={p.metal} />
-      <Box size={[0.03, 0.03, 0.18]} at={[w / 2 - 0.12, 0.73, -d / 2 + 0.13]} material={p.metal} />
-    </>
-  )
-}
-
 /** Desk and its chair as one piece: the back 55 cm is the top. */
 export function Desk({ w, d, p }: PieceProps) {
   const top = Math.min(0.55, d * 0.6)
