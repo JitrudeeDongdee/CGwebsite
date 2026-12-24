@@ -1688,6 +1688,31 @@ Supersedes "a new storey is a deep COPY" (2026-11-13): a full copy was indisting
 - New roof material `gravel`. Five rows of panels on both halves, and two grey units in the middle that the parapet hides from the front.
 - `acUnit` nearly as deep as it is wide draws a rooftop unit (`RooftopUnit`), otherwise the wall-side condenser as before.
 
+## Pictures of the models in the decorate menu (2026-12-24)
+Supersedes "the palette follows the view" (2026-11-12).
+- Furniture, garden, stairs and balcony tiles show a picture of the 3D model that gets placed, in 2D and 3D alike:
+  `public/plans/pieces/<kind>.webp` (47, about 100 kB, loaded lazily). Not product photos: only six kinds match something in the
+  shop, and the model is what lands in the house. The real product still shows on pressing a piece while looking.
+- Made by `node scripts/make-piece-pictures.mjs [kind...]` (dev server running), posed in `scripts/piece-studio.tsx`. Run it after adding a
+  piece or changing a model. A floor void, or a piece with no picture yet, shows its plan symbol.
+- Walls, doors and windows, and roof shapes keep their drawings.
+
+## Searching the furniture and garden menus (2026-12-24)
+Supersedes "Furniture is grouped the way the shop groups products" (2026-11-13): the menu lists pieces by room.
+- `src/ui/PieceMenu.tsx`: a search box and room buttons (living, bedroom, kitchen, bathroom, house; garden and outdoor in the garden tab).
+  Typing searches every piece in all menus, stairs included, in Thai and English whatever the page's language.
+- `src/ui/pieceSearch.ts` holds both lists to keep up when adding a piece: `PLACES` (its rooms; without one it lands under "house") and
+  `ALSO` (what else people call it, e.g. แอร์, ชักโครก).
+- `SearchField` is shared with the plan gallery. Doors, walls, roofs and styles have few choices, so no search.
+
+## The quote request in the designer reaches the team (2026-12-24)
+- Every request sent from `/design` had been refused: `SupabaseLeadRepository.create` read the row back, which RLS allows only to staff.
+  It now only inserts. A failed send keeps the form filled in and shows a message with our phone number.
+- A house with two storeys is stored as `plan` = ground floor plus `plan.floors` = every storey (one jsonb column, no migration).
+- The form no longer says the data stays in the browser; it links to `/privacy`.
+- Not done: `/admin/messages` does not draw the plan or change a request's status, and `notify-contact` covers `contact_messages` only,
+  so a new request notifies nobody.
+
 ## House style in front of every plan's name; file buttons in the toolbar (2026-12-24)
 - **`styleOf(finish)`** (`drawing/houseStyle.ts`) works the style out from the finish: modern, nordic, thai, cabin (`houseStyle.*`).
   Never written on a plan, so saved and drop-in plans get one too. Names in `templates.*` no longer repeat the style.

@@ -1,11 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
-import IconButton from '@mui/material/IconButton'
-import InputAdornment from '@mui/material/InputAdornment'
 import MenuItem from '@mui/material/MenuItem'
 import TextField from '@mui/material/TextField'
-import SearchIcon from '@mui/icons-material/Search'
-import CloseIcon from '@mui/icons-material/Close'
+import { SearchField } from './SearchField'
 import { NO_FILTER, type PlanFilter } from './planFilter'
 
 /** A box to type in, and the three things customers ask about a house. */
@@ -49,35 +46,13 @@ export function PlanSearch({
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, flexShrink: 0 }}>
-      <TextField
-        size="small"
-        fullWidth
+      <SearchField
         value={value.text}
-        onChange={(e) => onChange({ ...value, text: e.target.value })}
-        placeholder={t('gallery.search')}
-        slotProps={{
-          htmlInput: { 'aria-label': t('gallery.search') },
-          input: {
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon fontSize="small" />
-              </InputAdornment>
-            ),
-            endAdornment: filtered && (
-              <InputAdornment position="end">
-                <IconButton
-                  size="small"
-                  edge="end"
-                  aria-label={t('gallery.clear')}
-                  title={t('gallery.clear')}
-                  onClick={() => onChange(NO_FILTER)}
-                >
-                  <CloseIcon fontSize="small" />
-                </IconButton>
-              </InputAdornment>
-            ),
-          },
-        }}
+        onChange={(text) => onChange({ ...value, text })}
+        label={t('gallery.search')}
+        clearLabel={t('gallery.clear')}
+        clearable={filtered}
+        onClear={() => onChange(NO_FILTER)}
       />
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 1 }}>
         {pickers.map(({ key, label, options }) => (

@@ -478,3 +478,13 @@ spinner while the route's code loaded.
 
 **Correct behavior**: judge loading by a filmstrip on a throttled phone profile (CDP `Page.startScreencast`), not by the HTML.
 Keep `progressiveChunkSize: Infinity`, and give a new public route `lazyPage`, never plain `lazy`.
+
+## Quote requests were refused because the insert asked for its row back
+
+**What happened**: "ส่งแพลนให้ทีมงาน" on `/design` failed for every customer since leads moved to Supabase, and the form showed nothing.
+
+**Root cause**: `.insert(...).select()` becomes `INSERT ... RETURNING`, and Postgres then also applies the SELECT policy. `leads` is
+readable by staff only, so the whole insert was refused. The comment beside it described the problem while the code did it.
+
+**Correct behavior**: on a table the public may insert into but not read, never chain `.select()`. Test the write as `anon` and as a
+signed-in user without a role, never as staff, for whom it works. A form's `catch` must show the failure.
