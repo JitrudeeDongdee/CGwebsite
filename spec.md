@@ -1829,7 +1829,9 @@ The full SOP is a Claude doc of the owner's (link in Claude's project memory). I
 - Every sample house has a product page, and every piece of furniture or appliance in it has a product. Never an invented price or photo.
 - Every house states its style, storeys, bedrooms, bathrooms and how many people it suits.
 - Every new piece goes in the decorate menu (model picture, Thai and English names, search words) and can be placed, moved, turned and removed.
-- **Open on 24 Dec**: gallery cards lack bathrooms and storeys; no real shop prices for the pieces yet (estimates only).
+- **Gallery cards** show bedrooms, bathrooms, storeys, people and size, and typed search finds them ("2 ห้องน้ำ"). `planFacts` counts a bathroom per storey as the
+  larger of rooms with a bath or shower and rooms with a toilet, so a bath beside its own WC is one. No bathroom or storey pickers yet.
+- **Open on 24 Dec**: no real shop prices for the pieces yet (estimates only).
 - **Pieces and products (2026-12-24)**: all 30 kinds of furniture, bathroom fittings, terrace furniture and appliances in the modern house open a card that
   links to their product, pressed one by one in 3D. The longest word of `WORDS` found in a product's Thai name decides its pieces, in both directions, so
   an outdoor sofa is no longer offered on the indoor one. Pieces that should share a product (kitchen, counter, island) must list the same word.
