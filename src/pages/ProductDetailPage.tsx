@@ -12,11 +12,13 @@ import Link from '@mui/material/Link'
 import { useProduct, useProjectsForProduct } from '../catalog/CatalogProvider'
 import { CATEGORY_META } from '../catalog/categories'
 import { CatalogImage } from '../catalog/CatalogImage'
+import { HouseModelCard } from '../catalog/HouseModelCard'
 import { projectImagePath, projectPath } from '../catalog/images'
 import { productImagePath } from '../catalog/images'
 import { useLocalized } from '../catalog/useLocalized'
 import { ProductBadges } from '../catalog/ProductPrice'
 import { productPriceView, variantPriceView } from '../catalog/pricing'
+import { PLAN_TEMPLATES } from '../drawing/templates'
 import { formatCurrency } from '../pricing/estimate'
 import { ensureMarketingI18n } from '../marketing/i18n'
 import { useSeo } from '../seo/useSeo'
@@ -68,6 +70,9 @@ export function ProductDetailPage() {
   }
 
   const isHouse = product.category === 'house'
+  // A house whose slug is a designer sample's id is that sample.
+  const template = isHouse ? PLAN_TEMPLATES.find((plan) => plan.id === product.slug) : undefined
+  const designPath = template ? `/design/t/${template.id}` : '/design'
 
   // Variants: the chosen one drives the price and the main photo. With none, the
   // product's own price/photo stand in (selected = null).
@@ -86,9 +91,12 @@ export function ProductDetailPage() {
       </Link>
 
       <Box sx={{ display: 'grid', gap: { xs: 3, md: 5 }, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, mt: 2, alignItems: 'start' }}>
-        <Paper elevation={0} sx={{ borderRadius: 3, border: 1, borderColor: 'divider', overflow: 'hidden' }}>
-          <CatalogImage src={heroImage} category={product.category} alt={L(product.name)} ratio="4 / 3" />
-        </Paper>
+        <Stack spacing={2} sx={{ minWidth: 0 }}>
+          <Paper elevation={0} sx={{ borderRadius: 3, border: 1, borderColor: 'divider', overflow: 'hidden' }}>
+            <CatalogImage src={heroImage} category={product.category} alt={L(product.name)} ratio="4 / 3" />
+          </Paper>
+          {template && <HouseModelCard planId={template.id} to={designPath} />}
+        </Stack>
 
         <Box>
           <Chip size="small" variant="outlined" label={t(CATEGORY_META[product.category].labelKey)} sx={{ mb: 1.5 }} />
@@ -158,7 +166,7 @@ export function ProductDetailPage() {
 
           <Stack direction="row" spacing={1.5} sx={{ mt: 3, flexWrap: 'wrap', gap: 1.5 }}>
             {isHouse ? (
-              <Button component={RouterLink} to="/design" variant="contained" color="secondary" size="large">
+              <Button component={RouterLink} to={designPath} variant="contained" color="secondary" size="large">
                 {t('mkt.catalog.customize')}
               </Button>
             ) : (

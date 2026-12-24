@@ -18,7 +18,7 @@ import { PlanSearch } from './PlanSearch'
 import { NO_FILTER, matchesPlan } from './planFilter'
 import { planFacts, type PlanFacts } from '../drawing/planFacts'
 import { IsoThumbnail } from './ItemPreview'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { planRepository } from '../plans/localStorageRepository'
 
 interface GalleryPlan {
@@ -62,10 +62,10 @@ interface PlanGalleryProps {
 /**
  * How much of the gallery is showing.
  *
- * In the corner it is open (`full`) or shut, and starts open. On a screen too
- * narrow for that it is a slim bar along the bottom and the plans open OVER the
- * drawing: a click (or a drag up) shows one row, a further drag up the full
- * grid. That one starts shut, since open it covers the toolbar and the dock.
+ * In the corner it is open (`full`) or shut, and starts open unless the address
+ * names a house. On a screen too narrow for that it is a slim bar along the
+ * bottom and the plans open OVER the drawing: a click (or a drag up) shows one
+ * row, a further drag up the full grid. That one starts shut, since open it covers the toolbar and the dock.
  * Both close once a plan is picked.
  */
 type GalleryView = 'hidden' | 'row' | 'full'
@@ -182,7 +182,9 @@ export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hi
   const navigate = useNavigate()
   const [customPlans, setCustomPlans] = useState<GalleryPlan[]>([])
   const [savedPlans, setSavedPlans] = useState<GalleryPlan[]>([])
-  const [view, setView] = useState<GalleryView>(corner ? 'full' : 'hidden')
+  // Sent here to look at one house (`/design/t/<id>`): nothing over it.
+  const { templateId } = useParams()
+  const [view, setView] = useState<GalleryView>(corner && !templateId ? 'full' : 'hidden')
 
   // The gesture's own bookkeeping. Refs, not state: these are read inside
   // pointer handlers during the same gesture that writes them, and a state

@@ -1843,7 +1843,12 @@ included). Cover: the owner's reference picture the sample was modelled on (they
 by day, front at dusk, the back, and both floor plans, taken from the uncommitted garden
 version of the sample. Price 3,311,370 THB, labelled "(ราคาประเมิน)": the designer's
 standard-grade total, so it rests on the placeholder rates in `pricing/config.ts` and does not follow them when they change.
-The product page shows only the cover, and its "ปรับแบบนี้" button opens an empty `/design`, not this plan.
+The product page shows only the cover.
+
+**From a house product to its 3D model (2026-12-24):** a house whose slug is a designer sample's id (`PLAN_TEMPLATES`; all five published
+houses today) gets `src/catalog/HouseModelCard.tsx` under its photo, linking to `/design/t/<id>`, and its "ปรับแบบนี้" button goes there too.
+No match: no card, and the button opens an empty `/design`. The card's picture is `public/plans/previews/<id>.webp`, so a new sample needs
+`make-plan-previews` run. On `/design/t/<id>` the plan gallery starts shut, so nothing covers the house.
 
 **Solar kit product (2026-10-08):** `solar-on-grid-kit` (electronics, quote-only, published) was added straight
 into Supabase from the Page's only product post (cg9723, 2 Oct 2022). Specs copy the post's kit sizes
