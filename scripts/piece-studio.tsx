@@ -16,7 +16,7 @@ const BACKDROP = '#D5DCD8'
 /** Long thin things read better seen less from the end. */
 const TURN: Partial<Record<FixtureKind, number>> = { steppingStones: 0.75, stairStraight: 0.95, lounger: 0.85 }
 /** How far above the horizon, in degrees: flat things need looking down on. */
-const FLAT: FixtureKind[] = ['pool', 'patio', 'steppingStones', 'rug', 'solar']
+const FLAT: FixtureKind[] = ['pool', 'patio', 'steppingStones', 'rug', 'tatami', 'solar']
 
 /** Leaves and firelight measure bigger than they look. */
 const CLOSER: Partial<Record<FixtureKind, number>> = { firePit: 1.9, tree: 1.6, shrub: 1.6, grassClump: 1.25, plantPot: 1.4, planterBed: 1.2 }

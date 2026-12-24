@@ -36,6 +36,10 @@ const PLACES: Partial<Record<FixtureKind, Place[]>> = {
   desk: ['bedroom', 'living'],
   shelf: ['living', 'bedroom', 'house'],
   closet: ['bedroom'],
+  tatami: ['living', 'bedroom'],
+  floorTable: ['living'],
+  shoeCabinet: ['house', 'living'],
+  washer: ['bathroom', 'house'],
 }
 
 export function placesOf({ kind, group }: FixtureSpec): Place[] {
@@ -74,6 +78,11 @@ const ALSO: Partial<Record<FixtureKind, string>> = {
   desk: 'โต๊ะคอม โต๊ะเขียนหนังสือ โต๊ะคอมพิวเตอร์ เก้าอี้ทำงาน computer',
   shelf: 'ชั้นหนังสือ ตู้หนังสือ ชั้นเก็บของ bookcase rack storage',
   closet: 'ตู้เสื้อผ้า วอล์คอิน ราวแขวนเสื้อ ตู้ผ้า walk-in wardrobe',
+  tatami: 'เสื่อญี่ปุ่น เสื่อ ห้องญี่ปุ่น พื้นเสื่อ straw mat japanese',
+  floorTable: 'โต๊ะเตี้ย โต๊ะญี่ปุ่น เบาะรองนั่ง โคทัตสึ kotatsu chabudai japanese low table cushion',
+  shoeCabinet: 'ชั้นวางรองเท้า ที่เก็บรองเท้า genkan shoe rack',
+  washer: 'ซักผ้า เครื่องซักผ้าฝาหน้า washer laundry',
+  deckBench: 'ระเบียงไม้ แคร่ ม้านั่ง ที่นั่งในสวน engawa timber deck bench',
   acUnit: 'แอร์ เครื่องปรับอากาศ คอมแอร์ คอยล์ร้อน air conditioner',
   solar: 'โซล่าเซลล์ โซล่า โซลาร์รูฟ solar cell',
   column: 'เสาบ้าน pillar post',

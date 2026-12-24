@@ -1835,12 +1835,18 @@ The full SOP is a Claude doc of the owner's (link in Claude's project memory). I
   an outdoor sofa is no longer offered on the indoor one. Pieces that should share a product (kitchen, counter, island) must list the same word.
 - Pool, planting, garden lights, paving, fence, stairs and balconies open no card: the owner has not said whether they are for sale.
 
+## Pieces for the Japanese house (2026-12-24)
+- Five new pieces, in the menus of every house: `tatami`, `floorTable` (low table with cushions), `shoeCabinet`, `washer`, `deckBench` (low timber deck with a
+  slatted back, for the garden). Models in `scene3d/Japanese.tsx`; the deck is in `Garden.tsx`. The shoe cabinet and washing machine open on a press.
+- `tatamiMats` lays the mats for 2D and 3D alike; 2.7 x 2.7 m is the traditional four and a half. Tatami is ground cover, so furniture stands on it.
+- None has a product in the shop yet, so their cards offer an enquiry. The washing machine product is still hidden (`published` off).
+
 ## Japanese two-storey sample, crossing gables (2026-12-24)
 The second sample house, after two pictures the owner sent (a front photo, and a sheet with the back, side and both floors).
 - **`japanese-two-storey-10x8`**: 10 x 8.5 m, 84.6 + 73.2 m2, 2 bedrooms, 2 bathrooms, 2 tatami rooms, 4 people (counted from the beds). No size
   was given, so it is scaled off the front door. The sheet's rear view and floor plan disagree about the back; the rear view was followed.
 - **Not copied**: the company sign in the photo. The photo looks like another company's, so do not use it as a product cover without the owner's word.
-- **Stand-ins** until the furniture session makes them: tatami floors are plain timber, no low table with cushions, washing machine, or front deck.
+- **Stand-ins** still in the sample: tatami floors are plain timber, no low table with cushions, washing machine, or front deck. The pieces exist now (above).
 - **Roof `crossGable`** (`drawing/crossRoof.ts`): two gables at a right angle, each trimmed where the other stands higher, so the valley is exact. An L-shaped
   top storey (`notchOf`) is roofed as an L; a plain rectangle gets a smaller front gable. It is in the roof menu. Pitched roofs are now lined underneath.
 - **Floors follow the outline** when a storey is not a box (`outlines`); a storey below that reaches further is a paved terrace. Boxes are cut as before.

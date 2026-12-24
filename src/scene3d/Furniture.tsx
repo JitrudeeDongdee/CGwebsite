@@ -11,6 +11,7 @@ import { GardenPiece } from './Garden'
 import { InteractionContext, isBehind, usePress, type Action } from './interact'
 import { Hinged } from './Moving'
 import { Armchair, Bathtub, Bed, Closet, Counter, Desk, Nightstand, Shelf, Sofa, SofaL, Vanity } from './Interior'
+import { FloorTable, ShoeCabinet, Tatami, Washer } from './Japanese'
 import { isSold } from '../catalog/forFixture'
 import { Flames } from './Flames'
 
@@ -430,6 +431,8 @@ const PRESSES: Partial<Record<DrawFixture['kind'], { open: string; shut: string;
   wardrobe: { open: 'openIt', shut: 'shutIt' },
   fridge: { open: 'openIt', shut: 'shutIt' },
   bbq: { open: 'openIt', shut: 'shutIt' },
+  shoeCabinet: { open: 'openIt', shut: 'shutIt' },
+  washer: { open: 'openIt', shut: 'shutIt' },
   tv: { open: 'turnOn', shut: 'turnOff' },
   floorLamp: { open: 'turnOn', shut: 'turnOff', lamp: true },
   gardenLight: { open: 'turnOn', shut: 'turnOff', lamp: true },
@@ -499,6 +502,14 @@ function Piece({
       return <Shelf w={w} d={d} p={p} />
     case 'closet':
       return <Closet w={w} d={d} p={p} />
+    case 'tatami':
+      return <Tatami w={w} d={d} />
+    case 'floorTable':
+      return <FloorTable w={w} d={d} p={p} />
+    case 'shoeCabinet':
+      return <ShoeCabinet w={w} d={d} p={p} on={on} />
+    case 'washer':
+      return <Washer w={w} d={d} p={p} on={on} />
     case 'shower':
       return <Shower w={w} d={d} p={p} />
     case 'tv':
