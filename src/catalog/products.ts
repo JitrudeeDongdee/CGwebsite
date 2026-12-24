@@ -17,7 +17,7 @@ export const PRODUCTS: Product[] = [
       th: 'บ้านโมเดิร์น 2 ชั้น 3 ห้องนอน 2 ห้องน้ำ มีโรงรถในตัวและระเบียงชั้นบน',
       en: 'A modern two-storey house with 3 bedrooms, 2 bathrooms, a built-in garage and upstairs balconies.',
     },
-    priceFrom: 3311370,
+    priceFrom: 3365370,
     priceUnit: { th: '(ราคาประเมิน)', en: '(estimate)' },
     specs: [
       { label: { th: 'พื้นที่รวม', en: 'Total area' }, value: { th: '176 ตร.ม. (รวมโรงรถ)', en: '176 m² (garage included)' } },
