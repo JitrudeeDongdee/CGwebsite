@@ -941,6 +941,8 @@ migration still loads and edits products (the new controls just do nothing until
   `start`/`end` is an open bound, so no dates = always on; it only shows while active (`discountActive`).
   `catalog/pricing.ts` is the one place the rules live (`applyDiscount`, `discountBadge`, `productPriceView`,
   `variantPriceView`); cards/detail show the original struck through + the sale price + a `-10%`/`-฿N` chip.
+  A quote-only product shows a price range from its spec rows only when a value opens with the amount ("25 บาท/เมตร");
+  baht inside a sentence is not a price (the solar kit's monthly electricity was shown as one until 2026-12-24).
 - **Variants (รุ่น/ขนาด)** `variants jsonb` = `[{id, name:{th,en}, priceFrom, priceUnit?, images[]}]`, each
   with its own price and photos. The detail page gets a variant picker that swaps the price + main photo;
   cards show a "from" range (lowest price across the product + variants). Empty = single-price product, as before.

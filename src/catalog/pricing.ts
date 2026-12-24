@@ -34,19 +34,22 @@ function numericPrices(product: Product): number[] {
   return all.filter((p): p is number => typeof p === 'number')
 }
 
+/** A value that IS a price: "25 บาท/เมตร", "เริ่มต้น 1,200–1,500 บาท", "฿600". */
+const SPEC_PRICE =
+  /^(?:(?:ราคา|เริ่มต้น|from)\s*)*(?:(?:฿|THB)\s*(\d+(?:\.\d+)?)|(\d+(?:\.\d+)?)(?:\s*[-–]\s*\d+(?:\.\d+)?)?\s*(?:บาท|฿|THB))/i
+
 /**
- * Prices read from a product's spec rows — but ONLY from values that name baht
- * (e.g. a rate list like "25 บาท/เมตร" on a quote-only service product). Values
- * without a baht marker (dimensions, wattage, litres) are ignored, so they are
- * never mistaken for a price.
+ * Prices read from a product's spec rows (a rate list like "25 บาท/เมตร" on a
+ * quote-only service). The value has to open with the amount: baht further into
+ * a sentence is about something else, such as the solar kit's "ผลิตไฟได้ประมาณ
+ * 1,200–1,500 บาท/เดือน", which is the electricity it makes and not its price.
  */
 function specPrices(product: Product): number[] {
   const out: number[] = []
   for (const s of product.specs ?? []) {
     const v = s.value?.th || s.value?.en || ''
-    if (!/บาท|฿|THB/i.test(v)) continue
-    const m = v.replace(/,/g, '').match(/\d+(?:\.\d+)?/)
-    if (m) out.push(Number(m[0]))
+    const m = v.replace(/,/g, '').trim().match(SPEC_PRICE)
+    if (m) out.push(Number(m[1] ?? m[2]))
   }
   return out
 }
