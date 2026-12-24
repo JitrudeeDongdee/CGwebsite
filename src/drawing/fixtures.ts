@@ -1,7 +1,8 @@
 import type { DrawFixture, FixtureKind, Point } from './types'
 
 /**
- * Which drawer of the catalogue a piece lives in.
+ * What sort of thing a piece is. The menu lists them by room instead: see
+ * `ui/pieceSearch.ts`.
  *
  * `furniture` and `electronics` are deliberately the SAME split the shop uses
  * on the rest of the site (`ProductCategory`), so a customer meets one idea of
@@ -10,20 +11,6 @@ import type { DrawFixture, FixtureKind, Point } from './types'
  * products page — so they are the designer's own.
  */
 export type FixtureGroup = 'furniture' | 'electronics' | 'sanitary' | 'structure' | 'outdoor' | 'garden' | 'stairs'
-
-/** Drawer order in the furniture tab. Stairs are not here: they have their own. */
-export const FIXTURE_GROUPS: { id: FixtureGroup; labelKey: string }[] = [
-  { id: 'furniture', labelKey: 'fixtures.groupFurniture' },
-  { id: 'electronics', labelKey: 'fixtures.groupElectronics' },
-  { id: 'sanitary', labelKey: 'fixtures.groupSanitary' },
-  { id: 'structure', labelKey: 'fixtures.groupStructure' },
-]
-
-/** The drawers of the garden tab. */
-export const GARDEN_GROUPS: { id: FixtureGroup; labelKey: string }[] = [
-  { id: 'garden', labelKey: 'fixtures.groupGarden' },
-  { id: 'outdoor', labelKey: 'fixtures.groupOutdoor' },
-]
 
 export interface FixtureSpec {
   kind: FixtureKind

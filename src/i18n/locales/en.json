@@ -111,6 +111,9 @@
     "invalidEmail": "That email address doesn't look right",
     "invalidPhone": "That phone number doesn't look right",
     "noRoomWarning": "No closed room yet — you can still send the plan, but it won't include an estimate.",
+    "failed": "The plan was not sent. What you typed is still here: try again, or call us on",
+    "privacyNote": "We use these details to get back to you about your house plan.",
+    "privacyLink": "Privacy policy",
     "localOnlyNotice": "Right now this is saved only in your browser; it is not sent to a real server yet."
   },
   "admin": {
@@ -146,11 +149,35 @@
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out"
   },
+  "pieces": {
+    "search": "Search, e.g. sofa, bed, fridge",
+    "searchGarden": "Search, e.g. tree, pool, fence",
+    "by": "Choose by room",
+    "living": "Living room",
+    "bedroom": "Bedroom",
+    "kitchen": "Kitchen and dining",
+    "bathroom": "Bathroom",
+    "house": "House and systems",
+    "garden": "Garden and pool",
+    "outdoor": "Outdoor",
+    "found_one": "{{count}} piece found",
+    "found_other": "{{count}} pieces found",
+    "none": "No “{{text}}” in the menu yet",
+    "short": {
+      "living": "Living",
+      "bedroom": "Bed",
+      "kitchen": "Kitchen",
+      "bathroom": "Bath",
+      "house": "House",
+      "garden": "Garden",
+      "outdoor": "Outdoor"
+    },
+    "showAll": "Show all"
+  },
   "fixtures": {
     "balcony": "Glass-railed balcony",
     "balconyFrame": "Framed balcony",
     "title": "Columns / furniture",
-    "hint": "Pick one, then click the plan to place it",
     "column": "Column",
     "bedDouble": "Double bed",
     "bedSingle": "Single bed",
@@ -170,10 +197,6 @@
     "rotate": "Rotate 90°",
     "delete": "Delete this item",
     "tv": "TV",
-    "groupFurniture": "Furniture",
-    "groupElectronics": "Electronics",
-    "groupSanitary": "Bathroom",
-    "groupStructure": "Structure",
     "campChair": "Camping chair",
     "firePit": "Fire pit",
     "pool": "Swimming pool",
@@ -199,9 +222,6 @@
     "rug": "Rug",
     "plantPot": "Potted plant",
     "floorLamp": "Floor lamp",
-    "groupGarden": "Garden and pool",
-    "gardenHint": "Pick, then click round the house where it should go",
-    "groupOutdoor": "Outdoor",
     "floorVoid": "No floor here"
   },
   "rooms": {

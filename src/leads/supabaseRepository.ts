@@ -1,5 +1,12 @@
 import { supabase } from '../supabase/client'
+import type { DrawingState } from '../drawing/types'
 import type { Lead, LeadContact, LeadRepository, LeadStatus } from './types'
+
+/** Undo what `create` does: the storeys come back out of the plan column. */
+function splitPlan(stored: DrawingState & { floors?: DrawingState[] }): Pick<Lead, 'plan' | 'floors'> {
+  const { floors, ...plan } = stored ?? {}
+  return floors ? { plan, floors } : { plan }
+}
 
 /**
  * Leads in Postgres. RLS decides who may do what (see the init migration):
@@ -31,7 +38,7 @@ export class SupabaseLeadRepository implements LeadRepository {
         } satisfies LeadContact,
         status: row.status as LeadStatus,
         createdAt: row.created_at as string,
-        plan: row.plan,
+        ...splitPlan(row.plan),
         grade: row.grade,
         estimate: row.estimate,
       }),
@@ -39,29 +46,23 @@ export class SupabaseLeadRepository implements LeadRepository {
   }
 
   async create(input: Omit<Lead, 'id' | 'createdAt' | 'status'>): Promise<Lead> {
-    const { data, error } = await this.db
-      .from('leads')
-      .insert({
-        name: input.contact.name,
-        phone: input.contact.phone,
-        email: input.contact.email || null,
-        province: input.contact.province || null,
-        timeline: input.contact.timeline || null,
-        plan: input.plan,
-        grade: input.grade,
-        estimate: input.estimate,
-      })
-      // A visitor may insert but not select, so asking for the row back would
-      // fail the policy. Build the returned Lead locally instead.
-      .select('id, created_at')
-      .maybeSingle()
+    // Do NOT add `.select()` here. A visitor may insert but not read, and
+    // asking for the row back makes Postgres refuse the whole insert, so the
+    // request is lost. The returned Lead is built locally instead.
+    const { error } = await this.db.from('leads').insert({
+      name: input.contact.name,
+      phone: input.contact.phone,
+      email: input.contact.email || null,
+      province: input.contact.province || null,
+      timeline: input.contact.timeline || null,
+      // The table has one jsonb column for the plan, so a house with more than
+      // one storey carries them all inside it, beside the ground floor.
+      plan: input.floors && input.floors.length > 1 ? { ...input.plan, floors: input.floors } : input.plan,
+      grade: input.grade,
+      estimate: input.estimate,
+    })
     if (error) throw error
-    return {
-      ...input,
-      id: (data?.id as string) ?? crypto.randomUUID(),
-      createdAt: (data?.created_at as string) ?? new Date().toISOString(),
-      status: 'new',
-    }
+    return { ...input, id: crypto.randomUUID(), createdAt: new Date().toISOString(), status: 'new' }
   }
 
   async updateStatus(id: string, status: LeadStatus): Promise<void> {
