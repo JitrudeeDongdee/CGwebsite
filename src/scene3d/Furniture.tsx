@@ -3,7 +3,9 @@ import * as THREE from 'three'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import type { DrawFixture, DrawingState, Point } from '../drawing/types'
 import { isStair } from '../drawing/stairs'
+import { isBalcony } from '../drawing/fixtures'
 import { Stairs, StairwellRail } from './Stairs'
+import { Balcony, type ShellLook } from './Balcony'
 
 /**
  * The furniture from the plan, built in 3D.
@@ -512,6 +514,7 @@ export function FurnitureView({
   below,
   open = false,
   furniture = true,
+  look,
 }: {
   state: DrawingState
   floor: number
@@ -519,8 +522,9 @@ export function FurnitureView({
   below?: DrawingState
   /** There is a storey above for stairs to come out on. */
   open?: boolean
-  /** Off leaves the stairs, which are part of the house. */
+  /** Off leaves the stairs and balconies, which are part of the house. */
   furniture?: boolean
+  look: ShellLook
   /**
    * Makes the pieces draggable. Omitted — which is what every storey except
    * the one being edited passes — they are scenery and ignore the pointer,
@@ -539,7 +543,7 @@ export function FurnitureView({
       {state.fixtures
         // Columns are drawn by the building, and a floor void is a hole in
         // the slab rather than a thing standing on it.
-        .filter(({ kind }) => isStair(kind) || (furniture && kind !== 'column' && kind !== 'floorVoid'))
+        .filter(({ kind }) => isStair(kind) || (furniture && !isBalcony(kind) && kind !== 'column' && kind !== 'floorVoid'))
         .map((fixture) => (
           <group
             key={fixture.id}
@@ -572,6 +576,24 @@ export function FurnitureView({
             }
           >
             <Piece fixture={fixture} p={palette} open={open} />
+          </group>
+        ))}
+      {/* Not draggable here: catching hold of the front of the house by
+          accident is too easy. They move on the plan. */}
+      {state.fixtures
+        .filter((fixture) => isBalcony(fixture.kind))
+        .map((fixture) => (
+          <group
+            key={fixture.id}
+            position={[fixture.x, floor, fixture.y]}
+            rotation={[0, -fixture.rotation, 0]}
+          >
+            <Balcony
+              fixture={fixture}
+              framed={fixture.kind === 'balconyFrame'}
+              covered={open}
+              look={look}
+            />
           </group>
         ))}
       {below?.fixtures

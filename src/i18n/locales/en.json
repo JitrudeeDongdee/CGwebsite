@@ -12,6 +12,7 @@
     "zoomHint": "Scroll or pinch to zoom · sample plans are at the bottom"
   },
   "templates": {
+    "modernTwoStorey": "Modern two-storey",
     "title": "Starter plans",
     "hint": "Pick a layout to edit (replaces the current plan)",
     "studio": "Studio",
@@ -35,6 +36,7 @@
     "partition": "Light partition"
   },
   "openings": {
+    "garage": "Garage door 280 cm",
     "title": "Doors / windows",
     "hint": "Pick one, then click a wall to place it",
     "placeHint": "Click a wall to place it · Esc to cancel",
@@ -142,6 +144,8 @@
     "zoomOut": "Zoom out"
   },
   "fixtures": {
+    "balcony": "Glass-railed balcony",
+    "balconyFrame": "Framed balcony",
     "title": "Columns / furniture",
     "hint": "Pick one, then click the plan to place it",
     "column": "Column",
@@ -173,6 +177,8 @@
     "floorVoid": "No floor here"
   },
   "rooms": {
+    "garage": "Garage",
+    "landing": "Landing",
     "studio": "Studio",
     "bedroom": "Bedroom",
     "bedroom1": "Bedroom 1",

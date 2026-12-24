@@ -8,7 +8,10 @@ import type { DrawFixture } from '../drawing/types'
 import type { SurfacePattern } from '../drawing/materials'
 import {
   LEVEL_HEIGHT,
+  SLAB_THICKNESS,
   buildBuilding3D,
+  drivewayBoxes,
+  steppedRoof,
   entryPathBoxes,
   type Building3D,
   type FloorPlan,
@@ -38,6 +41,7 @@ import {
 import { OpeningsView } from './Openings'
 import { FurnitureView } from './Furniture'
 import { floorHoles, holeOutline } from '../drawing/stairs'
+import type { ShellLook } from './Balcony'
 import { useFixtureDrag } from './useFixtureDrag'
 import type { Point } from '../drawing/types'
 import { NightSky, Planting, SUN_DIRECTION, SkyDome, SkyEnvironment } from './Scenery'
@@ -419,6 +423,7 @@ function FloorSlab({
   y,
   material,
   voids,
+  underside,
 }: {
   width: number
   depth: number
@@ -427,28 +432,52 @@ function FloorSlab({
   y: number
   material: THREE.Material
   voids: DrawFixture[]
+  /** The ceiling of the storey below. Left out for the ground slab. */
+  underside?: THREE.Material
 }) {
   const geometry = useFloorGeometry(width, depth, centreX, centreZ, voids)
+  const body = useMemo(
+    () =>
+      new THREE.ExtrudeGeometry(geometry.parameters.shapes, {
+        depth: SLAB_THICKNESS,
+        bevelEnabled: false,
+      }),
+    [geometry],
+  )
+  useEffect(() => () => body.dispose(), [body])
   return (
-    <mesh
-      rotation={[-Math.PI / 2, 0, 0]}
-      position={[centreX, y, centreZ]}
-      geometry={geometry}
-      material={material}
-      receiveShadow
-    />
+    <>
+      <mesh
+        rotation={[-Math.PI / 2, 0, 0]}
+        position={[centreX, y, centreZ]}
+        geometry={geometry}
+        material={material}
+        receiveShadow
+      />
+      {underside && (
+        <mesh
+          rotation={[-Math.PI / 2, 0, 0]}
+          position={[centreX, y - 0.01 - SLAB_THICKNESS, centreZ]}
+          geometry={body}
+          material={underside}
+          receiveShadow
+        />
+      )}
+    </>
   )
 }
 
 /** Ground, paving apron and the floor of each storey. */
 function Ground({
   bounds,
+  footprints,
   span,
   storeys,
   floors,
   raise,
 }: {
   bounds: Building3D['bounds']
+  footprints: Building3D['footprints']
   span: number
   storeys: number
   /** Each storey's plan, for the voids cut out of its floor. */
@@ -462,6 +491,7 @@ function Ground({
   // the brick path is the only laid surface on it.
   const paving = useShared('gravel', '#E6E2DA')
   const floor = useShared('paving', '#D8D3CA')
+  const ceiling = useShared('paint', '#F4F1EA')
   // Only the field is tiled to its size; the apron and the floor slab show
   // one tile across the whole slab, as they always have.
   const field = usePlaneGeometry(ground, ground, 'grass')
@@ -471,8 +501,20 @@ function Ground({
   const yardD = (bounds ? bounds.maxZ - bounds.minZ : 0) + APRON * 2
   const yard = usePlaneGeometry(yardW, yardD, 'gravel')
 
-  const width = bounds ? bounds.maxX - bounds.minX : 0
-  const depth = bounds ? bounds.maxZ - bounds.minZ : 0
+  // The ground slab is the ground floor's own. An upper one also covers what
+  // is below it, so a set-back storey does not leave rooms open to the sky.
+  const slab = (level: number) => {
+    const parts = [footprints[level], level > 0 ? footprints[level - 1] : null].filter(
+      (part) => part !== null && part !== undefined,
+    )
+    if (parts.length === 0) return bounds!
+    return {
+      minX: Math.min(...parts.map((one) => one.minX)),
+      maxX: Math.max(...parts.map((one) => one.maxX)),
+      minZ: Math.min(...parts.map((one) => one.minZ)),
+      maxZ: Math.max(...parts.map((one) => one.maxZ)),
+    }
+  }
   const centreX = bounds ? (bounds.minX + bounds.maxX) / 2 : 0
   const centreZ = bounds ? (bounds.minZ + bounds.maxZ) / 2 : 0
 
@@ -498,20 +540,23 @@ function Ground({
             receiveShadow
           />
 
-          {Array.from({ length: storeys }, (_, level) => (
+          {Array.from({ length: storeys }, (_, level) => ({ level, area: slab(level) })).map(
+            ({ level, area }) => (
             <FloorSlab
               key={level}
-              width={width}
-              depth={depth}
-              centreX={centreX}
-              centreZ={centreZ}
+              width={area.maxX - area.minX}
+              depth={area.maxZ - area.minZ}
+              centreX={(area.minX + area.maxX) / 2}
+              centreZ={(area.minZ + area.maxZ) / 2}
+              underside={level > 0 ? ceiling : undefined}
               y={raise + level * LEVEL_HEIGHT + 0.02}
               material={floor}
               voids={
                 floorHoles(floors[level]?.state, floors[level - 1]?.state)
               }
             />
-          ))}
+            ),
+          )}
         </>
       )}
     </>
@@ -571,6 +616,7 @@ function Cutaway({ active, children }: { active: boolean; children: React.ReactN
 function Furnishings({
   floors,
   furniture,
+  look,
   activeFloor,
   orbit,
   onStart,
@@ -579,6 +625,7 @@ function Furnishings({
 }: {
   floors: FloorPlan[]
   furniture: boolean
+  look: ShellLook
   activeFloor: number
   orbit: React.RefObject<OrbitControls | null>
   onStart?: () => void
@@ -603,6 +650,7 @@ function Furnishings({
           below={floors[level - 1]?.state}
           open={level < floors.length - 1}
           furniture={furniture}
+          look={look}
           drag={live && level === activeFloor ? drag : undefined}
         />
       ))}
@@ -701,6 +749,16 @@ export function Scene3D({
   const { night } = options
   const raise = RAISE_HEIGHTS[options.raise] ?? 0
   const wallPattern = WALL_FINISH[options.wall].pattern
+  // A framed balcony on a flat-roofed house steps the roof behind it.
+  const stepped =
+    options.roof === 'flat'
+      ? steppedRoof(
+          floors[floors.length - 1]?.state,
+          building.roofBounds,
+          eaves,
+          EAVES_OVERHANG[options.eaves],
+        )
+      : null
   /** Lit from one side so the massing reads, filled from the other. */
   const sun = span * 1.2 + 6
   const shadowExtent = span * 1.1 + 6
@@ -735,7 +793,7 @@ export function Scene3D({
           each room into a black triangle, and the point of that view is to
           see the rooms. */}
       <hemisphereLight
-        intensity={night ? 0.55 : options.showRoof ? 0.3 : 0.8}
+        intensity={night ? 0.55 : options.showRoof ? 0.55 : 0.8}
         color={night ? '#7F9AD6' : '#dceaf5'}
         groundColor={night ? '#2A3040' : '#8a8275'}
       />
@@ -777,13 +835,16 @@ export function Scene3D({
       {/* Centred on the origin, so the light, its shadow camera and the orbit
           target all work from one place whatever the plan's coordinates. */}
       <group position={[-centre[0], 0, -centre[2]]}>
-        <Ground bounds={building.bounds} span={span} storeys={storeys} floors={floors} raise={raise} />
+        <Ground bounds={building.bounds} footprints={building.footprints} span={span} storeys={storeys} floors={floors} raise={raise} />
 
         {options.scenery && <Planting bounds={building.bounds} span={span} />}
         {options.fence && <Fence bounds={building.bounds} span={span} />}
         {options.scenery && <PlantingBeds bounds={building.bounds} />}
         {entryPathBoxes(building.openings, raise).map((box) => (
           <PatternedBox key={box.id} box={box} pattern="cobble" color="#C9A68C" cast={false} />
+        ))}
+        {drivewayBoxes(building.openings).map((box) => (
+          <PatternedBox key={box.id} box={box} pattern="paving" color="#8E9296" cast={false} />
         ))}
         <Piers bounds={building.bounds} raise={raise} />
         <RaisedSkirt bounds={building.bounds} raise={raise} />
@@ -845,6 +906,13 @@ export function Scene3D({
         <Furnishings
           floors={floors}
           furniture={options.furniture}
+          look={{
+            color: options.wallColor,
+            pattern: wallPattern,
+            soffit: options.gableColor ?? '#B08152',
+            roofed: options.showRoof,
+            night,
+          }}
           activeFloor={activeFloor}
           orbit={orbitRef}
           onStart={onFixtureDragStart}
@@ -852,7 +920,12 @@ export function Scene3D({
           onDrop={onFixtureDrop}
         />
 
-        {options.showRoof && building.roofBounds && (
+        {options.showRoof &&
+          stepped &&
+          [...stepped.raised, ...stepped.canopies].map((box) => (
+            <PatternedBox key={box.id} box={box} pattern={wallPattern} color={options.wallColor} />
+          ))}
+        {options.showRoof && !stepped && building.roofBounds && (
           <Roof
             bounds={building.roofBounds}
             shape={options.roof}

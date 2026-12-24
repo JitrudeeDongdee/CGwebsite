@@ -2,6 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import type {
   DrawingState,
   FixtureKind,
+  OpeningFlags,
   OpeningKind,
   Point,
   SnapTarget,
@@ -50,7 +51,7 @@ interface UseInteractionOptions {
     offset: number,
     width: number,
     kind: OpeningKind,
-    flags?: { tall?: boolean; sliding?: boolean; fullWall?: boolean; open?: boolean },
+    flags?: OpeningFlags,
   ) => void
   placeFixture: (kind: FixtureKind, point: Point) => void
   updateFixturePosition: (fixtureId: string, point: Point) => void
@@ -281,6 +282,8 @@ export function useInteraction({
               sliding: tool.sliding,
               fullWall: tool.fullWall,
               open: tool.open,
+              garage: tool.garage,
+              height: tool.height,
             })
           }
         }

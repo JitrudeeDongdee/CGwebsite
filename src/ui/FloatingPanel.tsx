@@ -10,6 +10,7 @@ import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
 import Paper from '@mui/material/Paper'
 import type { SxProps, Theme } from '@mui/material/styles'
+import { nearestFree, othersThan, roomToGrow, settlePanels, type Area } from './panelFit'
 import type { FloatingLayout, PanelId, PanelRect } from './useFloatingLayout'
 
 /** One plain style object, not the array or function forms `sx` also takes. */
@@ -31,6 +32,8 @@ interface Start {
   cw: number
   ch: number
   rect: PanelRect | undefined
+  /** The other menus, which it may not cover. */
+  others: Area[]
 }
 
 const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
@@ -51,7 +54,7 @@ interface FloatingPanelProps {
 
 /**
  * A menu over the drawing that can be dragged by its grip and resized from any
- * edge or corner. Double-clicking the grip puts it back.
+ * edge or corner, never out of the drawing or over another menu. Double-clicking the grip puts it back.
  */
 export function FloatingPanel({
   id,
@@ -70,25 +73,30 @@ export function FloatingPanel({
   // Refs: read by the same gesture that writes them (see MEMORY.md).
   const start = useRef<(Start & { px: number; py: number }) | null>(null)
   const latest = useRef<PanelRect | null>(null)
-  const [box, setBox] = useState({ w: 0, h: 0, cw: 0, ch: 0 })
 
-  // Its own size and the drawing's, to keep it on screen when either changes.
+  // Kept inside the drawing and off the other menus: after every render, and
+  // when the drawing or another menu changes without one here.
   useLayoutEffect(() => {
-    const node = el.current
-    const parent = node?.offsetParent
-    if (!node || !parent) return
-    const measure = () =>
-      setBox({
-        w: node.offsetWidth,
-        h: node.offsetHeight,
-        cw: parent.clientWidth,
-        ch: parent.clientHeight,
-      })
-    measure()
-    const observer = new ResizeObserver(measure)
-    observer.observe(node)
-    observer.observe(parent)
-    return () => observer.disconnect()
+    const parent = el.current?.offsetParent
+    if (parent instanceof HTMLElement) settlePanels(parent)
+  })
+  useLayoutEffect(() => {
+    const parent = el.current?.offsetParent
+    if (!(parent instanceof HTMLElement)) return
+    const settle = () => settlePanels(parent)
+    const sizes = new ResizeObserver(settle)
+    const watch = () => {
+      sizes.disconnect()
+      sizes.observe(parent)
+      for (const menu of parent.querySelectorAll('[data-fixed-panel], [data-panel]')) sizes.observe(menu)
+    }
+    watch()
+    const menus = new MutationObserver(watch)
+    menus.observe(parent, { childList: true })
+    return () => {
+      sizes.disconnect()
+      menus.disconnect()
+    }
   }, [])
 
   const rect = live ?? layout.rects[id]
@@ -97,7 +105,7 @@ export function FloatingPanel({
   const snapshot = (handle: Handle | null): Start | null => {
     const node = el.current
     const parent = node?.offsetParent
-    if (!node || !parent) return null
+    if (!node || !(parent instanceof HTMLElement)) return null
     return {
       handle,
       x: node.offsetLeft,
@@ -107,30 +115,26 @@ export function FloatingPanel({
       cw: parent.clientWidth,
       ch: parent.clientHeight,
       rect: layout.rects[id],
+      others: othersThan(node, parent),
     }
   }
 
   const resolve = (s: Start, dx: number, dy: number): PanelRect => {
     if (!s.handle) {
-      return {
-        ...s.rect,
-        x: clamp(s.x + dx, 0, Math.max(0, s.cw - s.w)),
-        y: clamp(s.y + dy, 0, Math.max(0, s.ch - s.h)),
-      }
+      const { x, y } = nearestFree({ x: s.x + dx, y: s.y + dy, w: s.w, h: s.h }, s.others, s.cw, s.ch)
+      return { ...s.rect, x, y }
     }
     const [hx, hy] = s.handle
     // Room to grow on the side being pulled; the opposite edge stays put.
-    const roomW = hx < 0 ? s.x + s.w : s.cw - s.x
-    const roomH = hy < 0 ? s.y + s.h : s.ch - s.y
-    let w = s.w + hx * dx
-    let h = s.h + hy * dy
-    w = clamp(w, Math.min(min.w, roomW), roomW)
-    h = clamp(h, Math.min(min.h, roomH), roomH)
+    const wanted = Math.max(min.w, s.w + hx * dx)
+    const room = roomToGrow(s, s.handle, wanted, s.others, s.cw, s.ch)
+    const w = clamp(wanted, Math.min(min.w, room.w), room.w)
+    const h = clamp(s.h + hy * dy, Math.min(min.h, room.h), room.h)
     return {
       w,
       h,
-      x: clamp(hx < 0 ? s.x + s.w - w : s.x, 0, Math.max(0, s.cw - w)),
-      y: clamp(hy < 0 ? s.y + s.h - h : s.y, 0, Math.max(0, s.ch - h)),
+      x: hx < 0 ? s.x + s.w - w : s.x,
+      y: hy < 0 ? s.y + s.h - h : s.y,
     }
   }
 
@@ -180,8 +184,8 @@ export function FloatingPanel({
 
   const moved: Styles = rect
     ? {
-        left: live ? rect.x : clamp(rect.x, 0, Math.max(0, box.cw - box.w)),
-        top: live ? rect.y : clamp(rect.y, 0, Math.max(0, box.ch - box.h)),
+        left: rect.x,
+        top: rect.y,
         right: 'auto',
         bottom: 'auto',
         ...(sized && { width: rect.w, height: rect.h, minWidth: 0, maxWidth: '100%', maxHeight: '100%' }),

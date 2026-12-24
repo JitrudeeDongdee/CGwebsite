@@ -6,6 +6,7 @@ import { computeWallOutlines } from '../drawing/wallOutline'
 import { placeOpenings } from '../drawing/openings'
 import { findRooms, pointInPolygon, type Room } from '../drawing/rooms'
 import { isStair, stairPlan } from '../drawing/stairs'
+import { findFixtureAt } from '../drawing/fixtures'
 import { FixtureSymbol } from './fixtureSymbols'
 import {
   dimensionChain,
@@ -214,6 +215,15 @@ function Openings({
             `L ${mid.x + direction.x * half * 0.12 - normal.x * off} ${mid.y + direction.y * half * 0.12 - normal.y * off} ` +
             `M ${to.x + normal.x * off} ${to.y + normal.y * off} ` +
             `L ${mid.x - direction.x * half * 0.12 + normal.x * off} ${mid.y - direction.y * half * 0.12 + normal.y * off}`
+        } else if (opening.garage) {
+          // The panel across the hole, and dashes where it lifts to inside.
+          const s = thickness * 0.2
+          symbol = [-s, s]
+            .map(
+              (o) =>
+                `M ${from.x + normal.x * o} ${from.y + normal.y * o} L ${to.x + normal.x * o} ${to.y + normal.y * o}`,
+            )
+            .join(' ')
         } else if (opening.kind === 'door') {
           const hinge = from
           const leafEnd = { x: hinge.x + normal.x * width, y: hinge.y + normal.y * width }
@@ -356,17 +366,28 @@ function StairsFromBelow({ below }: { below: DrawingState }) {
 }
 
 /** Room name + area stamped at each room's centroid. */
-function RoomLabels({ state, rooms }: { state: DrawingState; rooms: Room[] }) {
+function RoomLabels({
+  state,
+  rooms,
+  below,
+}: {
+  state: DrawingState
+  rooms: Room[]
+  below?: DrawingState
+}) {
   const { t } = useTranslation()
   const palette = usePalette()
+  const stairs = [...state.fixtures, ...(below?.fixtures ?? [])].filter((f) => isStair(f.kind))
   const displayName = (name: string) => (name.startsWith('rooms.') ? t(name) : name)
 
   return (
     <g textAnchor="middle" fill={palette.ink} style={{ fontFamily: 'inherit' }}>
       {rooms.map((room) => {
         const label = state.roomLabels.find((item) => pointInPolygon(item, room.polygon))
+        // The middle of the room, unless that is where the stairs are.
+        const at = label && stairs.some((s) => findFixtureAt([s], room.centroid)) ? label : room.centroid
         return (
-          <g key={room.nodeIds.join('-')} transform={`translate(${room.centroid.x} ${room.centroid.y})`}>
+          <g key={room.nodeIds.join('-')} transform={`translate(${at.x} ${at.y})`}>
             {label && (
               <text y={-0.08} fontSize={0.34} fontWeight={600}>
                 {displayName(label.name)}
@@ -631,7 +652,7 @@ export function PlanSheet({
             <Openings state={state} exteriorWallIds={exteriorWallIds} />
             {underlay && <StairsFromBelow below={underlay} />}
             <Fixtures state={state} selectedId={selectedFixtureId} hoverId={hoverFixtureId} />
-            <RoomLabels state={state} rooms={rooms} />
+            <RoomLabels state={state} rooms={rooms} below={underlay ?? undefined} />
             <DimensionRun coords={xs} fixed={bounds.minY - DIM_OFFSET} axis="x" side={-1} />
             <DimensionRun coords={ys} fixed={bounds.minX - DIM_OFFSET} axis="y" side={-1} />
           </>

@@ -1,4 +1,4 @@
-import type { FixtureKind, OpeningKind, WallFinish } from './types'
+import type { FixtureKind, OpeningFlags, OpeningKind, WallFinish } from './types'
 
 /**
  * What a click on the canvas means.
@@ -10,17 +10,13 @@ import type { FixtureKind, OpeningKind, WallFinish } from './types'
 export type ToolMode =
   | { type: 'select' }
   | { type: 'draw'; wallTypeId: string; thickness?: number }
-  | {
+  | ({
       type: 'opening'
       kind: OpeningKind
       width: number
-      tall?: boolean
-      sliding?: boolean
-      fullWall?: boolean
-      open?: boolean
       /** Which preset armed this, so the palette can mark the right tile. */
       labelKey?: string
-    }
+    } & OpeningFlags)
   | { type: 'fixture'; kind: FixtureKind }
   /**
    * Brush a finish onto one wall. A tool rather than a property panel: there

@@ -138,8 +138,10 @@ function SlidingDoorUnit({
   const depth = wallThickness * 0.8
   const innerW = width - MEMBER * 2
   const innerH = height - MEMBER * 2
-  // Each leaf laps the centre, which is how a two-panel slider is built.
-  const leafW = innerW / 2 + 0.04
+  // Two panes, or more once each would be wider than a real one. Each laps
+  // its neighbour, which is how a slider is built.
+  const panes = Math.max(2, Math.round(innerW / 1.9))
+  const leafW = innerW / panes + 0.04
 
   return (
     <group
@@ -166,8 +168,11 @@ function SlidingDoorUnit({
         <boxGeometry args={[width, 0.05, depth * 1.1]} />
       </mesh>
 
-      {[-1, 1].map((side) => (
-        <group key={`leaf${side}`} position={[side * (innerW / 4 + 0.02), 0, side * 0.03]}>
+      {Array.from({ length: panes }, (_, i) => (
+        <group
+          key={`leaf${i}`}
+          position={[innerW * ((i + 0.5) / panes - 0.5), 0, i % 2 === 0 ? -0.03 : 0.03]}
+        >
           {/* Each leaf is a pane in its own slim frame. */}
           <mesh material={mats.glass}>
             <boxGeometry args={[leafW - MEMBER, innerH - MEMBER, 0.018]} />
@@ -204,6 +209,41 @@ function SlidingDoorUnit({
           </mesh>
         </>
       )}
+    </group>
+  )
+}
+
+/** A sectional garage door: horizontal panels in a frame. */
+function GarageDoorUnit({ unit, mats }: { unit: OpeningUnit; mats: UnitMaterials }) {
+  const { width, height, wallThickness } = unit
+  const sections = 5
+  const each = (height - MEMBER) / sections
+  return (
+    <group
+      position={[unit.x, unit.y, unit.z]}
+      rotation={[0, -unit.angle, 0]}
+      userData={unit.exterior && unit.outward ? { outward: unit.outward } : undefined}
+    >
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * (width / 2 - MEMBER / 2), 0, 0]} material={mats.frame}>
+          <boxGeometry args={[MEMBER, height, wallThickness * 0.8]} />
+        </mesh>
+      ))}
+      <mesh position={[0, height / 2 - MEMBER / 2, 0]} material={mats.frame}>
+        <boxGeometry args={[width, MEMBER, wallThickness * 0.8]} />
+      </mesh>
+      {/* The gaps between the sections are what say "garage". */}
+      {Array.from({ length: sections }, (_, i) => (
+        <mesh
+          key={i}
+          position={[0, -height / 2 + each * (i + 0.5), 0]}
+          material={mats.leaf}
+          castShadow
+          receiveShadow
+        >
+          <boxGeometry args={[width - MEMBER * 2, each - 0.02, 0.06]} />
+        </mesh>
+      ))}
     </group>
   )
 }
@@ -336,6 +376,7 @@ export function OpeningsView({
             <SlidingDoorUnit key={unit.id} unit={unit} mats={mats} curtains={curtains} />
           )
         }
+        if (unit.garage) return <GarageDoorUnit key={unit.id} unit={unit} mats={mats} />
         return <DoorUnit key={unit.id} unit={unit} mats={mats} />
       })}
     </>

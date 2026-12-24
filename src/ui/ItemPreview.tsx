@@ -84,10 +84,12 @@ export function IsoThumbnail({
   state,
   size = 80,
   finish,
+  storeys = 1,
 }: {
   state: DrawingState
   size?: number
   finish?: HouseFinish
+  storeys?: number
 }) {
   const { nodes, walls } = state
 
@@ -97,7 +99,7 @@ export function IsoThumbnail({
   }
 
   // Wall height in plan units; kept modest so small footprints don't look like towers.
-  const H = 2.6
+  const H = 2.6 * storeys
   const COS = 0.866
   const SIN = 0.5
   const project = (x: number, y: number, z: number) => ({
@@ -207,7 +209,7 @@ export function IsoThumbnail({
             points={face.map(at).join(' ')}
             fill={base}
             fillOpacity={alongX ? 0.9 : 0.62}
-            stroke={base}
+            style={{ stroke: `color-mix(in srgb, ${base} 82%, #000)` }}
             strokeWidth={0.75}
             strokeLinejoin="round"
           />
@@ -220,7 +222,7 @@ export function IsoThumbnail({
           points={face.pts.map(([x, y, z]) => at(project(x, y, z))).join(' ')}
           fill={roofColor}
           fillOpacity={face.shade}
-          stroke={roofColor}
+          style={{ stroke: `color-mix(in srgb, ${roofColor} 82%, #000)` }}
           strokeWidth={0.75}
           strokeLinejoin="round"
         />
@@ -327,6 +329,8 @@ const FIXTURE_HEIGHT: Partial<Record<FixtureKind, number>> = {
   campChair: 0.8,
   firePit: 0.4,
   floorVoid: 0.02,
+  balcony: 1,
+  balconyFrame: 1.6,
 }
 
 /** The same 2:1 isometric the plan thumbnails use. */
