@@ -2,6 +2,7 @@ import * as THREE from 'three'
 import { useMemo } from 'react'
 import { entryDoors, type Bounds, type OpeningUnit } from '../drawing/building3d'
 import { TRIM_SURFACE } from '../drawing/materials'
+import { Shrubs } from './Foliage'
 import { useSolid } from './Surfaces'
 
 /**
@@ -296,8 +297,6 @@ export function RaisedSkirt({ bounds, raise }: { bounds: Bounds | null; raise: n
  */
 export function PlantingBeds({ bounds }: { bounds: Bounds | null }) {
   const soil = useSolid({ color: '#4A4238', roughness: 1, metalness: 0 })
-  const leaf = useSolid({ color: '#6F8A52', roughness: 0.95, metalness: 0 })
-  const flower = useSolid({ color: '#EDEDE6', roughness: 0.9, metalness: 0 })
 
   const beds = useMemo(() => {
     if (!bounds) return []
@@ -310,27 +309,31 @@ export function PlantingBeds({ bounds }: { bounds: Bounds | null }) {
     ]
   }, [bounds])
 
+  // At fixed places, so the planting does not move on every plan edit.
+  const shrubs = useMemo(
+    () =>
+      beds.flatMap((bed, i) =>
+        [-0.36, -0.13, 0.12, 0.36].map((t, j) => ({
+          x: bed.x + bed.run * t,
+          z: bed.z + (j % 2 === 0 ? -0.12 : 0.14),
+          scale: 0.7 + ((i + j * 3) % 4) * 0.08,
+          turn: i * 1.3 + j * 2.1,
+          tint: ['#7A9A4A', '#6A8C42', '#8BA659'][(i + j) % 3],
+        })),
+      ),
+    [beds],
+  )
+
   if (beds.length === 0) return null
 
   return (
     <>
+      <Shrubs plants={shrubs} />
       {beds.map((bed, i) => (
         <group key={i} position={[bed.x, 0, bed.z]}>
           <mesh position={[0, 0.06, 0]} material={soil} receiveShadow>
             <boxGeometry args={[bed.run, 0.12, 1.0]} />
           </mesh>
-          {/* A few shrubs along it, at fixed offsets so the planting does
-              not rearrange itself on every plan edit. */}
-          {[-0.34, -0.1, 0.14, 0.38].map((t, j) => (
-            <group key={j} position={[bed.run * t, 0.12, (j % 2 === 0 ? -0.16 : 0.16)]}>
-              <mesh position={[0, 0.2, 0]} material={leaf} castShadow>
-                <sphereGeometry args={[0.26, 7, 5]} />
-              </mesh>
-              <mesh position={[0.08, 0.33, 0.06]} material={flower} castShadow={false}>
-                <sphereGeometry args={[0.1, 6, 4]} />
-              </mesh>
-            </group>
-          ))}
         </group>
       ))}
     </>

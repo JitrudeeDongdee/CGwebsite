@@ -215,6 +215,8 @@ function SlidingDoorUnit({
 
 /** A sectional garage door: horizontal panels in a frame. */
 function GarageDoorUnit({ unit, mats }: { unit: OpeningUnit; mats: UnitMaterials }) {
+  // Lighter than the frame, or the door reads as an open black hole.
+  const panel = useSolid({ color: '#6B7075', roughness: 0.5, metalness: 0.3 })
   const { width, height, wallThickness } = unit
   const sections = 5
   const each = (height - MEMBER) / sections
@@ -232,12 +234,16 @@ function GarageDoorUnit({ unit, mats }: { unit: OpeningUnit; mats: UnitMaterials
       <mesh position={[0, height / 2 - MEMBER / 2, 0]} material={mats.frame}>
         <boxGeometry args={[width, MEMBER, wallThickness * 0.8]} />
       </mesh>
+      {/* Behind the gaps, so no light comes through them. */}
+      <mesh material={mats.frame} castShadow>
+        <boxGeometry args={[width - MEMBER * 2, height - MEMBER, 0.02]} />
+      </mesh>
       {/* The gaps between the sections are what say "garage". */}
       {Array.from({ length: sections }, (_, i) => (
         <mesh
           key={i}
           position={[0, -height / 2 + each * (i + 0.5), 0]}
-          material={mats.leaf}
+          material={panel}
           castShadow
           receiveShadow
         >
@@ -358,7 +364,7 @@ export function OpeningsView({
         // Glazing is mostly its reflection. A transparent material's
         // specular highlight is scaled by its alpha, so at this opacity the
         // sky barely registers without pushing the environment back up.
-        envMapIntensity: 2.4,
+        envMapIntensity: 1.8,
         emissive: '#FFAE57',
         emissiveIntensity: night ? 0.6 : 0,
       },

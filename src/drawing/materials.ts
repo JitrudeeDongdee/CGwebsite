@@ -28,6 +28,7 @@ export type SurfacePattern =
   | 'paving'
   | 'gravel'
   | 'cobble'
+  | 'floorWood'
 
 export interface PatternSpec {
   /** Real size of one tile in metres, so the pattern stays to scale. */
@@ -57,6 +58,7 @@ export const PATTERN_SPEC: Record<SurfacePattern, PatternSpec> = {
   // herringbone brick path that crosses it to the steps.
   gravel: { tileU: 1.1, tileV: 1.1, bump: 0.014, roughness: 1, metalness: 0 },
   cobble: { tileU: 0.9, tileV: 0.9, bump: 0.012, roughness: 0.92, metalness: 0 },
+  floorWood: { tileU: 1.2, tileV: 0.6, bump: 0.004, roughness: 0.42, metalness: 0 },
 }
 
 export const WALL_MATERIALS = [
@@ -159,11 +161,13 @@ export const DOOR_SURFACE: Record<FrameMaterial, Surface> = {
 
 /** Glazing is shared by every frame option. */
 export const GLASS_SURFACE = {
-  color: '#A8C4D6',
-  roughness: 0.03,
-  metalness: 0,
+  color: '#7D929C',
+  roughness: 0.02,
+  // Not a metal, but this is what makes a pane mirror the sky and stay
+  // see-through at the same time.
+  metalness: 0.75,
   // Daylight glazing reads as a reflection, not as a view of the room: at
   // 0.38 the dark interior showed straight through and every window was a
   // flat dark hole.
-  opacity: 0.6,
+  opacity: 0.55,
 }

@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react'
 import * as THREE from 'three'
 import { PATTERN_SPEC, type SurfacePattern } from '../drawing/materials'
 import { PHOTO_SURFACES } from './photoSurfaces'
@@ -474,9 +475,31 @@ const DRAW: Record<SurfacePattern, () => HTMLCanvasElement> = {
   paving,
   gravel,
   cobble,
+  floorWood: woodLap,
 }
 
-const cache = new Map<SurfacePattern, { map: THREE.Texture; bump: THREE.Texture }>()
+interface PatternTextures {
+  map: THREE.Texture
+  bump: THREE.Texture
+  /** Flat until the photo arrives; only patterns that have one. */
+  normal?: THREE.Texture
+}
+
+const cache = new Map<SurfacePattern, PatternTextures>()
+
+/** One pixel pointing straight out: a surface with no relief. */
+function flatNormal(): THREE.Texture {
+  const el = document.createElement('canvas')
+  el.width = 1
+  el.height = 1
+  const ctx = el.getContext('2d')!
+  ctx.fillStyle = 'rgb(128,128,255)'
+  ctx.fillRect(0, 0, 1, 1)
+  const texture = new THREE.CanvasTexture(el)
+  texture.wrapS = THREE.RepeatWrapping
+  texture.wrapT = THREE.RepeatWrapping
+  return texture
+}
 
 /**
  * The textures for a pattern, drawn once per session and shared.
@@ -485,10 +508,7 @@ const cache = new Map<SurfacePattern, { map: THREE.Texture; bump: THREE.Texture 
  * `color` multiplies, and as a bump map the same greys read as relief —
  * which is why one drawing is enough for both jobs.
  */
-export function patternTextures(pattern: SurfacePattern): {
-  map: THREE.Texture
-  bump: THREE.Texture
-} {
+export function patternTextures(pattern: SurfacePattern): PatternTextures {
   const hit = cache.get(pattern)
   if (hit) return hit
 
@@ -504,7 +524,8 @@ export function patternTextures(pattern: SurfacePattern): {
   bump.wrapS = THREE.RepeatWrapping
   bump.wrapT = THREE.RepeatWrapping
 
-  const made = { map, bump }
+  const made: PatternTextures = { map, bump }
+  if (PHOTO_SURFACES[pattern]) made.normal = flatNormal()
   cache.set(pattern, made)
   return made
 }
@@ -523,12 +544,13 @@ function loadPhoto(pattern: SurfacePattern): void {
   photographed.add(pattern)
 
   const spec = PATTERN_SPEC[pattern]
-  const { map, bump } = patternTextures(pattern)
+  const { map, normal } = patternTextures(pattern)
+  if (!normal) return
   const base = `${import.meta.env.BASE_URL}textures/${pattern}`
   const loader = new THREE.ImageLoader()
-  Promise.all([loader.loadAsync(`${base}.webp`), loader.loadAsync(`${base}-bump.webp`)])
+  Promise.all([loader.loadAsync(`${base}.webp`), loader.loadAsync(`${base}-normal.webp`)])
     .then(([colour, relief]) => {
-      for (const [texture, image] of [[map, colour], [bump, relief]] as const) {
+      for (const [texture, image] of [[map, colour], [normal, relief]] as const) {
         // The size on the GPU is fixed at first upload, so let that one go.
         texture.dispose()
         texture.image = image
@@ -582,6 +604,58 @@ function skyCanvas(): HTMLCanvasElement {
 
   skyEl = el
   return el
+}
+
+interface SkyPhoto {
+  dome: THREE.Texture
+  light: THREE.Texture
+}
+
+let skyPhoto: Promise<SkyPhoto> | null = null
+
+/**
+ * The photographed sky (Poly Haven, CC0), or null until it has loaded. One
+ * file for what you see and for what lights the house, turned so its sun
+ * stands where `SUN_DIRECTION` is.
+ */
+export function useSkyPhoto(wanted: boolean): SkyPhoto | null {
+  const [photo, setPhoto] = useState<SkyPhoto | null>(null)
+
+  useEffect(() => {
+    if (!wanted) return
+    let live = true
+    skyPhoto ??= new THREE.ImageLoader()
+      .loadAsync(`${import.meta.env.BASE_URL}textures/sky.webp`)
+      .then((image) => {
+        const texture = () => {
+          const made = new THREE.Texture(image)
+          made.colorSpace = THREE.SRGBColorSpace
+          made.generateMipmaps = false
+          made.minFilter = THREE.LinearFilter
+          made.needsUpdate = true
+          return made
+        }
+        const dome = texture()
+        // Seen from inside, a sphere's U runs the other way round.
+        dome.wrapS = THREE.RepeatWrapping
+        dome.repeat.x = -1
+        const light = texture()
+        light.mapping = THREE.EquirectangularReflectionMapping
+        return { dome, light }
+      })
+    skyPhoto.then(
+      (made) => live && setPhoto(made),
+      () => {
+        // The drawn sky stays; asked for again next time.
+        skyPhoto = null
+      },
+    )
+    return () => {
+      live = false
+    }
+  }, [wanted])
+
+  return photo
 }
 
 let skyEl: HTMLCanvasElement | null = null
@@ -701,13 +775,17 @@ export function sharedMaterial(
   if (hit) return hit
 
   const spec = PATTERN_SPEC[pattern]
-  const { map, bump } = patternTextures(pattern)
+  const { map, bump, normal } = patternTextures(pattern)
+  const relief = PHOTO_SURFACES[pattern]?.relief ?? 1
 
   const material = new THREE.MeshStandardMaterial({
     color,
     map,
-    bumpMap: bump,
-    bumpScale: spec.bump,
+    // Set from the start even while flat: adding a map to a material in use
+    // compiles its shader again.
+    ...(normal
+      ? { normalMap: normal, normalScale: new THREE.Vector2(relief, relief) }
+      : { bumpMap: bump, bumpScale: spec.bump * 40 }),
     roughness: spec.roughness,
     metalness: spec.metalness,
     ...(side ? { side } : {}),

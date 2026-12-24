@@ -1,0 +1,415 @@
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
+
+/**
+ * Trees, shrubs and grass built from small cards carrying a drawn leaf
+ * cluster. A solid ball reads as a toy however it is lit: what says "tree" is
+ * the ragged outline and the light coming through it.
+ */
+
+function rng(seed: number): () => number {
+  let s = seed >>> 0
+  return () => {
+    s = (s * 1664525 + 1013904223) >>> 0
+    return s / 0x100000000
+  }
+}
+
+function canvasTexture(size: number, draw: (ctx: CanvasRenderingContext2D) => void): THREE.Texture {
+  const el = document.createElement('canvas')
+  el.width = size
+  el.height = size
+  const ctx = el.getContext('2d')
+  if (!ctx) throw new Error('2d canvas unavailable')
+  draw(ctx)
+  const texture = new THREE.CanvasTexture(el)
+  texture.colorSpace = THREE.SRGBColorSpace
+  texture.anisotropy = 4
+  return texture
+}
+
+/** A spray of leaves on twigs, light and dark, on a clear ground. */
+function drawLeaves(ctx: CanvasRenderingContext2D) {
+  const rand = rng(7001)
+  ctx.translate(128, 128)
+  for (let i = 0; i < 95; i++) {
+    const turn = rand() * Math.PI * 2
+    const out = Math.sqrt(rand()) * 98
+    const light = 0.62 + rand() * 0.38
+    ctx.save()
+    ctx.translate(Math.cos(turn) * out, Math.sin(turn) * out)
+    ctx.rotate(turn + (rand() - 0.5) * 1.8)
+    ctx.fillStyle = `rgb(${Math.round(225 * light)},${Math.round(255 * light)},${Math.round(190 * light)})`
+    const long = 13 + rand() * 11
+    ctx.beginPath()
+    ctx.moveTo(-long, 0)
+    ctx.quadraticCurveTo(0, -long * 0.55, long, 0)
+    ctx.quadraticCurveTo(0, long * 0.55, -long, 0)
+    ctx.fill()
+    ctx.restore()
+  }
+}
+
+/** Blades standing up from the bottom edge, darker at the root. */
+function drawBlades(ctx: CanvasRenderingContext2D) {
+  const rand = rng(7103)
+  for (let i = 0; i < 34; i++) {
+    const x = 6 + rand() * 116
+    const tall = 55 + rand() * 68
+    const lean = (rand() - 0.5) * 46
+    const shade = ctx.createLinearGradient(0, 128, 0, 128 - tall)
+    const light = 0.75 + rand() * 0.25
+    shade.addColorStop(0, `rgb(${175 * light},${190 * light},${140 * light})`)
+    shade.addColorStop(1, `rgb(${245 * light},${255 * light},${195 * light})`)
+    ctx.fillStyle = shade
+    ctx.beginPath()
+    ctx.moveTo(x - 2.6, 128)
+    ctx.quadraticCurveTo(x - 1, 128 - tall * 0.5, x + lean, 128 - tall)
+    ctx.quadraticCurveTo(x + 3, 128 - tall * 0.5, x + 2.6, 128)
+    ctx.fill()
+  }
+}
+
+/**
+ * Lit by the shape of the whole crown, not card by card: the normals point
+ * out of the crown, so the shader must not flip them on a card seen from
+ * behind, which it does for any double-sided material.
+ */
+function cardMaterial(map: THREE.Texture, alphaTest: number): THREE.MeshStandardMaterial {
+  const material = new THREE.MeshStandardMaterial({
+    map,
+    alphaTest,
+    side: THREE.DoubleSide,
+    vertexColors: true,
+    roughness: 0.85,
+    envMapIntensity: 0.8,
+  })
+  material.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <normal_fragment_begin>',
+      THREE.ShaderChunk.normal_fragment_begin.replace('gl_FrontFacing ? 1.0 : - 1.0', '1.0'),
+    )
+  }
+  return material
+}
+
+interface Lobe {
+  at: [number, number, number]
+  r: number
+}
+
+/** Cards scattered through a few overlapping balls. */
+function crownGeometry(seed: number, lobes: Lobe[], cards: number, size: number): THREE.BufferGeometry {
+  const rand = rng(seed)
+  const position: number[] = []
+  const normal: number[] = []
+  const uv: number[] = []
+  const color: number[] = []
+  const index: number[] = []
+
+  const low = Math.min(...lobes.map((l) => l.at[1] - l.r))
+  const high = Math.max(...lobes.map((l) => l.at[1] + l.r))
+  const weight = lobes.reduce((sum, l) => sum + l.r ** 2, 0)
+
+  const centre = new THREE.Vector3()
+  const out = new THREE.Vector3()
+  const right = new THREE.Vector3()
+  const up = new THREE.Vector3()
+  const corner = new THREE.Vector3()
+
+  for (let i = 0; i < cards; i++) {
+    let pick = rand() * weight
+    const lobe = lobes.find((l) => (pick -= l.r ** 2) <= 0) ?? lobes[0]
+    out.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).normalize()
+    const depth = 0.5 + Math.sqrt(rand()) * 0.5
+    centre.set(...lobe.at).addScaledVector(out, lobe.r * depth)
+
+    right.set(rand() - 0.5, (rand() - 0.5) * 0.7, rand() - 0.5).normalize()
+    up.set(rand() - 0.5, rand() - 0.5, rand() - 0.5).cross(right).normalize()
+    const half = (size * (0.7 + rand() * 0.6)) / 2
+
+    // Deep inside and low down get less of the sky.
+    const height = (centre.y - low) / (high - low)
+    const tone = (0.3 + 0.7 * ((depth - 0.5) / 0.5)) * (0.55 + 0.45 * height) * (0.85 + rand() * 0.3)
+
+    const first = position.length / 3
+    for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+      corner.copy(centre).addScaledVector(right, a * half).addScaledVector(up, b * half)
+      position.push(corner.x, corner.y, corner.z)
+      normal.push(out.x, out.y * 0.8 + 0.35, out.z)
+      uv.push((a + 1) / 2, (b + 1) / 2)
+      color.push(tone, tone, tone)
+    }
+    index.push(first, first + 1, first + 2, first, first + 2, first + 3)
+  }
+
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
+  geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normal, 3))
+  geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(color, 3))
+  geometry.setIndex(index)
+  geometry.normalizeNormals()
+  return geometry
+}
+
+/** One tapering limb between two points. */
+function limb(from: [number, number, number], to: [number, number, number], r0: number, r1: number) {
+  const a = new THREE.Vector3(...from)
+  const b = new THREE.Vector3(...to)
+  const geometry = new THREE.CylinderGeometry(r1, r0, a.distanceTo(b), 8)
+  const turn = new THREE.Quaternion().setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0),
+    b.clone().sub(a).normalize(),
+  )
+  geometry.applyQuaternion(turn)
+  geometry.translate((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2)
+  return geometry
+}
+
+/** About 4.5 m tall at scale 1. */
+const TREE_LOBES: Lobe[][] = [
+  [
+    { at: [0, 3.3, 0], r: 1.15 },
+    { at: [0.85, 2.75, 0.25], r: 0.8 },
+    { at: [-0.75, 2.85, -0.35], r: 0.85 },
+    { at: [0.1, 2.7, 0.85], r: 0.7 },
+    { at: [-0.15, 2.65, -0.9], r: 0.7 },
+    { at: [0.45, 2, -0.45], r: 0.6 },
+    { at: [-0.4, 1.95, 0.5], r: 0.62 },
+  ],
+  [
+    { at: [0.1, 3.5, 0.1], r: 1 },
+    { at: [-0.5, 2.8, 0.45], r: 0.9 },
+    { at: [0.65, 2.7, -0.3], r: 0.85 },
+    { at: [0.2, 4.1, -0.1], r: 0.6 },
+    { at: [0.05, 2, 0.35], r: 0.65 },
+  ],
+  // Broad and low.
+  [
+    { at: [0, 2.9, 0], r: 0.95 },
+    { at: [1.15, 2.45, 0.1], r: 0.8 },
+    { at: [-1.1, 2.55, 0.3], r: 0.85 },
+    { at: [0.3, 2.4, -1], r: 0.75 },
+    { at: [-0.25, 2.3, 1.05], r: 0.75 },
+  ],
+  // Tall and narrow.
+  [
+    { at: [0, 4.4, 0], r: 0.6 },
+    { at: [0.15, 3.6, 0.1], r: 0.8 },
+    { at: [-0.15, 2.7, -0.1], r: 0.9 },
+    { at: [0.1, 1.9, 0.05], r: 0.75 },
+  ],
+]
+
+interface FoliageKit {
+  leaf: THREE.MeshStandardMaterial
+  bark: THREE.MeshStandardMaterial
+  blade: THREE.MeshStandardMaterial
+  crowns: THREE.BufferGeometry[]
+  shrub: THREE.BufferGeometry
+  trunk: THREE.BufferGeometry
+  tuft: THREE.BufferGeometry
+}
+
+let kit: FoliageKit | null = null
+
+/** Built once and kept, like the surface materials. */
+function foliageKit(): FoliageKit {
+  if (kit) return kit
+
+  const blades = [0, 1, 2].map((i) => {
+    const card = new THREE.PlaneGeometry(0.34, 0.16)
+    card.translate(0, 0.075, 0)
+    card.rotateY((i * Math.PI) / 3)
+    return card
+  })
+  const tuft = mergeGeometries(blades)!
+  // Upright, so a tuft takes the same light as the lawn it stands in.
+  const up = tuft.getAttribute('normal')
+  for (let i = 0; i < up.count; i++) up.setXYZ(i, 0, 1, 0)
+  tuft.setAttribute(
+    'color',
+    new THREE.Float32BufferAttribute(new Float32Array(up.count * 3).fill(1), 3),
+  )
+
+  kit = {
+    leaf: cardMaterial(canvasTexture(256, drawLeaves), 0.45),
+    blade: cardMaterial(canvasTexture(128, drawBlades), 0.4),
+    bark: new THREE.MeshStandardMaterial({ color: '#6A5747', roughness: 0.95 }),
+    crowns: TREE_LOBES.map((lobes, i) => crownGeometry(8101 + i * 97, lobes, 560, 0.62)),
+    shrub: crownGeometry(
+      8501,
+      [
+        { at: [0, 0.42, 0], r: 0.45 },
+        { at: [0.38, 0.32, 0.12], r: 0.34 },
+        { at: [-0.34, 0.33, -0.1], r: 0.36 },
+      ],
+      170,
+      0.32,
+    ),
+    trunk: mergeGeometries([
+      limb([0, -0.05, 0], [0.05, 1.5, 0.03], 0.15, 0.11),
+      limb([0.05, 1.45, 0.03], [0.02, 3.2, 0], 0.11, 0.05),
+      limb([0.05, 1.6, 0.03], [0.75, 2.7, 0.2], 0.07, 0.03),
+      limb([0.04, 1.75, 0.02], [-0.65, 2.8, -0.3], 0.07, 0.03),
+    ])!,
+    tuft,
+  }
+  return kit
+}
+
+export interface Plant {
+  x: number
+  z: number
+  scale: number
+  turn: number
+  tint: string
+}
+
+/** Many plants of one shape in one draw call. */
+function Instances({
+  geometry,
+  material,
+  plants,
+  tinted = true,
+  shadows,
+}: {
+  geometry: THREE.BufferGeometry
+  material: THREE.Material
+  plants: Plant[]
+  tinted?: boolean
+  shadows: boolean
+}) {
+  const ref = useRef<THREE.InstancedMesh>(null)
+
+  useLayoutEffect(() => {
+    const mesh = ref.current
+    if (!mesh) return
+    const place = new THREE.Object3D()
+    const tint = new THREE.Color()
+    plants.forEach((plant, i) => {
+      place.position.set(plant.x, 0, plant.z)
+      place.rotation.set(0, plant.turn, 0)
+      place.scale.setScalar(plant.scale)
+      place.updateMatrix()
+      mesh.setMatrixAt(i, place.matrix)
+      if (tinted) mesh.setColorAt(i, tint.set(plant.tint))
+    })
+    mesh.instanceMatrix.needsUpdate = true
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true
+    mesh.computeBoundingSphere()
+  }, [plants, tinted])
+
+  if (plants.length === 0) return null
+  return (
+    <instancedMesh
+      key={plants.length}
+      ref={ref}
+      args={[geometry, material, plants.length]}
+      castShadow={shadows}
+      receiveShadow={shadows}
+    />
+  )
+}
+
+export function Trees({ plants, shadows = true }: { plants: Plant[]; shadows?: boolean }) {
+  const { leaf, bark, crowns, trunk } = foliageKit()
+  const groups = useMemo(
+    () => crowns.map((_, shape) => plants.filter((__, i) => i % crowns.length === shape)),
+    [plants, crowns],
+  )
+  return (
+    <>
+      <Instances geometry={trunk} material={bark} plants={plants} tinted={false} shadows={shadows} />
+      {groups.map((group, shape) => (
+        <Instances key={shape} geometry={crowns[shape]} material={leaf} plants={group} shadows={shadows} />
+      ))}
+    </>
+  )
+}
+
+export function Shrubs({ plants }: { plants: Plant[] }) {
+  const { leaf, shrub } = foliageKit()
+  return <Instances geometry={shrub} material={leaf} plants={plants} shadows />
+}
+
+interface Rect {
+  minX: number
+  maxX: number
+  minZ: number
+  maxZ: number
+}
+
+/** Standing grass near the house, kept off everything laid on the ground. */
+export function GrassTufts({ yard, clear, reach }: { yard: Rect; clear: Rect[]; reach: number }) {
+  const { blade, tuft } = foliageKit()
+  const key = JSON.stringify([yard, clear, reach])
+
+  const plants = useMemo(() => {
+    const [area, keep, out] = JSON.parse(key) as [Rect, Rect[], number]
+    const rand = rng(9001)
+    const tints = ['#BCD084', '#C8DA92', '#B0C678', '#D0D99E']
+    const width = area.maxX - area.minX + out * 2
+    const depth = area.maxZ - area.minZ + out * 2
+    const small = window.matchMedia?.('(max-width: 719px)').matches
+    const count = Math.min(small ? 5000 : 14000, Math.round(width * depth * 22))
+    const list: Plant[] = []
+    for (let i = 0; i < count; i++) {
+      const x = area.minX - out + rand() * width
+      const z = area.minZ - out + rand() * depth
+      // Shorter and sparser away from the yard, so the grass has no edge.
+      const away =
+        Math.max(area.minX - x, x - area.maxX, area.minZ - z, z - area.maxZ, 0) / out
+      if (rand() < away * away) continue
+      const scale = (0.5 + rand() * 0.55) * (1 - away * 0.45)
+      const turn = rand() * Math.PI
+      const tint = tints[Math.floor(rand() * tints.length)]
+      const taken = [area, ...keep].some(
+        (r) => x > r.minX - 0.08 && x < r.maxX + 0.08 && z > r.minZ - 0.08 && z < r.maxZ + 0.08,
+      )
+      if (!taken) list.push({ x, z, scale, turn, tint })
+    }
+    return list
+  }, [key])
+
+  return <Instances geometry={tuft} material={blade} plants={plants} shadows={false} />
+}
+
+/** Soft dark ground where a building meets it and little sky gets in. */
+export function ContactShade({ area, y }: { area: Rect; y: number }) {
+  const SPREAD = 1.4
+  const width = area.maxX - area.minX + SPREAD * 2
+  const depth = area.maxZ - area.minZ + SPREAD * 2
+
+  const material = useMemo(() => {
+    const map = canvasTexture(256, (ctx) => {
+      const px = 256 / width
+      const pz = 256 / depth
+      ctx.filter = `blur(${Math.round((SPREAD * 0.42 * (px + pz)) / 2)}px)`
+      ctx.fillStyle = '#000'
+      ctx.fillRect(SPREAD * 0.75 * px, SPREAD * 0.75 * pz, 256 - SPREAD * 1.5 * px, 256 - SPREAD * 1.5 * pz)
+    })
+    return new THREE.MeshBasicMaterial({ map, transparent: true, opacity: 0.5, depthWrite: false })
+  }, [width, depth])
+
+  useEffect(
+    () => () => {
+      material.map?.dispose()
+      material.dispose()
+    },
+    [material],
+  )
+
+  return (
+    <mesh
+      rotation={[-Math.PI / 2, 0, 0]}
+      position={[(area.minX + area.maxX) / 2, y, (area.minZ + area.maxZ) / 2]}
+      material={material}
+      renderOrder={1}
+    >
+      <planeGeometry args={[width, depth]} />
+    </mesh>
+  )
+}

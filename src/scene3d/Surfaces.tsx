@@ -38,6 +38,7 @@ export function PatternedBox({
   pattern,
   color,
   insideColor,
+  top,
   cast = true,
   receive = true,
 }: {
@@ -46,6 +47,8 @@ export function PatternedBox({
   color: string
   /** Paints the room side separately. Omit and both faces match. */
   insideColor?: string
+  /** A different finish for the upper face, as on a flat roof. */
+  top?: { pattern: SurfacePattern; color: string }
   cast?: boolean
   receive?: boolean
 }) {
@@ -54,6 +57,8 @@ export function PatternedBox({
   // The inner face is paint, never the outside cladding: a brick elevation
   // does not mean a brick living room.
   const inner = useShared('paint', insideColor ?? color)
+  const topPattern = top?.pattern ?? pattern
+  const lid = useShared(topPattern, top?.color ?? color)
 
   /**
    * Which of the box's two broad faces looks outward.
@@ -65,6 +70,7 @@ export function PatternedBox({
    * builder used.
    */
   const faces = useMemo(() => {
+    if (lid !== material) return [material, material, lid, material, material, material]
     if (!insideColor || !box.outward) return undefined
     const zx = -Math.sin(box.angle)
     const zz = Math.cos(box.angle)
@@ -73,15 +79,26 @@ export function PatternedBox({
     return plusZIsOut
       ? [...sides, material, inner]
       : [...sides, inner, material]
-  }, [insideColor, box.outward, box.angle, material, inner])
+  }, [insideColor, box.outward, box.angle, material, inner, lid])
 
   const geometry = useMemo(() => {
     const geom = new THREE.BoxGeometry(box.length, box.height, box.thickness)
     // A box's UVs run 0..1 on every face, so this is where its real size
     // enters: a 4 m wall gets four times the brick courses of a 1 m pier.
-    scaleUv(geom, ...tilesAcross(pattern, box.length, box.height))
+    // Each pair of faces by its OWN size: the top of a path is length x
+    // thickness, and scaled like a side it came out as long streaks.
+    const uv = geom.getAttribute('uv')
+    const faces = [
+      tilesAcross(pattern, box.thickness, box.height),
+      tilesAcross(topPattern, box.length, box.thickness),
+      tilesAcross(pattern, box.length, box.height),
+    ]
+    for (let i = 0; i < uv.count; i++) {
+      const [u, v] = faces[Math.floor(i / 8)]
+      uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v)
+    }
     return geom
-  }, [pattern, box.length, box.height, box.thickness])
+  }, [pattern, topPattern, box.length, box.height, box.thickness])
 
   useEffect(() => () => geometry.dispose(), [geometry])
 
