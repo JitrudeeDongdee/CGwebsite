@@ -466,3 +466,15 @@ JavaScript content type before opening the page. To repair a stuck browser, hard
 `fetch(<script url>, { cache: 'reload' })` and reload. That repairs one browser. The
 404 does nothing for browsers that already cached the HTML, because an unchanged bundle keeps its name:
 bump `build.assetsDir` in `vite.config.ts` (`assets/2` → `assets/3`) so every bundle gets a new URL.
+
+## Prerendered pages shipped a spinner, and the text checks all passed
+
+**What happened**: static pages were live for two months and every one opened on a spinner, or a blank screen, for seconds.
+The HTML had the full text, so `curl | grep` and the SEO checks said it was fine.
+
+**Root cause**: React's static renderer moves a Suspense boundary over 12.8 kB into a hidden `<div id="S:0">` at the end and
+puts the fallback in its place. The content is in the file, not on the screen. Then the app replaced the page with its own
+spinner while the route's code loaded.
+
+**Correct behavior**: judge loading by a filmstrip on a throttled phone profile (CDP `Page.startScreencast`), not by the HTML.
+Keep `progressiveChunkSize: Infinity`, and give a new public route `lazyPage`, never plain `lazy`.

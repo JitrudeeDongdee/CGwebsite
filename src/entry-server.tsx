@@ -10,6 +10,9 @@ import { AuthProvider } from './auth/AuthProvider'
 import { CatalogProvider, type InitialCatalog } from './catalog/CatalogProvider'
 import { CompanyProvider, type InitialCompany } from './company/CompanyProvider'
 
+export { catalogFromRows } from './catalog/repository'
+export { setPreviews } from './ui/imageMemory'
+
 /**
  * Renders one route to HTML at build time (see `scripts/prerender.mjs`).
  *
@@ -53,6 +56,10 @@ export async function render(url: string, catalog: InitialCatalog, company: Init
         </AuthProvider>
       </AppThemeProvider>
     </CacheProvider>,
+    // Keep the page IN the page. Above 12.8 kB React writes the Suspense fallback
+    // in its place and parks the real content in a hidden div for a script to
+    // move, so every static page opened on a spinner.
+    { progressiveChunkSize: Number.POSITIVE_INFINITY },
   )
 
   const chunks: Buffer[] = []

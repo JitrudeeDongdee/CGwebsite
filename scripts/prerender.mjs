@@ -12,7 +12,11 @@
  *   1. `vite build`             → the client bundle + dist/index.html template
  *   2. `vite build --ssr`       → a Node build of src/entry-server.tsx
  *   3. this script              → fetch the catalogue, render each route, write
- *                                 dist/<route>/index.html
+ *                                 dist/<route>.html
+ *
+ * It also writes what lets the app take over without the page visibly loading
+ * again: one content snapshot (`src/boot/snapshot.ts`), a tiny blurred preview
+ * of every cover (`src/ui/imageMemory.ts`), and the bundles each page needs.
  *
  * Cloudflare Pages serves a matching static file BEFORE the `/* → /index.html`
  * rule in `_redirects`, so `dist/about/index.html` is what `/about` returns and
@@ -22,7 +26,8 @@
  * useful in HTML and it would pull three.js into the build's Node process),
  * `/admin/*` and `/login` (private, and robots.txt already disallows them).
  */
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { readFileSync, writeFileSync, mkdirSync, existsSync, rmSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { dirname, join } from 'node:path'
 
@@ -68,53 +73,56 @@ async function rows(table, columns) {
   return response.json()
 }
 
-/** Shapes a DB row the way `catalog/types.ts` expects it. */
-const toProduct = (r) => ({
-  id: r.id,
-  slug: r.slug ?? undefined,
-  category: r.category,
-  name: r.name,
-  shortDesc: r.short_desc ?? { th: '', en: '' },
-  priceFrom: r.price_from === null ? null : Number(r.price_from),
-  priceUnit: r.price_unit ?? undefined,
-  specs: r.specs ?? [],
-  featured: Boolean(r.featured),
-  bestSeller: Boolean(r.best_seller),
-  imagePath: r.image_path ?? undefined,
-  images: r.images ?? undefined,
-})
-
-const toProject = (r) => ({
-  id: r.id,
-  slug: r.slug ?? undefined,
-  title: r.title,
-  location: r.location ?? { th: '', en: '' },
-  year: r.year ?? '',
-  category: r.category,
-  area: r.area ?? undefined,
-  description: r.description ?? { th: '', en: '' },
-  featured: Boolean(r.featured),
-  imagePath: r.image_path ?? undefined,
-  images: r.images ?? undefined,
-  sourceUrl: r.source_url ?? undefined,
-  sources: r.sources ?? undefined,
-  productId: r.product_id ?? undefined,
-  kind: r.kind ?? 'project',
-})
-
 const ref = (row) => row.slug || row.id
 
+/** Same filter, order and mapping as the browser, or the app's first render
+ *  would reshuffle the page it replaces. */
 async function loadCatalog() {
-  const [products, allProjects] = await Promise.all([
-    rows('products', '*'),
-    rows('projects', '*'),
-  ])
-  const mapped = allProjects.map(toProject)
-  return {
-    products: products.map(toProduct),
-    projects: mapped.filter((p) => p.kind !== 'community'),
-    community: mapped.filter((p) => p.kind === 'community'),
+  const live = '*&published=eq.true&order=sort_order.asc'
+  const [products, projects] = await Promise.all([rows('products', live), rows('projects', live)])
+  return catalogFromRows(products, projects)
+}
+
+/** Longest the build spends on previews. They are a nicety: a page without them
+ *  shows the grey shimmer, so nothing here may ever fail a deploy. */
+const PREVIEW_BUDGET_MS = 30_000
+
+/** `{ '<catalog path>': '<base64 WebP, 16px wide>' }` for every cover. */
+async function loadPreviews(catalog) {
+  const covers = [
+    ...catalog.products.flatMap((p) => [p.imagePath, ...(p.variants ?? []).map((v) => v.images?.[0])]),
+    ...[...catalog.projects, ...catalog.community].flatMap((p) => [
+      p.images?.[0] ?? p.imagePath,
+      ...(p.sources ?? []).map((source) => source.images?.[0]),
+    ]),
+    ...ARTICLES.map((a) => a.cover?.src),
+  ]
+  const queue = [...new Set(covers)].filter((path) => path && !/^https?:/.test(path)).map((path) => path.replace(/^\/+/, ''))
+  const wanted = queue.length + 1
+  const previews = {}
+  try {
+    const { default: sharp } = await import('sharp')
+    const shrink = async (file) =>
+      (await sharp(file).resize(16, 16, { fit: 'inside' }).webp({ quality: 25 }).toBuffer()).toString('base64')
+    previews['team/ceo.jpg'] = await shrink(readFileSync(join(root, 'public/team/ceo.jpg')))
+
+    const signal = AbortSignal.timeout(PREVIEW_BUDGET_MS)
+    const worker = async () => {
+      for (let path = queue.pop(); path && !signal.aborted; path = queue.pop()) {
+        try {
+          const response = await fetch(`${supabaseUrl}/storage/v1/object/public/catalog/thumbs/${path}`, { signal })
+          if (response.ok) previews[path] = await shrink(Buffer.from(await response.arrayBuffer()))
+        } catch {
+          // One photo without a preview.
+        }
+      }
+    }
+    await Promise.all(Array.from({ length: 12 }, worker))
+  } catch (error) {
+    console.warn(`[prerender] no blurred previews: ${error.message}`)
   }
+  console.log(`[prerender] ${Object.keys(previews).length} of ${wanted} blurred previews made`)
+  return previews
 }
 
 /**
@@ -294,11 +302,69 @@ function routesFor(catalog) {
   return list
 }
 
-const template = readFileSync(join(dist, 'index.html'), 'utf8')
-const { render } = await import(pathToFileURL(serverEntry).href)
+/** The source file behind a URL. `/home/*` is in the main bundle already. */
+function pageFile(path) {
+  const [, section, item] = path.split('/')
+  const name = {
+    about: 'AboutPage',
+    contact: 'ContactPage',
+    privacy: 'PrivacyPage',
+    community: 'CommunityPage',
+    products: item ? 'ProductDetailPage' : 'ProductsPage',
+    portfolio: item ? 'ProjectDetailPage' : 'PortfolioPage',
+    articles: item ? 'ArticleDetailPage' : 'ArticlesPage',
+  }[section]
+  return name && `src/pages/${name}.tsx`
+}
+
+const manifestFile = join(dist, '.vite/manifest.json')
+const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'))
+
+/** Every bundle a page needs, so the browser asks for them all at once instead
+ *  of finding out about them after the main one has run. */
+function bundlesFor(source, found = new Set()) {
+  const chunk = manifest[source]
+  if (!chunk) throw new Error(`[prerender] ${source} is not in the build manifest`)
+  if (!found.has(chunk.file)) {
+    found.add(chunk.file)
+    for (const next of chunk.imports ?? []) bundlesFor(next, found)
+  }
+  return found
+}
+
+/**
+ * Lets a photo fade in over its blurred preview before the app is running.
+ * The class is what hides photos, so without JavaScript they all simply show.
+ * `src/boot/handover.ts` removes it when the app takes over.
+ */
+const FADE_IN =
+  '<style>.fade-img img[data-fade]{opacity:0}.fade-img img[data-fade].is-in{opacity:1}</style>' +
+  "<script>document.documentElement.classList.add('fade-img');" +
+  "document.addEventListener('load',function(e){if(e.target.tagName==='IMG')e.target.classList.add('is-in')},true)</script>"
+
+// The site's own stylesheet is one short rule. As a file it held back the first
+// paint of every page until it had queued behind all the scripts.
+const template = readFileSync(join(dist, 'index.html'), 'utf8').replace(
+  /<link rel="stylesheet"[^>]*href="\/(assets\/[^"]+\.css)"[^>]*>/g,
+  (tag, file) => {
+    const css = readFileSync(join(dist, file), 'utf8')
+    return css.length < 10_000 ? `<style>${css.trim()}</style>` : tag
+  },
+)
+const ROOT = /<div id="root">[\s\S]*<\/div>(?=\s*(?:<script|<\/body>))/
+if (!ROOT.test(template)) throw new Error('[prerender] no <div id="root"> in dist/index.html')
+
+const { render, catalogFromRows, setPreviews } = await import(pathToFileURL(serverEntry).href)
 const catalog = await loadCatalog()
-const company = await loadCompany()
+const [company, previews] = await Promise.all([loadCompany(), loadPreviews(catalog)])
+setPreviews(previews)
 const routes = routesFor(catalog)
+
+const snapshot = JSON.stringify({ catalog, company, previews })
+const assetsDir = dirname(manifest['index.html'].file)
+const snapshotFile = `${assetsDir}/site-${createHash('sha256').update(snapshot).digest('hex').slice(0, 8)}.json`
+writeFileSync(join(dist, snapshotFile), snapshot)
+const snapshotLink = `<link id="site-snapshot" rel="preload" as="fetch" type="application/json" crossorigin href="/${snapshotFile}">`
 
 let written = 0
 const failures = []
@@ -306,11 +372,20 @@ const failures = []
 for (const route of routes) {
   try {
     const { html, styles } = await render(route.path, catalog, company)
+    // React's marks for content it left out of its place. Every page once
+    // shipped like this and opened on a spinner, with nothing failing.
+    if (/<template id="B:|<div hidden id="S:/.test(html)) {
+      throw new Error('the page was written as a spinner with its content hidden')
+    }
     const [headPart, bodyPart] = template.split('</head>')
     const head = buildHead(headPart, route)
+    const source = pageFile(route.path)
+    const bundles = [...(source ? bundlesFor(source) : [])]
+      .filter((file) => !headPart.includes(file))
+      .map((file) => `<link rel="modulepreload" crossorigin href="/${file}">`)
     const page =
-      `${head}\n    ${styles}\n  </head>` +
-      bodyPart.replace('<div id="root"></div>', `<div id="root">${html}</div>`)
+      `${head}\n    ${[...bundles, snapshotLink, FADE_IN, styles].join('\n    ')}\n  </head>` +
+      bodyPart.replace(ROOT, () => `<div id="root">${html}</div>`)
 
     // `<route>.html`, NOT `<route>/index.html`.
     //
@@ -333,6 +408,9 @@ for (const route of routes) {
     failures.push(`${route.path}: ${error instanceof Error ? error.message : String(error)}`)
   }
 }
+
+// Build information, not something to publish.
+rmSync(dirname(manifestFile), { recursive: true, force: true })
 
 if (failures.length > 0) {
   // One broken route is a bug to fix, not a page to ship empty: a silently

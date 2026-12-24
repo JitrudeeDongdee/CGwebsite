@@ -72,7 +72,7 @@ export function thumbUrl(path?: string): string | undefined {
  * A mid-size copy (~960px wide), under a `medium/` prefix mirroring the path the
  * same way `thumbs/` does: `portfolio/foo.jpg` -> `medium/portfolio/foo.jpg`.
  *
- * It exists for ONE slot: the above-the-fold hero. The hero is the LCP element
+ * Made for the home page's hero and now used by every large photo. The hero is the LCP element
  * and its box is ~375-412px on a phone but up to ~1130px on desktop, so neither
  * the 400px thumb (too soft at the top of the page) nor the 1600px original
  * (~750 kB, the reason mobile LCP was 10.5s) is right. 960px is the sweet spot a
@@ -105,6 +105,15 @@ export function mediumUrl(path?: string): string | undefined {
   const medium = mediumPath(path)
   if (!medium) return imageUrl(path)
   return imageUrl(medium)
+}
+
+/**
+ * The three sizes of a photo as a `srcset`, for a slot whose width changes a lot
+ * between a phone and a desktop. The browser picks; `src` stays the full file.
+ */
+export function photoSrcSet(path?: string): string | undefined {
+  if (!thumbPath(path)) return undefined
+  return `${thumbUrl(path)} 400w, ${mediumUrl(path)} 960w, ${imageUrl(path)} 1600w`
 }
 
 /**
