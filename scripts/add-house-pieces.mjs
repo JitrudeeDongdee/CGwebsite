@@ -1,10 +1,9 @@
 /**
  * Adds the pieces in the modern two-storey house that the shop has no product
- * for yet, as DRAFTS (`published: false`) with no price. The owner checks each
- * one in /admin/products and publishes it there.
+ * for yet, with no price. They go in as drafts unless `--publish` is given.
  *
  *   node scripts/add-house-pieces.mjs --photos=<folder>           lists what it would add
- *   node scripts/add-house-pieces.mjs --photos=<folder> --write   adds it
+ *   node scripts/add-house-pieces.mjs --photos=<folder> --write   adds it (--publish to show it on the site)
  *
  * `photos` holds the owner's chosen pictures, named "04-โซฟา.jpg" and so on.
  * A slug that already exists is left alone, so a re-run never undoes an edit.
@@ -21,7 +20,6 @@ const PIECES = [
   ['05', 'coffee-table', 'โต๊ะกลาง', 'Coffee table'],
   ['06', 'dining-set-6', 'ชุดโต๊ะอาหาร 6 ที่นั่ง', '6-seat dining set'],
   ['07', 'desk', 'โต๊ะทำงาน', 'Desk'],
-  ['08', 'chair', 'เก้าอี้', 'Chair'],
   ['09', 'nightstand', 'ตู้ข้างเตียง', 'Bedside table'],
   ['10', 'rug', 'พรม', 'Rug'],
   ['11', 'floor-lamp', 'โคมไฟตั้งพื้น', 'Floor lamp'],
@@ -43,6 +41,7 @@ const PIECES = [
 ]
 
 const write = process.argv.includes('--write')
+const published = process.argv.includes('--publish')
 const folder = process.argv.find((arg) => arg.startsWith('--photos='))?.slice('--photos='.length)
 if (!folder) throw new Error('--photos=<folder> is required')
 
@@ -67,7 +66,7 @@ const jobs = PIECES.map(([no, slug, th, en, category = 'furniture']) => {
         en: `${en}. Ask us about models, sizes and prices. The picture is an example.`,
       },
       price_from: null, price_unit: null, specs: [],
-      featured: false, best_seller: false, published: false,
+      featured: false, best_seller: false, published,
       image_path: path, images: [path],
     },
   }
