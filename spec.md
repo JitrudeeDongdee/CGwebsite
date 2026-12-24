@@ -1848,7 +1848,8 @@ The second sample house, after two pictures the owner sent (a front photo, and a
 - **New pieces** in the "house" part of the furniture menu: `balconyWood`, `canopy`, `veranda`, `skylight` (`Attached` and `Skylight` in `scene3d/Balcony.tsx`).
 - Style `japanese`, read from the `crossGable` roof; also a style in the 3D menu. Not in the price: the four pieces above.
 - Fixed on the way: a downloaded plan lost the paint on its walls (`planFile.ts`).
-- **Open**: no product page yet (needs the owner's price and a cover photo).
+- **Product page (24 Dec, live data)**: same slug, added by `scripts/add-japanese-house.mjs`. 3,061,210 THB "(ราคาประเมิน)", the designer's standard-grade
+  total on the placeholder rates, at the owner's request. Six pictures of our own 3D model. The page shows only the cover, like every product.
 
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
