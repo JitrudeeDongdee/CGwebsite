@@ -7,9 +7,10 @@ import type {
   DrawWall,
   FixtureKind,
   OpeningKind,
+  WallFinish,
 } from './types'
 import { fixtureSpec } from './fixtures'
-import type { HouseFinish } from './houseStyle'
+import { JAPANESE, type HouseFinish } from './houseStyle'
 import { distanceToSegment } from './geometry'
 
 export interface PlanTemplate {
@@ -58,6 +59,11 @@ interface OpeningSpec {
   fullWall?: boolean
   garage?: boolean
   height?: number
+  sill?: number
+  /** Runs on up into the gable above. */
+  raked?: boolean
+  /** A timber leaf, whatever the frames are. */
+  timber?: boolean
 }
 
 interface Spec {
@@ -94,6 +100,8 @@ interface Spec {
     width?: number
     depth?: number
   }[]
+  /** Walls finished unlike the rest of the house, each named by a point on it. */
+  finishes?: { x: number; y: number; finish: WallFinish }[]
   /** Room names, stamped at a point inside the room they name. */
   labels?: { x: number; y: number; nameKey: string }[]
 }
@@ -165,6 +173,7 @@ function buildFromSpec({
   openEnd,
   openings = [],
   furniture = [],
+  finishes = [],
   labels = [],
 }: Spec): DrawingState {
   const halfW = width / 2
@@ -212,6 +221,12 @@ function buildFromSpec({
     if (a !== b) walls.push({ id: `tpl_wall_${index}`, a, b })
   })
 
+  for (const { x, y, finish } of finishes) {
+    const point = { x: x - halfW, y: y - halfD }
+    const wall = walls.find((one) => distanceToSegment(point, nodes[one.a], nodes[one.b]) < 1e-6)
+    if (wall) wall.finish = finish
+  }
+
   // Openings are authored as a point on a wall rather than a wall id,
   // because the ids only exist after planarization has split the walls.
   const placed: DrawOpening[] = []
@@ -241,6 +256,9 @@ function buildFromSpec({
       ...(spec.fullWall ? { fullWall: true } : {}),
       ...(spec.garage ? { garage: true } : {}),
       ...(spec.height ? { height: spec.height } : {}),
+      ...(spec.sill !== undefined ? { sill: spec.sill } : {}),
+      ...(spec.raked ? { raked: true } : {}),
+      ...(spec.timber ? { timber: true } : {}),
     })
   })
 
@@ -501,6 +519,230 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { x: 8.5, y: 7.8, nameKey: 'rooms.bedroom3' },
           { x: 7.6, y: 1.5, nameKey: 'rooms.bathroom' },
           { x: 5.2, y: 3.2, nameKey: 'rooms.landing' },
+        ],
+      }),
+  },
+  {
+    /**
+     * After two pictures the owner supplied: the front of a Japanese house,
+     * and a sheet with its back, sides and both floors. None gives a
+     * measurement, so the sizes are scaled off the front door and rounded.
+     * Its two sources disagree about the back; the veranda is where the rear
+     * view has it, off the kitchen, and the wet rooms are behind the other half.
+     */
+    id: 'japanese-two-storey-10x8',
+    nameKey: 'templates.japaneseTwoStorey',
+    width: 10,
+    depth: 8.5,
+    expectedRooms: 8,
+    expectedOpenings: 17,
+    finish: { ...JAPANESE, raise: 'none', curtains: true, yard: 'lawn' },
+    build: () =>
+      buildFromSpec({
+        width: 10,
+        depth: 8.5,
+        outline: [
+          [0, 0, 10, 0],
+          [10, 0, 10, 8.5],
+          [10, 8.5, 2.4, 8.5],
+          [2.4, 8.5, 2.4, 7.3], // the porch, set back under the floor above
+          [2.4, 7.3, 0, 7.3],
+          [0, 7.3, 0, 8.5],
+          [0, 8.5, -1, 8.5], // the timber-clad store beside it
+          [-1, 8.5, -1, 6],
+          [-1, 6, 0, 6],
+          [0, 6, 0, 0],
+        ],
+        partitions: [
+          [0, 6, 0, 7.3],
+          [0, 2.3, 2.4, 2.3], // hall from the dining end
+          [2.4, 2.3, 2.4, 7.3],
+          [6.4, 0, 6.4, 8.5], // the right half
+          [6.4, 3.4, 10, 3.4],
+          [8.3, 0, 8.3, 3.4], // washroom from the bath and WC
+          [8.3, 2.3, 10, 2.3],
+          [6.4, 4.9, 10, 4.9], // store from the tatami room
+        ],
+        openings: [
+          { x: 1.35, y: 7.3, width: 1.1, kind: 'door', height: 2.3, timber: true }, // front door
+          { x: 4.5, y: 8.5, width: 1.2, kind: 'window', sill: 0.5, height: 2.2 },
+          { x: 7.85, y: 8.5, width: 2.1, kind: 'window', sill: 0.6, height: 2.2 },
+          { x: 1.6, y: 0, width: 1.8, kind: 'door', sliding: true, tall: true, height: 2.2 }, // to the veranda
+          { x: 4.5, y: 0, width: 2.6, kind: 'door', sliding: true, tall: true, height: 2.2 },
+          { x: 7.4, y: 0, width: 1.1, kind: 'window' },
+          { x: 10, y: 1, width: 0.7, kind: 'window', sill: 1.3, height: 2 },
+          { x: 10, y: 2.85, width: 0.5, kind: 'window', sill: 1.3, height: 2 },
+          { x: 10, y: 6.8, width: 1.1, kind: 'window' },
+          { x: 0, y: 3.4, width: 0.6, kind: 'window', sill: 1.2, height: 2.1 }, // stairs
+          { x: 0, y: 6.65, width: 0.7, kind: 'door' }, // shoe store
+          { x: 2.4, y: 6.6, width: 0.9, kind: 'door' }, // hall to living
+          { x: 6.4, y: 2.95, width: 0.7, kind: 'door' }, // washroom
+          { x: 8.3, y: 1.5, width: 0.7, kind: 'door' }, // bath
+          { x: 8.3, y: 2.85, width: 0.7, kind: 'door' }, // WC
+          { x: 6.4, y: 4.2, width: 0.8, kind: 'door' }, // store
+          { x: 6.4, y: 6.4, width: 1.8, kind: 'door', sliding: true, tall: true, height: 2.1 }, // tatami room
+        ],
+        finishes: [
+          { x: -0.5, y: 8.5, finish: { material: 'wood', color: '#C8A67C' } },
+          { x: -1, y: 7, finish: { material: 'wood', color: '#C8A67C' } },
+          { x: -0.5, y: 6, finish: { material: 'wood', color: '#C8A67C' } },
+          { x: 0, y: 8, finish: { material: 'wood', color: '#C8A67C' } },
+        ],
+        furniture: [
+          { kind: 'canopy', x: 4.65, y: 9.05, width: 11.7, depth: 0.9 },
+          { kind: 'veranda', x: 3.1, y: -1.4, width: 6.2, depth: 2.6, rotation: Math.PI },
+          { kind: 'stairStraight', x: 0.6, y: 4.25 },
+          { kind: 'shelf', x: 2.18, y: 5.3, rotation: Math.PI / 2, width: 1.4, depth: 0.32 },
+          { kind: 'shelf', x: -0.8, y: 7.3, rotation: -Math.PI / 2, width: 1.8, depth: 0.3 },
+          // Living, at the front.
+          { kind: 'rug', x: 4, y: 5.6, rotation: Math.PI / 2, width: 3, depth: 2 },
+          { kind: 'tv', x: 2.7, y: 5, rotation: -Math.PI / 2, width: 1.6 },
+          { kind: 'coffeeTable', x: 3.9, y: 5.2, rotation: Math.PI / 2 },
+          { kind: 'sofa', x: 5, y: 5.2, rotation: Math.PI / 2 },
+          { kind: 'sofa', x: 4.4, y: 7.9, rotation: Math.PI },
+          { kind: 'armchair', x: 5.85, y: 7.75, rotation: Math.PI * 0.75 },
+          { kind: 'plantPot', x: 2.85, y: 8.05 },
+          { kind: 'floorLamp', x: 2.75, y: 3.9 },
+          // Dining and kitchen, off the veranda.
+          { kind: 'diningSet', x: 1.75, y: 1.2, width: 1.6, depth: 1.8 },
+          { kind: 'island', x: 4.35, y: 2.4, width: 1.9 },
+          { kind: 'fridge', x: 6, y: 0.5, rotation: Math.PI / 2 },
+          { kind: 'kitchen', x: 6, y: 1.7, rotation: Math.PI / 2, width: 1.7 },
+          // Wet rooms.
+          { kind: 'vanity', x: 8.02, y: 0.7, rotation: Math.PI / 2 },
+          { kind: 'shelf', x: 6.65, y: 1.5, rotation: -Math.PI / 2, width: 1.4, depth: 0.35 },
+          { kind: 'bathtub', x: 9.1, y: 0.5, width: 1.6 },
+          { kind: 'shower', x: 9.45, y: 1.6, rotation: Math.PI / 2, width: 0.8, depth: 0.8 },
+          { kind: 'toilet', x: 9.6, y: 2.85, rotation: Math.PI / 2 },
+          { kind: 'shelf', x: 8.6, y: 3.7, width: 2.2 },
+          // Tatami room.
+          { kind: 'desk', x: 9.35, y: 6.8, rotation: Math.PI / 2 },
+          { kind: 'coffeeTable', x: 7.8, y: 6.7, width: 1 },
+          { kind: 'closet', x: 8.3, y: 5.2, width: 2.6 },
+          { kind: 'plantPot', x: 9.6, y: 8.1, width: 0.45, depth: 0.45 },
+          // The veranda.
+          { kind: 'outdoorChair', x: 5.6, y: -1.2, rotation: Math.PI / 2 },
+          { kind: 'outdoorTable', x: 4.7, y: -1.2, width: 0.6, depth: 0.6 },
+          { kind: 'outdoorChair', x: 3.8, y: -1.2, rotation: -Math.PI / 2 },
+          { kind: 'outdoorDining', x: 1.5, y: -1.4, width: 1.6, depth: 1.8 },
+          // The front.
+          { kind: 'patio', x: 1.2, y: 8.7, width: 2.4, depth: 2.8 },
+          { kind: 'patio', x: -2.8, y: 10.4, width: 3, depth: 5.6 },
+          { kind: 'steppingStones', x: 1.2, y: 11.6, width: 1.6, depth: 3 },
+          { kind: 'tree', x: 4, y: 10.5, width: 1.5, depth: 1.5 },
+          { kind: 'grassClump', x: 4.8, y: 9.9 },
+          { kind: 'planterBed', x: 6.9, y: 10.2, width: 3.6, depth: 0.9 },
+          { kind: 'shrub', x: 9.3, y: 10.1 },
+          { kind: 'grassClump', x: 4.6, y: 11.4, width: 0.6, depth: 0.6 },
+          { kind: 'shrub', x: 8, y: 11.4, width: 0.6, depth: 0.6 },
+          { kind: 'gardenLight', x: 2.5, y: 10.8 },
+          { kind: 'gardenLight', x: 9.6, y: 11.2 },
+          { kind: 'steppingStones', x: 11, y: 4, width: 0.9, depth: 12 },
+          { kind: 'hedge', x: 12, y: 8, width: 8, rotation: Math.PI / 2 },
+          { kind: 'hedge', x: -4.8, y: 8, width: 9, rotation: Math.PI / 2 },
+          { kind: 'acUnit', x: 10.35, y: 4.2, rotation: -Math.PI / 2 },
+          // The back garden.
+          { kind: 'fencePanel', x: 3.6, y: -8, width: 16.8 },
+          { kind: 'fencePanel', x: 12, y: -2, width: 12, rotation: Math.PI / 2 },
+          { kind: 'fencePanel', x: -4.8, y: -2.2, width: 11.6, rotation: Math.PI / 2 },
+          { kind: 'steppingStones', x: 1.2, y: -4.9, width: 0.9, depth: 4 },
+          { kind: 'tree', x: 7.4, y: -2.4, width: 1.8, depth: 1.8 },
+          { kind: 'tree', x: -2.6, y: -3, width: 2, depth: 2 },
+          { kind: 'tree', x: 10.4, y: -6.4 },
+          { kind: 'shrub', x: 8.6, y: -1.9 },
+          { kind: 'shrub', x: 7.2, y: -3.6 },
+          { kind: 'grassClump', x: 8.4, y: -3 },
+          { kind: 'planterBed', x: 5, y: -7.4, width: 6 },
+          { kind: 'gardenLight', x: 0.2, y: -3.6 },
+          { kind: 'gardenLight', x: 2.2, y: -6.4 },
+        ],
+        labels: [
+          { x: 1.6, y: 3, nameKey: 'rooms.entrance' },
+          { x: 4.4, y: 4.2, nameKey: 'rooms.living' },
+          { x: 7.3, y: 2.2, nameKey: 'rooms.washroom' },
+          { x: 9.1, y: 1.1, nameKey: 'rooms.bathroom' },
+          { x: 9, y: 2.85, nameKey: 'rooms.toilet' },
+          { x: 8.4, y: 4.3, nameKey: 'rooms.store' },
+          { x: 8.2, y: 7.6, nameKey: 'rooms.tatami' },
+          { x: -0.5, y: 7.3, nameKey: 'rooms.store' },
+        ],
+      }),
+    buildUpper: () =>
+      buildFromSpec({
+        width: 10,
+        depth: 8.5,
+        outline: [
+          [0, 0, 10, 0],
+          [10, 0, 10, 6.4],
+          [10, 6.4, 6, 6.4], // set back behind the balcony
+          [6, 6.4, 6, 8.5],
+          [6, 8.5, 0, 8.5],
+          [0, 8.5, 0, 0],
+        ],
+        partitions: [
+          [2.4, 4.6, 2.4, 8.5], // bedroom 1 from the study under the gable
+          [2.4, 4.6, 6, 4.6],
+          [6, 0, 6, 6.4],
+          [6, 3.2, 10, 3.2],
+          [2.4, 0, 2.4, 2.4], // bathroom
+          [2.4, 2.4, 6, 2.4],
+          [4.3, 0, 4.3, 2.4],
+        ],
+        openings: [
+          { x: 1.5, y: 8.5, width: 1.5, kind: 'window', sill: 0.5, raked: true },
+          { x: 6, y: 7.4, width: 1.4, kind: 'door', sliding: true, tall: true, height: 2.1 }, // bedroom 1 to the balcony
+          { x: 8, y: 6.4, width: 2.4, kind: 'door', sliding: true, tall: true, height: 2.1 },
+          { x: 1.3, y: 0, width: 1.5, kind: 'window' },
+          { x: 5.2, y: 0, width: 0.6, kind: 'window' },
+          { x: 8.4, y: 0, width: 1.6, kind: 'window' },
+          { x: 10, y: 1.6, width: 0.9, kind: 'window' },
+          { x: 10, y: 4.6, width: 0.9, kind: 'window' },
+          { x: 0, y: 7.3, width: 0.9, kind: 'window' },
+          { x: 3.1, y: 4.6, width: 0.8, kind: 'door' }, // bedroom 1
+          { x: 6, y: 4, width: 0.8, kind: 'door' }, // tatami room
+          { x: 6, y: 2.8, width: 0.7, kind: 'door' }, // bedroom 2
+          { x: 5.2, y: 2.4, width: 0.7, kind: 'door' }, // washroom
+          { x: 4.3, y: 1.5, width: 0.7, kind: 'door' }, // bath
+        ],
+        furniture: [
+          { kind: 'balconyWood', x: 8.15, y: 7.85, width: 4.1, depth: 2.7 },
+          { kind: 'skylight', x: 7.6, y: 4.6 },
+          // The study under the tall window, open to the stairs.
+          { kind: 'desk', x: 1.3, y: 7.7, rotation: Math.PI, width: 1.4 },
+          { kind: 'shelf', x: 2.15, y: 5.6, rotation: Math.PI / 2, width: 1.6, depth: 0.35 },
+          { kind: 'plantPot', x: 0.4, y: 0.5 },
+          { kind: 'armchair', x: 1.8, y: 0.6 },
+          { kind: 'closet', x: 4, y: 4.3, rotation: Math.PI, width: 1.6, depth: 0.45 },
+          // Bedroom 1.
+          { kind: 'rug', x: 4, y: 6.7, rotation: 0, width: 2.6, depth: 2 },
+          { kind: 'bedDouble', x: 4, y: 7.35, rotation: Math.PI },
+          { kind: 'nightstand', x: 2.9, y: 8.2, rotation: Math.PI },
+          { kind: 'nightstand', x: 5.1, y: 8.2, rotation: Math.PI },
+          { kind: 'wardrobe', x: 4.9, y: 4.98, width: 1.8 },
+          // Tatami room, on to the balcony.
+          { kind: 'coffeeTable', x: 8, y: 4.9, width: 1.1, depth: 0.8 },
+          { kind: 'tv', x: 9.7, y: 5.7, rotation: Math.PI / 2, width: 1.1, depth: 0.35 },
+          { kind: 'plantPot', x: 6.45, y: 5.95, width: 0.5, depth: 0.5 },
+          { kind: 'shelf', x: 8.2, y: 3.5, width: 1.8, depth: 0.35 },
+          // Bedroom 2.
+          { kind: 'bedDouble', x: 8.4, y: 1.3 },
+          { kind: 'nightstand', x: 7.3, y: 0.35 },
+          { kind: 'nightstand', x: 9.5, y: 0.35 },
+          { kind: 'closet', x: 6.38, y: 1.2, rotation: -Math.PI / 2, width: 1.8 },
+          { kind: 'plantPot', x: 9.6, y: 2.8, width: 0.45, depth: 0.45 },
+          // Bathroom.
+          { kind: 'bathtub', x: 3.35, y: 0.5, width: 1.6 },
+          { kind: 'shower', x: 2.95, y: 1.85, rotation: Math.PI },
+          { kind: 'toilet', x: 5.6, y: 0.5 },
+          { kind: 'vanity', x: 4.62, y: 0.65, rotation: -Math.PI / 2, width: 0.9 },
+        ],
+        labels: [
+          { x: 3.2, y: 3.4, nameKey: 'rooms.landing' },
+          { x: 3.2, y: 5.9, nameKey: 'rooms.bedroom1' },
+          { x: 7.4, y: 5.6, nameKey: 'rooms.tatami' },
+          { x: 7.6, y: 2.8, nameKey: 'rooms.bedroom2' },
+          { x: 3.3, y: 1.2, nameKey: 'rooms.bathroom' },
+          { x: 5.2, y: 1.6, nameKey: 'rooms.toilet' },
         ],
       }),
   },

@@ -1799,6 +1799,7 @@ Supersedes "walls, doors and windows are still drawn in 2D only": only DRAWING a
 - Walls between rooms are painted, not clad, on both sides by default. The scene keeps its centre while a house is edited (`anchor`).
 
 ## Only the modern two-storey house is left (2026-12-24)
+(A second sample, the Japanese house, was added later the same day: see below.)
 The owner's call: they are making new plans, and each one is to be a product with a price to press on. Overrides every mention above
 of the other samples, the two drop-in plans, and "all five published houses".
 - **Removed**: nine templates, both drop-in plans and their pictures (in git before this date). `modern-two-storey-10x9` stays.
@@ -1833,6 +1834,21 @@ The full SOP is a Claude doc of the owner's (link in Claude's project memory). I
   links to their product, pressed one by one in 3D. The longest word of `WORDS` found in a product's Thai name decides its pieces, in both directions, so
   an outdoor sofa is no longer offered on the indoor one. Pieces that should share a product (kitchen, counter, island) must list the same word.
 - Pool, planting, garden lights, paving, fence, stairs and balconies open no card: the owner has not said whether they are for sale.
+
+## Japanese two-storey sample, crossing gables (2026-12-24)
+The second sample house, after two pictures the owner sent (a front photo, and a sheet with the back, side and both floors).
+- **`japanese-two-storey-10x8`**: 10 x 8.5 m, 84.6 + 73.2 m2, 2 bedrooms, 2 bathrooms, 2 tatami rooms, 4 people (counted from the beds). No size
+  was given, so it is scaled off the front door. The sheet's rear view and floor plan disagree about the back; the rear view was followed.
+- **Not copied**: the company sign in the photo. The photo looks like another company's, so do not use it as a product cover without the owner's word.
+- **Stand-ins** until the furniture session makes them: tatami floors are plain timber, no low table with cushions, washing machine, or front deck.
+- **Roof `crossGable`** (`drawing/crossRoof.ts`): two gables at a right angle, each trimmed where the other stands higher, so the valley is exact. An L-shaped
+  top storey (`notchOf`) is roofed as an L; a plain rectangle gets a smaller front gable. It is in the roof menu. Pitched roofs are now lined underneath.
+- **Floors follow the outline** when a storey is not a box (`outlines`); a storey below that reaches further is a paved terrace. Boxes are cut as before.
+- **Openings gained** `sill`, `raked` (a window running up into the gable) and `timber` (a timber door leaf). **`Spec.finishes`** paints walls of a sample.
+- **New pieces** in the "house" part of the furniture menu: `balconyWood`, `canopy`, `veranda`, `skylight` (`Attached` and `Skylight` in `scene3d/Balcony.tsx`).
+- Style `japanese`, read from the `crossGable` roof; also a style in the 3D menu. Not in the price: the four pieces above.
+- Fixed on the way: a downloaded plan lost the paint on its walls (`planFile.ts`).
+- **Open**: no product page yet (needs the owner's price and a cover photo).
 
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.

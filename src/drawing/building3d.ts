@@ -1,4 +1,5 @@
-import type { DrawingState, OpeningKind, WallFinish } from './types'
+import type { DrawingState, OpeningKind, Point, WallFinish } from './types'
+import { notchOf, outlineOf, type Notch } from './crossRoof'
 import { distance, distanceToSegment } from './geometry'
 import { resolveOpening } from './openings'
 import { EXTERIOR_WALL_THICKNESS, INTERIOR_WALL_THICKNESS } from './wallOutline'
@@ -69,6 +70,9 @@ export interface OpeningUnit {
   /** A door built as two glazed panes on a track rather than a solid leaf. */
   sliding?: boolean
   garage?: boolean
+  /** Runs on up into the gable, past `height`. */
+  raked?: boolean
+  timber?: boolean
   outward?: { x: number; z: number }
   exterior?: boolean
 }
@@ -95,6 +99,10 @@ export interface Building3D {
   roofBounds: Bounds | null
   /** Each storey's own footprint; null where it has no shell. */
   footprints: (Bounds | null)[]
+  /** Each storey's outer walls as a loop; null where they are not one. */
+  outlines: (Point[] | null)[]
+  /** The corner the top storey is missing, if it is an L. */
+  notch: Notch | null
   /** Top of the topmost wall — where the roof sits. */
   eaves: number
 }
@@ -139,6 +147,7 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
   const columns: WallBox[] = []
   const eaves = (storeys - 1) * LEVEL_HEIGHT + WALL_HEIGHT
   const footprints: (Bounds | null)[] = []
+  const outlines = floors.map(({ state, exteriorWallIds }) => outlineOf(state, exteriorWallIds))
 
   for (let level = 0; level < storeys; level++) {
     const { state, exteriorWallIds } = floors[level]
@@ -238,9 +247,13 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
         // A full-height window is glazed from the floor to the door head,
         // which is what keeps a run of them lining up with the doors beside
         // them in an elevation.
-        const sill = opening.tall ? 0 : WINDOW_SILL
+        const sill = opening.sill ?? (opening.tall ? 0 : WINDOW_SILL)
         const doorTop = Math.min(opening.height ?? DOOR_HEIGHT, WALL_HEIGHT - 0.05)
-        const glazedTop = opening.tall ? doorTop : WINDOW_SILL + WINDOW_HEIGHT
+        const glazedTop = opening.raked
+          ? WALL_HEIGHT
+          : opening.tall || opening.sill !== undefined
+            ? Math.max(doorTop, sill + 0.3)
+            : WINDOW_SILL + WINDOW_HEIGHT
         const head = base + (opening.kind === 'door' ? doorTop : glazedTop)
 
         // Header over the hole.
@@ -285,6 +298,8 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
             kind: opening.kind,
             sliding: opening.sliding,
             garage: opening.garage,
+            raked: opening.raked,
+            timber: opening.timber,
             x: hole.x,
             y: hole.y,
             z: hole.z,
@@ -344,6 +359,7 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
           angle,
           outward,
           exterior,
+          finish: wall.finish,
         })
       }
 
@@ -457,7 +473,13 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
   // would otherwise take the roof off the house entirely.
   const roofBounds = [...footprints].reverse().find((one) => one !== null) ?? null
 
-  return { walls, openings, trim, columns, bounds, roofBounds, footprints, eaves }
+  const top = footprints.length - 1
+  const notch =
+    roofBounds && footprints[top] === roofBounds
+      ? notchOf(floors[top].state, floors[top].exteriorWallIds, roofBounds)
+      : null
+
+  return { walls, openings, trim, columns, bounds, roofBounds, footprints, outlines, notch, eaves }
 }
 
 /**

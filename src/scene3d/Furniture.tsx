@@ -6,7 +6,7 @@ import type { DrawFixture, DrawingState, Point } from '../drawing/types'
 import { isStair } from '../drawing/stairs'
 import { fixtureSpec, isBalcony } from '../drawing/fixtures'
 import { Stairs, StairwellRail } from './Stairs'
-import { Balcony, type ShellLook } from './Balcony'
+import { Attached, Skylight, type ShellLook } from './Balcony'
 import { GardenPiece } from './Garden'
 import { InteractionContext, isBehind, usePress, type Action } from './interact'
 import { Hinged } from './Moving'
@@ -511,6 +511,8 @@ function Piece({
     case 'stairL':
     case 'stairU':
       return <Stairs fixture={fixture} open={open} wood={p.wood} steel={p.recess} />
+    case 'skylight':
+      return <Skylight w={w} d={d} />
     default:
       return <GardenPiece fixture={fixture} lit={PRESSES[fixture.kind]?.lamp ? on : lit} on={on} wood={p.wood} flush={flush} />
   }
@@ -677,7 +679,7 @@ export function FurnitureView({
       {state.fixtures
         // Columns are drawn by the building, and a floor void is a hole in
         // the slab rather than a thing standing on it.
-        .filter(({ kind }) => isStair(kind) || ((furniture || fixtureSpec(kind).group === 'garden') && !isBalcony(kind) && kind !== 'column' && kind !== 'floorVoid'))
+        .filter(({ kind }) => isStair(kind) || kind === 'skylight' || ((furniture || fixtureSpec(kind).group === 'garden') && !isBalcony(kind) && kind !== 'column' && kind !== 'floorVoid'))
         .map((fixture) => {
           const place = rest(fixture)
           if (place === null) return null
@@ -767,12 +769,7 @@ export function FurnitureView({
             position={[fixture.x, floor, fixture.y]}
             rotation={[0, -fixture.rotation, 0]}
           >
-            <Balcony
-              fixture={fixture}
-              framed={fixture.kind === 'balconyFrame'}
-              covered={open}
-              look={look}
-            />
+            <Attached fixture={fixture} covered={open} look={look} />
           </group>
         ))}
       {below?.fixtures

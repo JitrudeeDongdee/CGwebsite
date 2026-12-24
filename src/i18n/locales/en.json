@@ -15,6 +15,7 @@
   },
   "templates": {
     "modernTwoStorey": "Two-storey house",
+    "japaneseTwoStorey": "Two-storey house",
     "title": "Starter plans",
     "hint": "Pick a layout to edit (replaces the current plan)"
   },
@@ -168,6 +169,10 @@
   "fixtures": {
     "balcony": "Glass-railed balcony",
     "balconyFrame": "Framed balcony",
+    "balconyWood": "Timber-railed balcony",
+    "canopy": "Front canopy",
+    "veranda": "Covered timber veranda",
+    "skylight": "Skylight",
     "title": "Columns / furniture",
     "column": "Column",
     "bedDouble": "Double bed",
@@ -223,6 +228,11 @@
     "floorVoid": "No floor here"
   },
   "rooms": {
+    "kitchen": "Kitchen and dining",
+    "entrance": "Entrance hall",
+    "tatami": "Tatami room",
+    "washroom": "Washroom",
+    "toilet": "WC",
     "garage": "Garage",
     "landing": "Landing",
     "studio": "Studio",
@@ -312,10 +322,12 @@
       "nordicLight": "Nordic, pale",
       "modernBox": "Modern box",
       "thaiContemporary": "Thai contemporary",
+      "japanese": "Japanese modern",
       "cabin": "Timber cabin"
     },
     "roof": {
       "gable": "Gable",
+      "crossGable": "Cross gable",
       "hip": "Hip",
       "shed": "Shed",
       "flat": "Flat"
@@ -454,6 +466,7 @@
     "reset": "Reset view"
   },
   "houseStyle": {
+    "japanese": "Japanese modern",
     "modern": "Modern",
     "nordic": "Nordic",
     "thai": "Thai",
