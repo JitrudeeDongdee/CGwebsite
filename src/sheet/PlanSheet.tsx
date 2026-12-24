@@ -149,7 +149,7 @@ function Walls({
             d={edges.join(' ')}
             // Thicker as well as coloured: on a dense plan a colour change
             // alone is easy to miss at the width a wall line is drawn.
-            strokeWidth={hovered ? 2.6 : 1.4}
+            strokeWidth={hovered ? 2.2 : 1.4}
             stroke={hovered ? palette.accent : undefined}
             vectorEffect="non-scaling-stroke"
           />
@@ -252,6 +252,32 @@ function Openings({
   )
 }
 
+/** Four corner marks round a piece: it is this one, without boxing it in. */
+function Brackets({ width, depth, color }: { width: number; depth: number; color: string }) {
+  const x = width / 2 + 0.08
+  const y = depth / 2 + 0.08
+  const arm = Math.min(0.24, Math.min(width, depth) * 0.35)
+  return (
+    <path
+      d={[
+        [-1, -1],
+        [1, -1],
+        [1, 1],
+        [-1, 1],
+      ]
+        .map(([sx, sy]) => `M${sx * (x - arm)} ${sy * y}H${sx * x}V${sy * (y - arm)}`)
+        .join('')}
+      fill="none"
+      stroke={color}
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      vectorEffect="non-scaling-stroke"
+      pointerEvents="none"
+    />
+  )
+}
+
 /** Columns (solid) and furniture (outline), in each fixture's rotated frame. */
 function Fixtures({
   state,
@@ -282,17 +308,16 @@ function Fixtures({
                 height={fixture.depth + 0.16}
                 fill={palette.accent}
                 fillOpacity={0.14}
-                stroke={palette.accent}
-                strokeWidth={1.6}
-                strokeDasharray="5 3"
-                vectorEffect="non-scaling-stroke"
               />
+            )}
+            {(selected || hovered) && (
+              <Brackets width={fixture.width} depth={fixture.depth} color={palette.accent} />
             )}
             <FixtureSymbol
               kind={fixture.kind}
               width={fixture.width}
               depth={fixture.depth}
-              ink={selected || hovered ? palette.accent : palette.ink}
+              ink={selected ? palette.accent : palette.ink}
               nonScaling
             />
             <StairLabel fixture={fixture} textKey="stairs.up" ink={palette.ink} />

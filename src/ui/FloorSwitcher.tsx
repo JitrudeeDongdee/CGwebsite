@@ -30,6 +30,7 @@ export function FloorSwitcher({
   shown,
   onShow,
   row = false,
+  editable = true,
 }: {
   count: number
   active: number
@@ -50,6 +51,8 @@ export function FloorSwitcher({
   onShow?: (level: number | null) => void
   /** Side by side rather than stacked. */
   row?: boolean
+  /** Off leaves the storeys to look at, with none to add or remove. */
+  editable?: boolean
 }) {
   const { t } = useTranslation()
   const [addAnchor, setAddAnchor] = useState<HTMLElement | null>(null)
@@ -91,7 +94,7 @@ export function FloorSwitcher({
         />
       ))}
 
-      {count < MAX_FLOORS && (
+      {editable && count < MAX_FLOORS && (
         <PanelAction
           icon={<AddIcon sx={{ fontSize: 14 }} />}
           label={t('floors.add')}
@@ -124,7 +127,7 @@ export function FloorSwitcher({
       </Menu>
       {/* The ground floor cannot go: a house has one. In 3D nothing says which
           storey is being edited, so removing one stays with the plan. */}
-      {!threeD && count > 1 && active > 0 && (
+      {editable && !threeD && count > 1 && active > 0 && (
         <PanelAction
           icon={<DeleteIcon sx={{ fontSize: 14 }} />}
           label={t('floors.remove', { n: active + 1 })}

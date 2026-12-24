@@ -136,7 +136,14 @@ export function DesignerPage() {
   const [formOpen, setFormOpen] = useState(false)
   const [sent, setSent] = useState(false)
   const [contextTarget, setContextTarget] = useState<ContextTarget | null>(null)
-  const [tool, setTool] = useState<ToolMode>(DRAW_TOOL)
+  const [tool, setTool] = useState<ToolMode>(SELECT_TOOL)
+  /**
+   * Looking or decorating. With no menu open a drag only moves the view, so a
+   * visitor turning the house round cannot come away with a sofa shifted; the
+   * ตกแต่ง menu is the one way in, and shutting it the way out.
+   */
+  const [editing, setEditing] = useState(false)
+  const [dockOpen, setDockOpen] = useState(false)
   const [fitToken, setFitToken] = useState(0)
   const [renaming, setRenaming] = useState(false)
   const [planName, setPlanName] = useState('')
@@ -173,7 +180,7 @@ export function DesignerPage() {
   })
   /** Bumped by the reset button; the 3D camera goes back on each change. */
   const [resetToken, setResetToken] = useState(0)
-  const cancelDrawingRef = useRef<(() => void) | null>(null)
+  const cancelDrawingRef = useRef<(() => boolean) | null>(null)
   /** Filled in by PlanEditor, so the toolbar's zoom buttons can drive it. */
   const zoomRef = useRef<((factor: number) => void) | null>(null)
   /** The same for the 3D camera. */
@@ -273,6 +280,16 @@ export function DesignerPage() {
     [state, exteriorWallIds, rooms],
   )
 
+  /** Back to just looking: nothing armed, nothing selected, the menu shut. */
+  const stopEditing = useCallback(() => {
+    cancelDrawingRef.current?.()
+    setTool(SELECT_TOOL)
+    setSelectedFixtureId(null)
+    setContextTarget(null)
+    setDockOpen(false)
+    setEditing(false)
+  }, [])
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       // Don't hijack shortcuts while the user is typing in the lead form.
@@ -280,12 +297,18 @@ export function DesignerPage() {
       if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return
 
       if (e.key === 'Escape') {
-        // Drop back to plain drawing rather than leaving a tool armed.
-        setTool((current) => (current.type === 'opening' ? DRAW_TOOL : current))
-        setSelectedFixtureId(null)
-        cancelDrawingRef.current?.()
+        // A dialog or menu closes itself on Escape; that press is not ours.
+        if (!editing || document.querySelector('.MuiModal-root:not([aria-hidden=true])')) return
+        // One step back at a time: the wall, the tool, the selection, the mode.
+        if (cancelDrawingRef.current?.()) return
+        if (tool.type !== 'select') setTool(SELECT_TOOL)
+        else if (selectedFixtureId) setSelectedFixtureId(null)
+        else stopEditing()
         return
       }
+
+      // Everything below changes the plan.
+      if (!editing) return
 
       // Delete removes the selected piece. Backspace too, because half of
       // everyone reaches for that one; neither fires while a field has
@@ -308,7 +331,7 @@ export function DesignerPage() {
 
     window.addEventListener('keydown', onKeyDown)
     return () => window.removeEventListener('keydown', onKeyDown)
-  }, [undo, redo, removeFixture, selectedFixtureId])
+  }, [undo, redo, removeFixture, selectedFixtureId, editing, tool, stopEditing])
 
   const handleSubmit = async (contact: LeadContact) => {
     await leadRepository.create({
@@ -436,8 +459,14 @@ export function DesignerPage() {
   const panels = useFloatingLayout()
   const layout = roomy ? panels : undefined
 
+  /** Arms what was picked; on a phone the menu then gets out of its way. */
+  const pickTool = (next: ToolMode) => {
+    setTool(next)
+    if (!roomy && next.type !== 'select') setDockOpen(false)
+  }
+
   const handleSelectWallType = (id: string) => {
-    setTool({ type: 'draw', wallTypeId: id, thickness: wallTypeById(id).thickness })
+    pickTool({ type: 'draw', wallTypeId: id, thickness: wallTypeById(id).thickness })
   }
 
   const viewToggle = (
@@ -488,6 +517,7 @@ export function DesignerPage() {
   const floorSwitcher = (row: boolean) => (
     <FloorSwitcher
       row={row}
+      editable={editing}
       count={floorCount}
       active={activeFloor}
       onSelect={selectFloor}
@@ -509,7 +539,7 @@ export function DesignerPage() {
     <CanvasToolbar
       row={row}
       floors={cramped ? undefined : floorSwitcher}
-      tool={view === 'plan' ? tool : undefined}
+      tool={view === 'plan' && editing ? tool : undefined}
       onSelectTool={(type) => setTool(type === 'draw' ? DRAW_TOOL : SELECT_TOOL)}
       onUndo={undo}
       onRedo={redo}
@@ -520,8 +550,8 @@ export function DesignerPage() {
       files={planFiles}
       saving={saveState === 'saving'}
       onZoom={(factor) => (view === 'plan' ? zoomRef : zoom3dRef).current?.(factor)}
-      canUndo={canUndo}
-      canRedo={canRedo}
+      canUndo={editing && canUndo}
+      canRedo={editing && canRedo}
     />
   )
 
@@ -531,11 +561,11 @@ export function DesignerPage() {
   const hint = (
     <ThemeProvider theme={sheetTheme}>
     <Typography variant="caption" component="p" sx={{ color: 'text.primary' }}>
-      {t('canvas.hint')}
-      <br />
-      {t('canvas.hint2')}
-      <br />
-      {t('canvas.zoomHint')}
+      {(editing ? [tool.type === 'draw' ? 'hint' : 'hint2', 'zoomHint'] : ['lookHint', 'lookHint2']).map((key) => (
+        <span key={key} style={{ display: 'block' }}>
+          {t(`canvas.${key}`)}
+        </span>
+      ))}
     </Typography>
     </ThemeProvider>
   )
@@ -613,13 +643,19 @@ export function DesignerPage() {
               resetToken={resetToken}
               zoomRef={zoom3dRef}
               onReady={() => setSceneReady(true)}
-              activeFloor={activeFloor}
               // The same three calls the 2D editor uses, so a drag in either
               // view is one undo step and the two stay in step with no extra
               // state between them.
-              onFixtureDragStart={beginNodeDrag}
-              onFixtureDrag={updateFixturePosition}
-              onFixtureDrop={finalizeFixtureMove}
+              onFixtureDragStart={
+                editing
+                  ? (level) => {
+                      selectFloor(level)
+                      beginNodeDrag()
+                    }
+                  : undefined
+              }
+              onFixtureDrag={editing ? updateFixturePosition : undefined}
+              onFixtureDrop={editing ? finalizeFixtureMove : undefined}
             />
           </Suspense>
           {/* One cover for the whole wait — the chunk download AND the first
@@ -654,6 +690,7 @@ export function DesignerPage() {
         dragWallBy={dragWallBy}
         finalizeWallMove={finalizeWallMove}
         paintWall={paintWall}
+        readOnly={!editing}
       />
 
       {!layout && (
@@ -692,13 +729,24 @@ export function DesignerPage() {
           520px off the width of the house itself. */}
       <CatalogDock
         view={view}
+        open={dockOpen}
+        onClose={stopEditing}
+        editing={editing}
+        onFold={() => setDockOpen(false)}
+        onCategory={(edits) => {
+          stopEditing()
+          setDockOpen(true)
+          setEditing(edits)
+          // An empty sheet has nothing to pick up, only walls to draw.
+          if (edits && state.walls.length === 0) setTool(DRAW_TOOL)
+        }}
         toolbar={!layout ? toolbar() : null}
         layout={layout}
         tool={tool}
         onSelectWallType={handleSelectWallType}
-        onSelectOpening={(next) => setTool(next ? { type: 'opening', ...next } : DRAW_TOOL)}
-        onSelectFixture={(kind) => setTool(kind ? { type: 'fixture', kind } : SELECT_TOOL)}
-        onSelectPaint={(paint) => setTool(paint ? { type: 'paint', ...paint } : SELECT_TOOL)}
+        onSelectOpening={(next) => pickTool(next ? { type: 'opening', ...next } : SELECT_TOOL)}
+        onSelectFixture={(kind) => pickTool(kind ? { type: 'fixture', kind } : SELECT_TOOL)}
+        onSelectPaint={(paint) => pickTool(paint ? { type: 'paint', ...paint } : SELECT_TOOL)}
         onResetPaint={() => {
           resetWallFinishes()
           setTool(SELECT_TOOL)

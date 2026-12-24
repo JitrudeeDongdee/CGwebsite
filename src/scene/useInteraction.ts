@@ -67,6 +67,15 @@ interface UseInteractionOptions {
   onPick?: (fixtureId: string | null) => void
 }
 
+/** What a press here would act on; at most one of them is set. */
+interface Hover {
+  nodeId: string | null
+  fixtureId: string | null
+  wallId: string | null
+}
+
+const NO_HOVER: Hover = { nodeId: null, fixtureId: null, wallId: null }
+
 /**
  * Drafting-style input, matching how CAD/floor-plan tools behave:
  *
@@ -104,14 +113,18 @@ export function useInteraction({
 
   const [draft, setDraft] = useState<DraftWall | null>(null)
   const [moveSnap, setMoveSnap] = useState<SnapTarget | null>(null)
-  const [hover, setHover] = useState<{ fixtureId: string | null; wallId: string | null }>({
-    fixtureId: null,
-    wallId: null,
-  })
-  // Read inside the move handler to skip a pointless state write; a state
-  // read there would be from the closure of the previous render.
-  const hoverRef = useRef(hover)
-  hoverRef.current = hover
+  const [hover, setHover] = useState<Hover>(NO_HOVER)
+  /** Same thing under the cursor: same object back, so nothing re-renders. */
+  const pointAt = useCallback((next: Partial<Hover>) => {
+    setHover((current) => {
+      const { nodeId = null, fixtureId = null, wallId = null } = next
+      return current.nodeId === nodeId &&
+        current.fixtureId === fixtureId &&
+        current.wallId === wallId
+        ? current
+        : { nodeId, fixtureId, wallId }
+    })
+  }, [])
   /** Latest cursor position, for the ghost preview of a pending item. */
   const [cursor, setCursor] = useState<Point | null>(null)
 
@@ -165,22 +178,19 @@ export function useInteraction({
       // What the cursor is over, so the sheet can say "this is clickable"
       // before anyone clicks. Which kind depends on what the tool acts on:
       // select moves furniture, paint and openings act on walls.
-      if (tool.type === 'select') {
-        const over = findFixtureAt(state.fixtures, point)
-        setHover((current) =>
-          current.fixtureId === (over?.id ?? null) && current.wallId === null
-            ? current
-            : { fixtureId: over?.id ?? null, wallId: null },
-        )
+      // The same order `onDown` picks in, so what lights up is what moves.
+      if (pressRef.current?.moved) {
+        // A drag keeps hold of what it started on, wherever the cursor gets to.
+        pointAt(pressRef.current)
+      } else if (tool.type === 'select') {
+        const node = findNodeAt(state, point)
+        const fixture = node ? null : findFixtureAt(state.fixtures, point)
+        const wall = node || fixture ? null : findWallAt(state, point)
+        pointAt({ nodeId: node?.id, fixtureId: fixture?.id, wallId: wall?.id })
       } else if (tool.type === 'paint' || tool.type === 'opening') {
-        const over = findWallAt(state, point)
-        setHover((current) =>
-          current.wallId === (over?.id ?? null) && current.fixtureId === null
-            ? current
-            : { fixtureId: null, wallId: over?.id ?? null },
-        )
-      } else if (hoverRef.current.fixtureId || hoverRef.current.wallId) {
-        setHover({ fixtureId: null, wallId: null })
+        pointAt({ wallId: findWallAt(state, point)?.id })
+      } else {
+        pointAt(NO_HOVER)
       }
 
       const press = pressRef.current
@@ -221,7 +231,7 @@ export function useInteraction({
         setDraft({ start: anchor, current: end, snap })
       }
     },
-    [state, beginNodeDrag, updateNodePosition, updateFixturePosition, dragWallBy, resolve, tool],
+    [state, beginNodeDrag, updateNodePosition, updateFixturePosition, dragWallBy, resolve, tool, pointAt],
   )
 
   const onUp = useCallback(
@@ -329,6 +339,7 @@ export function useInteraction({
     moveSnap,
     cursor,
     hover,
+    clearHover: () => pointAt(NO_HOVER),
     isDrawing: draft !== null,
     onDown,
     onMove,

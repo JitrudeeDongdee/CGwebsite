@@ -1,6 +1,7 @@
-import { useMemo, useEffect } from 'react'
+import { useMemo, useEffect, useState } from 'react'
 import * as THREE from 'three'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
+import { Line } from '@react-three/drei'
 import type { DrawFixture, DrawingState, Point } from '../drawing/types'
 import { isStair } from '../drawing/stairs'
 import { isBalcony } from '../drawing/fixtures'
@@ -506,6 +507,44 @@ function Piece({ fixture, p, open }: { fixture: DrawFixture; p: Palette; open: b
   }
 }
 
+const BRACKET = '#F08A3C'
+
+/** Corner marks round the piece under the cursor, the 3D twin of the plan's. */
+function Brackets({ width, depth, height }: { width: number; depth: number; height: number }) {
+  const points = useMemo(() => {
+    const x = width / 2 + 0.06
+    const z = depth / 2 + 0.06
+    const top = height + 0.06
+    const arm = Math.min(0.22, Math.min(width, depth, height) * 0.35)
+    const out: [number, number, number][] = []
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1])
+        for (const [y, up] of [[0.02, 1], [top, -1]]) {
+          const corner: [number, number, number] = [sx * x, y, sz * z]
+          out.push(corner, [sx * (x - arm), y, sz * z])
+          out.push(corner, [sx * x, y, sz * (z - arm)])
+          out.push(corner, [sx * x, y + up * arm, sz * z])
+        }
+    return out
+  }, [width, depth, height])
+
+  return (
+    <Line
+      points={points}
+      segments
+      color={BRACKET}
+      lineWidth={2}
+      transparent
+      opacity={0.95}
+      // Over the piece itself, so all of it shows from any side.
+      depthTest={false}
+      toneMapped={false}
+      renderOrder={5}
+      raycast={() => null}
+    />
+  )
+}
+
 /** Every piece of furniture on the plan, placed and turned as drawn. */
 export function FurnitureView({
   state,
@@ -536,7 +575,44 @@ export function FurnitureView({
   }
 }) {
   const palette = usePalette()
-  const { gl } = useThree()
+  const { gl, scene, raycaster } = useThree()
+  /** The piece a press would pick up, and how tall it stands. */
+  const [pointed, setPointed] = useState<{ id: string; height: number } | null>(null)
+
+  const point = (event: ThreeEvent<PointerEvent>, fixture: DrawFixture) => {
+    if (pointed?.id === fixture.id) return
+    const box = new THREE.Box3().setFromObject(event.eventObject)
+    setPointed({ id: fixture.id, height: box.max.y - box.min.y })
+  }
+  const release = () => {
+    setPointed(null)
+    gl.domElement.style.cursor = ''
+  }
+
+  /**
+   * Whether something solid stands in front. Only furniture listens to the
+   * pointer, so without this a press on the outside of the house picks up the
+   * bed behind the wall. Glass is no obstacle, nor is a wall cut away.
+   */
+  const hidden = (event: ThreeEvent<PointerEvent>) => {
+    const front = raycaster.intersectObjects(scene.children, true).find(({ object }) => {
+      for (let at: THREE.Object3D | null = object; at; at = at.parent) if (!at.visible) return false
+      const material = (object as THREE.Mesh).material
+      return !(Array.isArray(material) ? material[0] : material)?.transparent
+    })
+    return front !== undefined && front.distance < event.distance - 0.05
+  }
+
+  // Leaving 3D or edit mode with a piece under the cursor.
+  const live = drag !== undefined
+  useEffect(() => {
+    if (!live) return
+    const canvas = gl.domElement
+    return () => {
+      setPointed(null)
+      canvas.style.cursor = ''
+    }
+  }, [live, gl])
 
   return (
     <>
@@ -551,16 +627,26 @@ export function FurnitureView({
             rotation={[0, -fixture.rotation, 0]}
             onPointerDown={
               drag
-                ? (event) => drag.grab(event, fixture.id, { x: fixture.x, y: fixture.y })
+                ? (event) => {
+                    if (event.button !== 0 || hidden(event)) return
+                    point(event, fixture)
+                    drag.grab(event, fixture.id, { x: fixture.x, y: fixture.y })
+                  }
                 : undefined
             }
-            // The cursor is the only thing that says a piece can be picked
-            // up: there is no outline or handle on it in 3D.
-            onPointerOver={
+            // Every move, not just the first: the same piece can be behind a
+            // wall here and in plain sight through the window beside it.
+            onPointerMove={
               drag
                 ? (event) => {
+                    if (drag.isDragging()) return
+                    if (hidden(event)) {
+                      release()
+                      return
+                    }
                     event.stopPropagation()
-                    if (!drag.isDragging()) gl.domElement.style.cursor = 'grab'
+                    point(event, fixture)
+                    gl.domElement.style.cursor = 'grab'
                   }
                 : undefined
             }
@@ -570,12 +656,15 @@ export function FurnitureView({
                     // NOT while a drag is live: the piece slides under the
                     // cursor and can outrun it, and clearing here would drop
                     // the grabbing cursor in the middle of the gesture.
-                    if (!drag.isDragging()) gl.domElement.style.cursor = ''
+                    if (!drag.isDragging()) release()
                   }
                 : undefined
             }
           >
             <Piece fixture={fixture} p={palette} open={open} />
+            {drag && pointed?.id === fixture.id && (
+              <Brackets width={fixture.width} depth={fixture.depth} height={pointed.height} />
+            )}
           </group>
         ))}
       {/* Not draggable here: catching hold of the front of the house by

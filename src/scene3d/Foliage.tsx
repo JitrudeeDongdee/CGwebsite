@@ -310,6 +310,8 @@ function Instances({
       args={[geometry, material, plants.length]}
       castShadow={shadows}
       receiveShadow={shadows}
+      // Thousands of blades, and nothing here is ever pointed at.
+      raycast={() => null}
     />
   )
 }

@@ -191,7 +191,13 @@ export function useDrawingState() {
       const origin = dragOriginRef.current
       dragOriginRef.current = null
       setHistory((h) => {
-        const present = mapFloor(h.present, activeRef.current, (floor) =>
+        const at = activeRef.current
+        // Picked up and put straight back: nothing to undo.
+        const was = origin?.[at]?.fixtures.find((fixture) => fixture.id === fixtureId)
+        if (origin && was && was.x === point.x && was.y === point.y) {
+          return { ...h, present: origin }
+        }
+        const present = mapFloor(h.present, at, (floor) =>
           moveFixture(floor, fixtureId, point),
         )
         if (!origin) return { ...h, present }
@@ -276,7 +282,11 @@ export function useDrawingState() {
     setWantedFloor((n) => Math.max(0, n - 1))
   }, [commitStack])
 
-  const selectFloor = useCallback((index: number) => setWantedFloor(index), [])
+  const selectFloor = useCallback((index: number) => {
+    // At once: a drag in 3D picks its floor and starts moving in one gesture.
+    activeRef.current = index
+    setWantedFloor(index)
+  }, [])
 
   // Every enclosed room of every storey. Per floor, so the editor can report
   // the storey on screen while the price is quoted on the whole house.

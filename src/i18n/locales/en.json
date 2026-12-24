@@ -7,8 +7,10 @@
     "seoDesc": "Draw your own floor plan in the browser, add doors and windows, view it in 3D and see a ballpark price straight away. Free, nothing to install."
   },
   "canvas": {
+    "lookHint": "Drag to move the plan · scroll to zoom",
+    "lookHint2": "Pick a sample house, or open the “Decorate” menu below to draw and edit",
     "hint": "Click to start a wall · move, then click again to place it · Esc or right-click to cancel",
-    "hint2": "Drag a corner to move it · right-click (when not drawing) to delete/copy · Ctrl+Z to undo",
+    "hint2": "Drag to move · right-click to delete/copy · Ctrl+Z to undo",
     "zoomHint": "Scroll or pinch to zoom · sample plans are at the bottom"
   },
   "templates": {
@@ -301,6 +303,8 @@
     "down": "DN"
   },
   "dock": {
+    "done": "Done",
+    "close": "Close",
     "title": "Decorate",
     "walls": "Walls",
     "openings": "Doors",
@@ -310,7 +314,6 @@
     "roof": "Roof",
     "surfaces": "Surfaces",
     "summary": "Summary",
-    "collapse": "Collapse the catalogue",
     "expand": "Expand to a side panel",
     "shrink": "Back to the corner",
     "paint": "Paint"
