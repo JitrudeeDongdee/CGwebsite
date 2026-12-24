@@ -1682,6 +1682,12 @@ Supersedes "a new storey is a deep COPY" (2026-11-13): a full copy was indisting
   shade is lighter (hemisphere 0.3 to 0.55). `HouseFinish` can set `raise` and `curtains`, else a sample gets the defaults.
 - Not in the price: balconies, stairs, garage door extras. The garage's area is counted like a room's.
 
+### Roof of the modern house, after the owner's aerial photo (2026-12-24)
+- `steppedRoof` now has a pale parapet all round with the deck lying down inside it (`deck`, 10 cm over the wall tops: closer flickers).
+  A framed balcony that lines up with the house loses its own lid; the raised roof runs out over it (`capped`).
+- New roof material `gravel`. Five rows of panels on both halves, and two grey units in the middle that the parapet hides from the front.
+- `acUnit` nearly as deep as it is wide draws a rooftop unit (`RooftopUnit`), otherwise the wall-side condenser as before.
+
 ## House style in front of every plan's name; file buttons in the toolbar (2026-12-24)
 - **`styleOf(finish)`** (`drawing/houseStyle.ts`) works the style out from the finish: modern, nordic, thai, cabin (`houseStyle.*`).
   Never written on a plan, so saved and drop-in plans get one too. Names in `templates.*` no longer repeat the style.

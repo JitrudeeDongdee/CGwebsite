@@ -1220,7 +1220,7 @@ export function Scene3D({
       const box = stepped && [...stepped.raised, ...stepped.canopies].find(
         (one) => Math.abs(x - one.x) <= one.length / 2 && Math.abs(z - one.z) <= one.thickness / 2,
       )
-      const top = stepped ? (box ? { y: box.y + box.height / 2 } : null) : roofOver(slopes, x, z)
+      const top = stepped ? (box ? { y: stepped.deck } : null) : roofOver(slopes, x, z)
       if (top) return options.showRoof ? top : null
     }
     const slab = building.footprints[0]
@@ -1403,6 +1403,7 @@ export function Scene3D({
             pattern: wallPattern,
             soffit: options.gableColor ?? '#B08152',
             roofed: options.showRoof,
+            capped: stepped?.capped,
             night,
           }}
           rest={rest}
@@ -1429,7 +1430,9 @@ export function Scene3D({
 
         {options.showRoof && stepped && building.roofBounds && (
           <SteppedRoof
-            {...stepped}
+            raised={stepped.raised}
+            canopies={stepped.canopies}
+            deck={stepped.deck}
             house={building.roofBounds}
             wall={{ pattern: wallPattern, color: options.wallColor }}
             top={{ pattern: ROOF_FINISH[options.roofMaterial].pattern, color: options.roofColor }}

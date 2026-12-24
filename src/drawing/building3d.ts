@@ -9,7 +9,7 @@ export const WALL_HEIGHT = 2.7
 export const SLAB_THICKNESS = 0.25
 /** Floor to floor. */
 /** How far the raised half of a stepped flat roof stands above the wall top. */
-export const PARAPET_HEIGHT = 0.5
+export const PARAPET_HEIGHT = 0.6
 export const LEVEL_HEIGHT = WALL_HEIGHT + SLAB_THICKNESS
 export const DOOR_HEIGHT = 2.0
 export const WINDOW_SILL = 0.9
@@ -550,7 +550,7 @@ export function steppedRoof(
   bounds: Bounds | null,
   eaves: number,
   overhang: number,
-): { raised: WallBox[]; canopies: WallBox[] } | null {
+): { raised: WallBox[]; canopies: WallBox[]; capped: string[]; deck: number } | null {
   if (!top || !bounds) return null
   const frames = top.fixtures.filter((f) => f.kind === 'balconyFrame')
   const quarter = (f: { rotation: number }) => Math.round(f.rotation / (Math.PI / 2))
@@ -580,14 +580,32 @@ export function steppedRoof(
     .filter((f) => (quarter(f) % 2 === 0) === alongX)
     .map((f) => {
       const at = alongX ? f.x : f.y
-      return [Math.max(lo, at - f.width / 2), Math.min(hi, at + f.width / 2)]
+      const a = at - f.width / 2
+      const b = at + f.width / 2
+      // Which of the two sides the frame stands out from, and how far.
+      const turn = ((quarter(f) % 4) + 4) % 4
+      const ahead = turn === 0 || turn === 3
+      const depth = alongX ? f.y : f.x
+      const edge = depth + (ahead ? -1 : 1) * (f.depth / 2)
+      const joined =
+        a > lo - 0.05 && b < hi + 0.05 && Math.abs(edge - (ahead ? front : back)) < 0.15
+      return {
+        id: f.id,
+        a: Math.max(lo, a),
+        b: Math.min(hi, b),
+        back: joined && !ahead ? depth - f.depth / 2 : back,
+        front: joined && ahead ? depth + f.depth / 2 : front,
+        joined,
+      }
     })
-    .filter(([a, b]) => b - a > 0.05)
-    .sort((one, two) => one[0] - two[0])
+    .filter(({ a, b }) => b - a > 0.05)
+    .sort((one, two) => one.a - two.a)
   if (spans.length === 0) return null
 
   const raised: WallBox[] = []
   const canopies: WallBox[] = []
+  /** Frames the raised roof runs out over, so they need no lid of their own. */
+  const capped: string[] = []
   let cursor = lo
   const canopy = (a: number, b: number) => {
     if (b - a < 0.05) return
@@ -599,16 +617,18 @@ export function steppedRoof(
         back - overhang,
         front + overhang,
         eaves - 0.12,
-        eaves + 0.16,
+        eaves + 0.44,
       ),
     )
   }
-  for (const [a, b] of spans) {
+  for (const { id, a, b, back, front, joined } of spans) {
     canopy(cursor, a)
     const from = Math.max(a, cursor)
+    if (joined && from === a) capped.push(id)
     if (b > from) raised.push(box(`raised-${raised.length}`, from, b, back, front, eaves, eaves + PARAPET_HEIGHT))
     cursor = Math.max(cursor, b)
   }
   canopy(cursor, hi)
-  return { raised, canopies }
+  // Clear enough of the wall tops not to flicker against them from far off.
+  return { raised, canopies, capped, deck: eaves + 0.1 }
 }

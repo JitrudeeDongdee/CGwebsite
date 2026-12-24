@@ -312,7 +312,8 @@
       "tile": "Tile",
       "metal": "Metal",
       "shingle": "Shingle",
-      "deck": "Concrete deck"
+      "deck": "Concrete deck",
+      "gravel": "Gravel roof"
     },
     "wallMat": {
       "plaster": "Plaster",
