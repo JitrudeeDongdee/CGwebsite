@@ -528,6 +528,52 @@ function Solar({ w, d, tilt }: { w: number; d: number; tilt: number }) {
   )
 }
 
+/**
+ * Rooftop plant: a square condenser with coils on every side and its fan on
+ * top, or, when it is drawn wider, a low cased unit with a duct.
+ */
+function RooftopUnit({ w, d }: { w: number; d: number }) {
+  const shell = useSolid({ color: '#AEB2B4', roughness: 0.5, metalness: 0.35 })
+  const dark = useSolid({ color: '#2F3335', roughness: 0.7, metalness: 0.3 })
+  const low = w > d * 1.25
+  const h = low ? 0.36 : 0.5
+  const y = 0.08 + h / 2
+  const r = Math.min(w, d)
+  return (
+    <>
+      {[-1, 1].map((side) => (
+        <Box key={side} size={[0.08, 0.08, d]} at={[side * w * 0.36, 0.04, 0]} material={dark} />
+      ))}
+      {low ? (
+        <>
+          <Box size={[w * 0.7, h, d]} at={[-w * 0.15, y, 0]} material={shell} />
+          <Box size={[w * 0.3, h * 0.6, d * 0.6]} at={[w * 0.35, 0.08 + h * 0.3, 0]} material={shell} />
+          <Box size={[w * 0.4, 0.02, d * 0.7]} at={[-w * 0.15, 0.09 + h, 0]} material={dark} />
+          <Box size={[w * 0.5, h * 0.42, 0.02]} at={[-w * 0.15, y, d / 2]} material={dark} />
+        </>
+      ) : (
+        <>
+          <Box size={[w, h, d]} at={[0, y, 0]} material={shell} />
+          {/* Coils behind a grille, so each side reads as slats. */}
+          <Box size={[w - 0.12, h - 0.14, d + 0.01]} at={[0, y, 0]} material={dark} />
+          <Box size={[w + 0.01, h - 0.14, d - 0.12]} at={[0, y, 0]} material={dark} />
+          {[-2, -1, 0, 1, 2].map((slat) => (
+            <Box key={slat} size={[w + 0.02, 0.018, d + 0.02]} at={[0, y + slat * h * 0.14, 0]} material={shell} cast={false} />
+          ))}
+          <mesh position={[0, 0.083 + h, 0]} rotation={[-Math.PI / 2, 0, 0]} material={dark}>
+            <circleGeometry args={[r * 0.4, 28]} />
+          </mesh>
+          {[0.16, 0.28, 0.4].map((ring) => (
+            <mesh key={ring} position={[0, 0.09 + h, 0]} rotation={[-Math.PI / 2, 0, 0]} material={shell}>
+              <torusGeometry args={[r * ring, 0.007, 6, 28]} />
+            </mesh>
+          ))}
+        </>
+      )}
+    </>
+  )
+}
+
 function Condenser({ w, d }: { w: number; d: number }) {
   const shell = useSolid({ color: '#E4E4E0', roughness: 0.5, metalness: 0.1 })
   const dark = useSolid({ color: '#3A3D40', roughness: 0.7, metalness: 0.2 })
@@ -681,7 +727,8 @@ export function GardenPiece({
     case 'solar':
       return <Solar w={w} d={d} tilt={flush ? 0 : 0.17} />
     case 'acUnit':
-      return <Condenser w={w} d={d} />
+      // Nearly as deep as it is wide: the kind that stands on a roof.
+      return d > w * 0.6 ? <RooftopUnit w={w} d={d} /> : <Condenser w={w} d={d} />
     case 'island':
       return <Island w={w} d={d} wood={wood} />
     case 'rug':

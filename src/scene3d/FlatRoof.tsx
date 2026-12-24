@@ -5,12 +5,13 @@ import { EXTERIOR_WALL_THICKNESS } from '../drawing/wallOutline'
 import { Downlights, type Downlight } from './Downlights'
 import { PatternedBox, useShared, useSolid } from './Surfaces'
 
-const COPING_HIGH = 0.09
-const COPING_WIDE = 0.16
+const COPING_HIGH = 0.05
+const PARAPET = 0.22
+const COPING_WIDE = PARAPET + 0.05
 
-/** Thin dark metal capping all round the top of a flat roof. */
+/** Pale metal capping all round the top of the parapet. */
 function Coping({ box }: { box: WallBox }) {
-  const metal = useSolid({ color: '#2B2D30', roughness: 0.45, metalness: 0.5 })
+  const metal = useSolid({ color: '#D9DADA', roughness: 0.45, metalness: 0.2 })
   const w = box.length + 0.05
   const d = box.thickness + 0.05
   const y = box.y + box.height / 2 + COPING_HIGH / 2 - 0.02
@@ -27,6 +28,40 @@ function Coping({ box }: { box: WallBox }) {
         </group>
       ))}
     </group>
+  )
+}
+
+/** A parapet with the deck lying down inside it. */
+function Well({
+  box,
+  deck,
+  wall,
+  top,
+}: {
+  box: WallBox
+  deck: number
+  wall: { pattern: SurfacePattern; color: string }
+  top: { pattern: SurfacePattern; color: string }
+}) {
+  const { length, thickness, height } = box
+  const inner = thickness - PARAPET * 2
+  const bottom = box.y - height / 2
+  const sides: WallBox[] = [-1, 1].flatMap((side) => [
+    { ...box, id: `${box.id}-z${side}`, z: box.z + side * (thickness / 2 - PARAPET / 2), thickness: PARAPET },
+    { ...box, id: `${box.id}-x${side}`, x: box.x + side * (length / 2 - PARAPET / 2), length: PARAPET, thickness: inner },
+  ])
+  return (
+    <>
+      {sides.map((side) => (
+        <PatternedBox key={side.id} box={side} pattern={wall.pattern} color={wall.color} />
+      ))}
+      <PatternedBox
+        box={{ ...box, length: length - PARAPET * 2, thickness: inner, height: deck - bottom, y: (deck + bottom) / 2 }}
+        pattern={wall.pattern}
+        color={wall.color}
+        top={top}
+      />
+    </>
   )
 }
 
@@ -81,6 +116,7 @@ function Eaves({ box, house, color, lit }: { box: WallBox; house: Bounds; color:
 export function SteppedRoof({
   raised,
   canopies,
+  deck,
   house,
   wall,
   top,
@@ -89,6 +125,8 @@ export function SteppedRoof({
 }: {
   raised: WallBox[]
   canopies: WallBox[]
+  /** Height the roof's surface lies at. */
+  deck: number
   house: Bounds
   wall: { pattern: SurfacePattern; color: string }
   top: { pattern: SurfacePattern; color: string }
@@ -99,7 +137,7 @@ export function SteppedRoof({
     <>
       {[...raised, ...canopies].map((box) => (
         <group key={box.id}>
-          <PatternedBox box={box} pattern={wall.pattern} color={wall.color} top={top} />
+          <Well box={box} deck={deck} wall={wall} top={top} />
           <Coping box={box} />
         </group>
       ))}

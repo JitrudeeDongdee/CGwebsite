@@ -14,6 +14,8 @@ export interface ShellLook {
   /** Off for the cutaway, which looks down past the frame's lid. */
   roofed: boolean
   night: boolean
+  /** Framed balconies the roof behind runs out over. */
+  capped?: readonly string[]
 }
 
 const SLAB = 0.35
@@ -75,7 +77,11 @@ export function Balcony({
       return { x, y, z: 0, wall: { x, z: -d / 2 + 0.03, turn: 0 } }
     })
   }
-  const top = (covered ? LEVEL_HEIGHT : WALL_HEIGHT + PARAPET_HEIGHT) - 0.03
+  const top = covered
+    ? LEVEL_HEIGHT - 0.03
+    : look.capped?.includes(fixture.id)
+      ? WALL_HEIGHT
+      : WALL_HEIGHT + PARAPET_HEIGHT - 0.03
 
   return (
     <>
