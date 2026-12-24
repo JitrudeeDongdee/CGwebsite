@@ -13,7 +13,7 @@ import { InteractionContext, type Action, type Interaction } from './interact'
 import { extend, useFrame, useThree, type ThreeElement } from '@react-three/fiber'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { DrawFixture } from '../drawing/types'
-import { fixtureSpec } from '../drawing/fixtures'
+import { fixtureSpec, isOnRoof } from '../drawing/fixtures'
 import type { SurfacePattern } from '../drawing/materials'
 import {
   LEVEL_HEIGHT,
@@ -164,6 +164,24 @@ function cameraFor(span: number, eaves: number, cutaway: boolean): [number, numb
       [span * 1.15 * back, eaves * 0.7 + span * 0.18 * back, span * 1.55 * back]
 }
 
+/** Close in on one piece, from in front of it. */
+function cameraOn(fixture: DrawFixture, indoors: boolean): [number, number, number] {
+  const back = window.innerWidth < window.innerHeight ? 1.4 : 1
+  const distance = (4 + Math.max(fixture.width, fixture.depth) * 1.3) * back
+  // Indoors it has to look down over the walls; see `cameraFor`.
+  const pitch = THREE.MathUtils.degToRad(indoors ? 54 : 32)
+  const flat = distance * Math.cos(pitch)
+  // A piece's back is at its -depth, so this is out from its front.
+  return [-Math.sin(fixture.rotation) * flat, distance * Math.sin(pitch), Math.cos(fixture.rotation) * flat]
+}
+
+/** Where the camera opens instead, when one piece is what was asked for. */
+interface Close {
+  id: string
+  target: [number, number, number]
+  position: [number, number, number]
+}
+
 /** Free orbit here — unlike the locked top-down plan view. */
 function Orbit({
   target,
@@ -171,9 +189,11 @@ function Orbit({
   eaves,
   cutaway,
   resetToken,
+  close,
   controls,
   zoomRef,
 }: {
+  close: Close | null
   target: [number, number, number]
   span: number
   eaves: number
@@ -225,6 +245,16 @@ function Orbit({
     controls.update()
     controls.enableDamping = true
   }, [resetToken, camera, cutaway, span, eaves])
+
+  // Once per piece: later changes to the house must not pull the view back.
+  const closed = useRef<string | null>(null)
+  useEffect(() => {
+    if (!close || closed.current === close.id || !ref.current) return
+    closed.current = close.id
+    camera.position.set(...close.position)
+    ref.current.target.set(...close.target)
+    ref.current.update()
+  }, [close, camera])
 
   return (
     <orbitControls
@@ -786,6 +816,7 @@ function Furnishings({
   furniture,
   look,
   rest,
+  shown,
   orbit,
   onStart,
   onMove,
@@ -793,6 +824,7 @@ function Furnishings({
   onTurn,
   onRemove,
 }: {
+  shown: ShownPiece | null
   onTurn?: (fixtureId: string) => void
   onRemove?: (fixtureId: string) => void
   floors: FloorPlan[]
@@ -826,6 +858,7 @@ function Furnishings({
           furniture={furniture}
           look={look}
           rest={(fixture) => rest(fixture, index)}
+          shown={shown?.level === index ? shown.id : undefined}
           drag={
             live
               ? {
@@ -881,7 +914,14 @@ function RoomLamps({ floors }: { floors: FloorPlan[] }) {
   )
 }
 
+/** One piece to open on, by storey: the same id can be on both. */
+export interface ShownPiece {
+  level: number
+  id: string
+}
+
 export function Scene3D({
+  shown = null,
   floors,
   options,
   onReady,
@@ -896,6 +936,8 @@ export function Scene3D({
   onPlace,
   houseToken = 0,
 }: {
+  /** The camera opens on this piece, and it is marked. */
+  shown?: ShownPiece | null
   /** Changes with the house on screen, which starts with everything shut. */
   houseToken?: number
   /** One entry per storey, ground floor first — each with its own plan. */
@@ -1041,7 +1083,7 @@ export function Scene3D({
    */
   const rest = (fixture: DrawFixture, level: number): Resting | null | undefined => {
     const { x, y: z, kind } = fixture
-    if (kind === 'solar' || (kind === 'acUnit' && options.roof === 'flat' && level === floors.length - 1)) {
+    if (isOnRoof(kind, level === floors.length - 1, options.roof === 'flat')) {
       const box = stepped && [...stepped.raised, ...stepped.canopies].find(
         (one) => Math.abs(x - one.x) <= one.length / 2 && Math.abs(z - one.z) <= one.thickness / 2,
       )
@@ -1056,6 +1098,18 @@ export function Scene3D({
     const paved = covered.some((r) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ)
     const ground = ['pool', 'patio', 'steppingStones', 'hedge', 'planterBed'].includes(kind)
     return { y: (paved && !ground ? 0.03 : 0) - raise }
+  }
+  const shownFixture = shown && floors[shown.level]?.state.fixtures.find((one) => one.id === shown.id)
+  let close: Close | null = null
+  if (shown && shownFixture) {
+    const y = raise + (rest(shownFixture, shown.level)?.y ?? shown.level * LEVEL_HEIGHT) + 0.4
+    const offset = cameraOn(shownFixture, !options.showRoof)
+    const target: Close['target'] = [shownFixture.x - centre[0], y, shownFixture.y - centre[2]]
+    close = {
+      id: `${shown.level}-${shown.id}`,
+      target,
+      position: [target[0] + offset[0], target[1] + offset[1], target[2] + offset[2]],
+    }
   }
   const [below, above] = building.footprints
   const overhangs =
@@ -1136,6 +1190,7 @@ export function Scene3D({
         eaves={eaves}
         cutaway={!options.showRoof}
         resetToken={resetToken}
+        close={close}
         controls={orbitRef}
         zoomRef={zoomRef}
       />
@@ -1225,6 +1280,7 @@ export function Scene3D({
             night,
           }}
           rest={rest}
+          shown={shown}
           orbit={orbitRef}
           onStart={onFixtureDragStart}
           onMove={onFixtureDrag}

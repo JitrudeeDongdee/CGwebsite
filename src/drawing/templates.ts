@@ -35,6 +35,15 @@ export function templateFloors(template: PlanTemplate): DrawingState[] {
   return template.buildUpper ? [template.build(), template.buildUpper()] : [template.build()]
 }
 
+/** The first piece of this kind in a house, and the storey it stands on. */
+export function fixturePlace(floors: DrawingState[], kind: string): { level: number; fixture: DrawFixture } | null {
+  for (const [level, { fixtures }] of floors.entries()) {
+    const fixture = fixtures.find((one) => one.kind === kind)
+    if (fixture) return { level, fixture }
+  }
+  return null
+}
+
 /** A door or window authored by the point on the wall it sits at. */
 interface OpeningSpec {
   x: number

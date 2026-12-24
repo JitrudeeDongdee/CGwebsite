@@ -5,8 +5,11 @@ import ButtonBase from '@mui/material/ButtonBase'
 import Typography from '@mui/material/Typography'
 import ViewInArIcon from '@mui/icons-material/ViewInAr'
 
-/** Under a house's photo: its model, and the way into the 3D view. Photographed by `make-plan-previews`. */
-export function HouseModelCard({ planId, to }: { planId: string; to: string }) {
+/**
+ * Under a product's photo: the way into the 3D view, of the house itself or of
+ * a house with the product in it. Photographed by `make-plan-previews`.
+ */
+export function HouseModelCard({ planId, to, title, body }: { planId: string; to: string; title: string; body: string }) {
   const { t } = useTranslation()
 
   return (
@@ -34,10 +37,10 @@ export function HouseModelCard({ planId, to }: { planId: string; to: string }) {
       </Box>
       <Box sx={{ minWidth: 0 }}>
         <Typography component="span" sx={{ display: 'block', fontWeight: 600, fontSize: { xs: 16, sm: 18 } }}>
-          {t('mkt.catalog.model3dTitle')}
+          {title}
         </Typography>
         <Typography component="span" variant="body2" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>
-          {t('mkt.catalog.model3dBody')}
+          {body}
         </Typography>
         <Box
           component="span"
