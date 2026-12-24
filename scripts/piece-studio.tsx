@@ -9,7 +9,7 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { fixtureSpec, isBalcony } from '../src/drawing/fixtures'
 import type { DrawFixture, FixtureKind } from '../src/drawing/types'
-import { Balcony } from '../src/scene3d/Balcony'
+import { Attached } from '../src/scene3d/Balcony'
 import { PieceModel } from '../src/scene3d/Furniture'
 
 const BACKDROP = '#D5DCD8'
@@ -104,9 +104,8 @@ function Studio() {
       )}
       <group ref={piece} key={kind}>
         {isBalcony(kind) ? (
-          <Balcony
+          <Attached
             fixture={fixture}
-            framed={kind === 'balconyFrame'}
             covered={false}
             look={{ color: '#FBFAF7', pattern: 'paint', soffit: '#B08152', roofed: true, night: false }}
           />

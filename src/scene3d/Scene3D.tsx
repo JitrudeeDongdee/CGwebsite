@@ -58,7 +58,7 @@ import { tilesAcross } from './textures'
 import { ContactShade, GrassTufts } from './Foliage'
 import { pointInPolygon } from '../drawing/rooms'
 import { EXTERIOR_WALL_THICKNESS } from '../drawing/wallOutline'
-import { OpeningsView } from './Openings'
+import { OpeningsView, type Rake } from './Openings'
 import { FurnitureView, type Resting } from './Furniture'
 import { useGroundMaterial } from './Garden'
 import { SteppedRoof } from './FlatRoof'
@@ -344,6 +344,7 @@ function roofMesh(
   pitch: RoofPitch,
   eaves: number,
   overhang: number,
+  extra?: Pick<NonNullable<Parameters<typeof buildRoof>[2]>, 'notch' | 'holes'>,
 ) {
   // Rest it on the OUTER face of the walls. From their centreline, the
   // outer half of each wall came up through the slope as a pale stripe.
@@ -359,6 +360,12 @@ function roofMesh(
     eaves: shape === 'flat' ? eaves + 0.01 : eaves,
     pitch,
     overhang: Math.max(0.02, overhang - half),
+    ...extra,
+    notch: extra?.notch && {
+      ...extra.notch,
+      x: extra.notch.x + (extra.notch.side.x === 'max' ? half : -half),
+      z: extra.notch.z + (extra.notch.side.z === 'max' ? half : -half),
+    },
   })
 }
 
@@ -389,7 +396,12 @@ function Roof({
   wall,
   wallColor,
   overhang,
+  notch,
+  holes,
 }: {
+  notch: Building3D['notch']
+  /** Windows cut out of the gables. */
+  holes: [number, number, number][][]
   bounds: NonNullable<Building3D['bounds']>
   shape: RoofShape
   pitch: RoofPitch
@@ -402,7 +414,7 @@ function Roof({
 }) {
   const mesh = useMemo(
     () => {
-      const made = roofMesh(bounds, shape, pitch, eaves, overhang)
+      const made = roofMesh(bounds, shape, pitch, eaves, overhang, { notch, holes })
       const x = (bounds.minX + bounds.maxX) / 2
       const z = (bounds.minZ + bounds.maxZ) / 2
       return {
@@ -412,7 +424,7 @@ function Roof({
         ...faceOut('gables', 'gableUvs', made.gables, made.gableUvs, (n, at) => n.x * (at.x - x) + n.z * (at.z - z)),
       }
     },
-    [bounds, shape, pitch, eaves, overhang],
+    [bounds, shape, pitch, eaves, overhang, notch, holes],
   )
 
   const roofPattern = ROOF_FINISH[material].pattern
@@ -431,6 +443,8 @@ function Roof({
   return (
     <>
       <mesh geometry={surface} material={roofing} castShadow receiveShadow />
+      {/* Lined underneath: from below, bare tiles made the eaves a black hole. */}
+      {shape !== 'flat' && <mesh geometry={surface} material={trim} position={[0, -0.03, 0]} />}
       <mesh geometry={fascia} material={trim} castShadow receiveShadow />
       {mesh.gables.length > 0 && <mesh geometry={gables} material={gableSkin} castShadow />}
     </>
@@ -450,13 +464,18 @@ function useFloorGeometry(
   centreX: number,
   centreZ: number,
   voids: DrawFixture[],
+  outline?: Point[],
 ) {
   const geometry = useMemo(() => {
     const shape = new THREE.Shape()
-    shape.moveTo(-width / 2, -depth / 2)
-    shape.lineTo(width / 2, -depth / 2)
-    shape.lineTo(width / 2, depth / 2)
-    shape.lineTo(-width / 2, depth / 2)
+    if (outline) {
+      shape.setFromPoints(outline.map((p) => new THREE.Vector2(p.x - centreX, centreZ - p.y)))
+    } else {
+      shape.moveTo(-width / 2, -depth / 2)
+      shape.lineTo(width / 2, -depth / 2)
+      shape.lineTo(width / 2, depth / 2)
+      shape.lineTo(-width / 2, depth / 2)
+    }
     shape.closePath()
 
     // The shape is laid flat with -y towards the viewer, so plan y is negated.
@@ -478,7 +497,7 @@ function useFloorGeometry(
     const geom = new THREE.ShapeGeometry(shape)
     scaleUv(geom, ...tilesAcross('floorWood', 1, 1))
     return geom
-  }, [width, depth, centreX, centreZ, voids])
+  }, [width, depth, centreX, centreZ, voids, outline])
 
   useEffect(() => () => geometry.dispose(), [geometry])
   return geometry
@@ -589,7 +608,10 @@ function FloorSlab({
   material,
   voids,
   underside,
+  outline,
 }: {
+  /** For a storey that is not a rectangle. */
+  outline?: Point[]
   width: number
   depth: number
   centreX: number
@@ -600,7 +622,7 @@ function FloorSlab({
   /** The ceiling of the storey below. Left out for the ground slab. */
   underside?: THREE.Material
 }) {
-  const geometry = useFloorGeometry(width, depth, centreX, centreZ, voids)
+  const geometry = useFloorGeometry(width, depth, centreX, centreZ, voids, outline)
   const body = useMemo(
     () =>
       new THREE.ExtrudeGeometry(geometry.parameters.shapes, {
@@ -689,7 +711,9 @@ function Ground({
   raise,
   openings,
   lawn,
+  outlines,
 }: {
+  outlines: Building3D['outlines']
   bounds: Building3D['bounds']
   lawn: boolean
   openings: Building3D['openings']
@@ -708,6 +732,7 @@ function Ground({
   const paving = useGroundMaterial('gravel', '#E6E2DA')
   const floor = useShared('floorWood', '#C9A67C')
   const ceiling = useShared('paint', '#F4F1EA')
+  const terrace = useShared('paving', '#D5D2CB')
   // Only the field is tiled to its size; the apron and the floor slab show
   // one tile across the whole slab, as they always have.
   const field = usePlaneGeometry(ground, ground, 'grass')
@@ -729,6 +754,23 @@ function Ground({
       maxZ: Math.max(...parts.map((one) => one.maxZ)),
     }
   }
+  /**
+   * A house that is not a box gets its floors cut to its own outline. Where
+   * the storey below reaches further, its top is a terrace.
+   */
+  const shaped = storeys > 0 && outlines.length === storeys && outlines.every((one) => one !== null) &&
+    outlines.some((one, i) => {
+      const box = footprints[i]
+      return box && one && (box.maxX - box.minX) * (box.maxZ - box.minZ) - Math.abs(shoelace(one)) > 0.05
+    })
+  const cuts = shaped
+    ? outlines.flatMap((outline, level) => [
+        { level, outline: outline!, box: footprints[level]!, top: 0.02, material: floor },
+        ...(level > 0
+          ? [{ level, outline: outlines[level - 1]!, box: footprints[level - 1]!, top: 0.008, material: terrace }]
+          : []),
+      ])
+    : null
   const centreX = bounds ? (bounds.minX + bounds.maxX) / 2 : 0
   const centreZ = bounds ? (bounds.minZ + bounds.maxZ) / 2 : 0
 
@@ -772,7 +814,21 @@ function Ground({
             />
           ))}
 
-          {Array.from({ length: storeys }, (_, level) => ({ level, area: slab(level) })).map(
+          {cuts?.map(({ level, outline, box, top, material }) => (
+            <FloorSlab
+              key={`${level}-${top}`}
+              width={box.maxX - box.minX}
+              depth={box.maxZ - box.minZ}
+              centreX={(box.minX + box.maxX) / 2}
+              centreZ={(box.minZ + box.maxZ) / 2}
+              outline={outline}
+              underside={level > 0 ? ceiling : undefined}
+              y={raise + level * LEVEL_HEIGHT + top}
+              material={material}
+              voids={floorHoles(floors[level]?.state, floors[level - 1]?.state)}
+            />
+          ))}
+          {!cuts && Array.from({ length: storeys }, (_, level) => ({ level, area: slab(level) })).map(
             ({ level, area }) => (
             <FloorSlab
               key={level}
@@ -1176,7 +1232,7 @@ export function Scene3D({
   const covered = useMemo(
     () =>
       (site ?? [])
-        .filter((f) => ['pool', 'patio', 'steppingStones', 'hedge', 'planterBed'].includes(f.kind))
+        .filter((f) => ['pool', 'patio', 'steppingStones', 'hedge', 'planterBed', 'veranda'].includes(f.kind))
         .map((f) => {
           const c = Math.abs(Math.cos(f.rotation))
           const s = Math.abs(Math.sin(f.rotation))
@@ -1205,10 +1261,34 @@ export function Scene3D({
   const slopes = useMemo(
     () =>
       building.roofBounds
-        ? roofMesh(building.roofBounds, options.roof, options.pitch, eaves, EAVES_OVERHANG[options.eaves]).positions
+        ? roofMesh(building.roofBounds, options.roof, options.pitch, eaves, EAVES_OVERHANG[options.eaves], { notch: building.notch }).positions
         : [],
     [building, options.roof, options.pitch, eaves, options.eaves],
   )
+  /** Windows running up into a gable: their heads, and the holes for them. */
+  const { rakes, holes } = useMemo(() => {
+    const rakes = new Map<string, Rake>()
+    const holes: [number, number, number][][] = []
+    for (const unit of building.openings) {
+      const base = unit.y + unit.height / 2
+      if (!unit.raked || !options.showRoof || Math.abs(base - eaves) > 0.02) continue
+      const [c, s] = [Math.cos(unit.angle), Math.sin(unit.angle)]
+      const half = unit.width / 2
+      // Close enough together to catch a ridge crossing the window.
+      const samples = Array.from({ length: 25 }, (_, i) => (i / 24 - 0.5) * unit.width).map(
+        (u) => [u, (roofOver(slopes, unit.x + c * u, unit.z + s * u)?.y ?? 0) - eaves - 0.2] as [number, number],
+      )
+      if (samples.every(([, y]) => y < 0.15)) continue
+      const peak = samples.reduce((best, one) => (one[1] > best[1] ? one : best))
+      const head = [samples[0], ...(Math.abs(peak[0]) < half - 0.01 ? [peak] : []), samples[24]]
+        .map(([u, y]) => [u, Math.max(0.02, y)] as [number, number])
+      rakes.set(unit.id, head)
+      holes.push(
+        ([[-half, -0.01], ...head, [half, -0.01]] as Rake).map(([u, y]) => [unit.x + c * u, eaves + y, unit.z + s * u]),
+      )
+    }
+    return { rakes, holes }
+  }, [building, slopes, eaves, options.showRoof])
   /**
    * Where a piece stands: panels on the roof, and an air-con unit too if the
    * roof is flat; anything beyond the ground floor's slab on the ground,
@@ -1331,7 +1411,7 @@ export function Scene3D({
       {/* Centred on the origin, so the light, its shadow camera and the orbit
           target all work from one place whatever the plan's coordinates. */}
       <group position={[-centre[0], 0, -centre[2]]}>
-        <Ground bounds={building.bounds} footprints={building.footprints} span={span} storeys={storeys} floors={floors} raise={raise} openings={building.openings} lawn={lawn} />
+        <Ground bounds={building.bounds} footprints={building.footprints} span={span} storeys={storeys} floors={floors} raise={raise} openings={building.openings} lawn={lawn} outlines={building.outlines} />
 
         {options.scenery && building.bounds && (
           <GrassTufts yard={lawn ? (building.footprints[0] ?? building.bounds) : yardOf(building.bounds)} clear={laid} reach={lawn ? 9 : 7} />
@@ -1359,7 +1439,7 @@ export function Scene3D({
         {night && <RoomLamps floors={floors} />}
         {/* Lining the covered bay, under the roof, on the top storey —
             the only storey with the roof directly over it. */}
-        {options.showRoof && (
+        {options.showRoof && !(options.roof === 'crossGable' && building.notch) && (
           <PorchSoffit
             bounds={building.roofBounds}
             rooms={floors[floors.length - 1]?.rooms ?? []}
@@ -1392,6 +1472,7 @@ export function Scene3D({
             frame={options.frame}
             curtains={options.curtains}
             night={night}
+            rakes={rakes}
           />
         </Cutaway>
 
@@ -1404,6 +1485,7 @@ export function Scene3D({
             soffit: options.gableColor ?? '#B08152',
             roofed: options.showRoof,
             capped: stepped?.capped,
+            roofing: { pattern: ROOF_FINISH[options.roofMaterial].pattern, color: options.roofColor },
             night,
           }}
           rest={rest}
@@ -1454,6 +1536,8 @@ export function Scene3D({
           <Roof
             bounds={building.roofBounds}
             shape={options.roof}
+            notch={building.notch}
+            holes={holes}
             pitch={options.pitch}
             eaves={eaves}
             material={options.roofMaterial}

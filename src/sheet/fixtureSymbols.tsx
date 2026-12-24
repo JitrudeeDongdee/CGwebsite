@@ -1,5 +1,5 @@
 import type { FixtureKind } from '../drawing/types'
-import { cushionsAlong, seatsAlong, solarGrid, spread, stoneRun, stoolsAlong, tatamiMats } from '../drawing/fixtures'
+import { cushionsAlong, seatsAlong, solarGrid, spread, stoneRun, stoolsAlong, tatamiMats, verandaPosts } from '../drawing/fixtures'
 import { stairPlan } from '../drawing/stairs'
 
 /**
@@ -383,7 +383,31 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
       )
     }
 
+    case 'canopy':
+    case 'skylight':
+      // Overhead, so dashed; the cross is glass.
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} fill="none" stroke={ink} strokeWidth={line.strokeWidth} vectorEffect={line.vectorEffect} strokeDasharray="6 4" />
+          {kind === 'skylight' && <path d={`M ${x} ${y} L ${x + w} ${y + d} M ${x + w} ${y} L ${x} ${y + d}`} {...thin} />}
+        </>
+      )
+
+    case 'veranda':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          {Array.from({ length: Math.floor(d / 0.3) }, (_, i) => (
+            <line key={i} x1={x} y1={y + (i + 1) * 0.3} x2={x + w} y2={y + (i + 1) * 0.3} {...thin} />
+          ))}
+          {spread(verandaPosts(w), w - 0.12 + (w - 0.12) / (verandaPosts(w) - 1)).map((at) => (
+            <rect key={at} x={at - 0.06} y={y + d - 0.16} width={0.12} height={0.12} fill={ink} />
+          ))}
+        </>
+      )
+
     case 'balcony':
+    case 'balconyWood':
     case 'balconyFrame': {
       // The guard is the double line round the three open sides.
       const e = kind === 'balconyFrame' ? 0.25 : 0.08
