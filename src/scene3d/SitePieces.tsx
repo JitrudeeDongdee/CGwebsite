@@ -1,6 +1,6 @@
 import * as THREE from 'three'
 import { useMemo } from 'react'
-import type { Bounds, OpeningUnit } from '../drawing/building3d'
+import { entryDoors, type Bounds, type OpeningUnit } from '../drawing/building3d'
 import { TRIM_SURFACE } from '../drawing/materials'
 import { useSolid } from './Surfaces'
 
@@ -72,7 +72,7 @@ export function EntrySteps({
   raise: number
 }) {
   const material = useSolid({ color: '#4A4E52', roughness: 0.85, metalness: 0 })
-  const doors = units.filter((unit) => unit.kind === 'door' && unit.exterior && unit.outward)
+  const doors = entryDoors(units)
 
   if (raise <= 0.05 || doors.length === 0) return null
 
@@ -136,7 +136,7 @@ export function WallLights({
     { color: '#FFE2B0', roughness: 1, metalness: 0 },
     { emissive: new THREE.Color('#FFC46B'), emissiveIntensity: night ? 3 : 1.4 },
   )
-  const doors = units.filter((unit) => unit.kind === 'door' && unit.exterior && unit.outward)
+  const doors = entryDoors(units)
 
   if (doors.length === 0) return null
 

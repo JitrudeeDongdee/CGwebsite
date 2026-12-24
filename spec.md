@@ -1637,6 +1637,11 @@ stay put. Supersedes "the toolbar stands against the dock" above.
 - A drag is state of that panel alone until release, so the plan and the 3D scene do not re-render.
 - The dock's expand button still gives the full-height column; it clears the dock's own position.
 - **Below 720px the menus stay docked as before**: the dock is most of the width there.
+- **No menu leaves the drawing or covers another (2026-12-24)**: `src/ui/panelFit.ts`. A drag slides to the nearest
+  free place, a resize stops 8px short of a neighbour, and `settlePanels` moves (or, with no gap large enough,
+  shrinks) a panel whose own styles would put it on another: dock first, then gallery. Inline and re-derived each
+  time, so a panel goes back once there is room. A new fixed menu needs `{...FIXED_PANEL}` or it is ignored.
+  The designer's box is `overflow: clip`, since `hidden` can still be scrolled by focus.
 
 ## A new storey no longer looks like the one below (2026-12-23)
 Supersedes "a new storey is a deep COPY" (2026-11-13): a full copy was indistinguishable from floor 1.
@@ -1662,6 +1667,21 @@ Supersedes "a new storey is a deep COPY" (2026-11-13): a full copy was indisting
 - Fixed on the way: floor voids were cut mirrored front to back, and the floors stayed at ground level when the
   house was raised 45 or 90 cm.
 - Placing any piece now shows its symbol under the cursor, not a bare rectangle.
+
+## Modern two-storey sample, balconies and garage (2026-12-24)
+- **`modern-two-storey-10x9`**, after a render the owner supplied: 3 bedrooms, 2 bathrooms, garage; 86.5 m2 down (garage
+  17.5 of it), 89.5 m2 up after the stair opening. Only the FRONT was shown: depth and rooms are ours, width is scaled.
+- **`PlanTemplate.buildUpper`** + `templateFloors()`: samples can have two storeys. `Spec.outline` replaces the plain
+  rectangle, so storeys of different outline share one origin (the upper is 0.5 m wider on the left).
+- **Fixtures `balcony` and `balconyFrame`** (`scene3d/Balcony.tsx`, group outdoor): back at `-depth`, against the wall. Not
+  draggable in 3D. They stay when furniture is hidden.
+- **`steppedRoof`**: a flat roof over a storey with a framed balcony splits into a raised part behind the frame and a lower
+  canopy. Derived from the balcony, never stored.
+- **Openings gained `garage` and `height`** (saved in plan files). Entry steps, wall lights and the path use `entryDoors`:
+  ground level, not a garage. A garage door gets a drive.
+- 3D for every plan: slabs follow each storey's own outline and have an underside, outside corners are filled, daytime
+  shade is lighter (hemisphere 0.3 to 0.55). `HouseFinish` can set `raise` and `curtains`, else a sample gets the defaults.
+- Not in the price: balconies, stairs, garage door extras. The garage's area is counted like a room's.
 
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.

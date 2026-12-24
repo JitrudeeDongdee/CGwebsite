@@ -26,6 +26,13 @@ export interface PlanTemplate {
   /** Applied to the 3D view when this plan is loaded, where it has one. */
   finish?: HouseFinish
   build: () => DrawingState
+  /** The storey above, drawn to the same origin. */
+  buildUpper?: () => DrawingState
+}
+
+/** Every storey of a sample plan, ground floor first. */
+export function templateFloors(template: PlanTemplate): DrawingState[] {
+  return template.buildUpper ? [template.build(), template.buildUpper()] : [template.build()]
 }
 
 /** A door or window authored by the point on the wall it sits at. */
@@ -40,11 +47,19 @@ interface OpeningSpec {
   sliding?: boolean
   /** Glazed wall to wall, resolved against the wall it lands on. */
   fullWall?: boolean
+  garage?: boolean
+  height?: number
 }
 
 interface Spec {
   width: number
   depth: number
+  /**
+   * Outer walls, for a shape that is not the plain width x depth rectangle.
+   * Same coordinates as the partitions, so storeys of different outlines line
+   * up when they share a width and depth.
+   */
+  outline?: [number, number, number, number][]
   /** Interior partitions as [x1, y1, x2, y2] in footprint-local metres. */
   partitions: [number, number, number, number][]
   /** Doors and windows, positioned in footprint-local metres. */
@@ -136,6 +151,7 @@ function planarize(segments: Segment[]): Segment[] {
 function buildFromSpec({
   width,
   depth,
+  outline,
   partitions,
   openEnd,
   openings = [],
@@ -155,11 +171,16 @@ function buildFromSpec({
   if (openEnd === 'left') shell.splice(3, 1)
   if (openEnd === 'right') shell.splice(1, 1)
 
-  const interior: Segment[] = partitions.map(
-    ([x1, y1, x2, y2]) => [x1 - halfW, y1 - halfD, x2 - halfW, y2 - halfD] as Segment,
-  )
-
-  const segments = planarize([...shell, ...interior])
+  const centred = ([x1, y1, x2, y2]: Segment): Segment => [
+    x1 - halfW,
+    y1 - halfD,
+    x2 - halfW,
+    y2 - halfD,
+  ]
+  const segments = planarize([
+    ...(outline ? outline.map(centred) : shell),
+    ...partitions.map(centred),
+  ])
 
   const nodes: Record<string, DrawNode> = {}
   const byPosition = new Map<string, string>()
@@ -209,6 +230,8 @@ function buildFromSpec({
       ...(spec.tall ? { tall: true } : {}),
       ...(spec.sliding ? { sliding: true } : {}),
       ...(spec.fullWall ? { fullWall: true } : {}),
+      ...(spec.garage ? { garage: true } : {}),
+      ...(spec.height ? { height: spec.height } : {}),
     })
   })
 
@@ -247,6 +270,138 @@ function buildFromSpec({
  * drawing from nothing.
  */
 export const PLAN_TEMPLATES: PlanTemplate[] = [
+  {
+    /**
+     * After a photo-like render the owner supplied: a white two-storey box
+     * house, the left half framed and pushed forward over a glazed living
+     * room, the right half lower over a garage. Only the FRONT was shown, so
+     * the 10 m width is scaled off it and the depth and rooms are ours.
+     * The front is the bottom of the sheet, which is the side 3D opens on.
+     */
+    id: 'modern-two-storey-10x9',
+    nameKey: 'templates.modernTwoStorey',
+    width: 10,
+    depth: 9,
+    // Ground: living, bathroom, store, garage. Upstairs has five more.
+    expectedRooms: 4,
+    expectedOpenings: 9,
+    finish: {
+      roof: 'flat',
+      pitch: 'low',
+      eaves: 'deep',
+      roofMaterial: 'deck',
+      roofColor: '#E9E8E4',
+      wall: 'paint',
+      wallColor: '#FBFAF7',
+      gableWall: undefined,
+      gableColor: undefined,
+      frame: 'black',
+      raise: 'none',
+      curtains: false,
+    },
+    build: () =>
+      buildFromSpec({
+        width: 10,
+        depth: 9,
+        outline: [
+          [0, 0, 10, 0],
+          [10, 0, 10, 9],
+          [6.5, 9, 0, 9],
+          [0, 9, 0, 0],
+        ],
+        partitions: [
+          [6.5, 0, 6.5, 9], // house from the garage side
+          [6.5, 1.5, 10, 1.5], // bathroom from the store
+          [6.5, 3, 10, 3], // store from the garage
+          [6.5, 8, 10, 8], // garage front, a metre back under the floor above
+        ],
+        openings: [
+          { x: 3.25, y: 9, width: 5.5, kind: 'door', sliding: true, tall: true, height: 2.4 },
+          { x: 8.25, y: 8, width: 2.8, kind: 'door', garage: true, height: 2.2 },
+          { x: 6.5, y: 0.75, width: 0.7, kind: 'door' }, // bathroom
+          { x: 6.5, y: 2.25, width: 0.8, kind: 'door' }, // store
+          { x: 6.5, y: 3.7, width: 0.8, kind: 'door' }, // garage
+          { x: 10, y: 0.75, width: 0.6, kind: 'window' },
+          { x: 1, y: 0, width: 1, kind: 'window' }, // kitchen
+          { x: 5.2, y: 0, width: 1.2, kind: 'window' },
+          { x: 0, y: 4.9, width: 1.5, kind: 'window' }, // dining
+        ],
+        furniture: [
+          { kind: 'tv', x: 0.35, y: 7.2, rotation: -Math.PI / 2 },
+          { kind: 'coffeeTable', x: 2, y: 7.2, rotation: Math.PI / 2 },
+          { kind: 'sofa', x: 3.5, y: 7.2, rotation: Math.PI / 2 },
+          { kind: 'diningRound', x: 1.8, y: 4.7 },
+          { kind: 'kitchen', x: 0.42, y: 1.6, rotation: -Math.PI / 2 },
+          { kind: 'fridge', x: 0.45, y: 3.2, rotation: -Math.PI / 2 },
+          { kind: 'stairU', x: 3, y: 1.45 },
+          { kind: 'toilet', x: 7.5, y: 0.5 },
+          { kind: 'sink', x: 6.95, y: 0.36 },
+          { kind: 'shower', x: 9.4, y: 0.6, rotation: Math.PI / 2 },
+          { kind: 'wardrobe', x: 9.55, y: 2.25, rotation: Math.PI / 2 },
+        ],
+        labels: [
+          { x: 5, y: 5.6, nameKey: 'rooms.living' },
+          { x: 8.2, y: 1.1, nameKey: 'rooms.bathroom' },
+          { x: 8.2, y: 2.2, nameKey: 'rooms.store' },
+          { x: 8.2, y: 5.5, nameKey: 'rooms.garage' },
+        ],
+      }),
+    buildUpper: () =>
+      buildFromSpec({
+        width: 10,
+        depth: 9,
+        // Half a metre wider on the left, over the ground floor's wall.
+        outline: [
+          [-0.5, 0, 10, 0],
+          [10, 0, 10, 9],
+          [10, 9, -0.5, 9],
+          [-0.5, 9, -0.5, 0],
+        ],
+        partitions: [
+          [-0.5, 4, 6.5, 4], // bedrooms from the landing
+          [3.5, 4, 3.5, 9], // bedroom 1 from bedroom 2
+          [6.5, 0, 6.5, 9], // the right half
+          [6.5, 2.5, 10, 2.5], // bathroom, over the one below
+        ],
+        openings: [
+          { x: 1.5, y: 9, width: 3.2, kind: 'door', sliding: true, tall: true, height: 2.4 },
+          { x: 5, y: 9, width: 2.2, kind: 'door', sliding: true, tall: true, height: 2.4 },
+          { x: 8.25, y: 9, width: 3, kind: 'door', sliding: true, tall: true, height: 2.4 },
+          { x: 2.8, y: 4, width: 0.8, kind: 'door' }, // bedroom 1
+          { x: 4.2, y: 4, width: 0.8, kind: 'door' }, // bedroom 2
+          { x: 6.5, y: 3.3, width: 0.8, kind: 'door' }, // bedroom 3
+          { x: 6.5, y: 1.25, width: 0.7, kind: 'door' }, // bathroom
+          { x: 10, y: 1.25, width: 0.6, kind: 'window' },
+          { x: 10, y: 7.6, width: 1.2, kind: 'window' },
+          { x: -0.5, y: 1.5, width: 1.2, kind: 'window' },
+          { x: 5.2, y: 0, width: 1.2, kind: 'window' },
+        ],
+        furniture: [
+          { kind: 'balconyFrame', x: 3, y: 9.65, width: 7.2, depth: 1.1 },
+          { kind: 'balcony', x: 8.35, y: 9.65, width: 3.5, depth: 1.1 },
+          { kind: 'bedDouble', x: 0.62, y: 6.4, rotation: -Math.PI / 2 },
+          { kind: 'nightstand', x: -0.18, y: 5.3, rotation: -Math.PI / 2 },
+          { kind: 'wardrobe', x: 0.7, y: 4.4, width: 2 },
+          { kind: 'bedDouble', x: 5.4, y: 6.6, rotation: Math.PI / 2 },
+          { kind: 'wardrobe', x: 5.6, y: 4.4, width: 1.5 },
+          { kind: 'bedDouble', x: 8.9, y: 5.8, rotation: Math.PI / 2 },
+          { kind: 'wardrobe', x: 9.6, y: 3.5, rotation: Math.PI / 2, width: 1.6 },
+          { kind: 'toilet', x: 8.1, y: 0.5 },
+          { kind: 'sink', x: 7.3, y: 0.36 },
+          { kind: 'shower', x: 9.4, y: 0.6, rotation: Math.PI / 2 },
+          { kind: 'table', x: 0.05, y: 1.5, width: 1.2, depth: 0.6, rotation: -Math.PI / 2 },
+          { kind: 'chair', x: 0.7, y: 1.5, rotation: Math.PI / 2 },
+        ],
+        labels: [
+          { x: 2.4, y: 7.8, nameKey: 'rooms.bedroom1' },
+          { x: 4.8, y: 8, nameKey: 'rooms.bedroom2' },
+          { x: 8.2, y: 7.6, nameKey: 'rooms.bedroom3' },
+          { x: 8.2, y: 1.7, nameKey: 'rooms.bathroom' },
+          { x: 5.2, y: 3.2, nameKey: 'rooms.landing' },
+        ],
+      }),
+  },
+
   {
     /**
      * A Nordic barn house: one steep gable running the length of the plan,

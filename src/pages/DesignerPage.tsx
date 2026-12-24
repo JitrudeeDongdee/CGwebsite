@@ -23,6 +23,7 @@ import { CanvasContextMenu, type ContextTarget } from '../ui/CanvasContextMenu'
 import { CatalogDock } from '../ui/CatalogDock'
 import { useFloatingLayout } from '../ui/useFloatingLayout'
 import { FloorSwitcher, PanelAction } from '../ui/FloorSwitcher'
+import { FIXED_PANEL } from '../ui/panelFit'
 import { TOOLBAR } from '../ui/toolbarSpace'
 import { wallTypeById } from '../drawing/wallTypes'
 import { findOpeningAt, placeOpenings } from '../drawing/openings'
@@ -56,12 +57,15 @@ import type { MaterialGrade } from '../pricing/types'
 import { leadRepository } from '../leads/localStorageRepository'
 import type { LeadContact } from '../leads/types'
 import { PlanGallery } from '../ui/PlanGallery'
-import { PLAN_TEMPLATES } from '../drawing/templates'
+import { PLAN_TEMPLATES, templateFloors } from '../drawing/templates'
 import { useAuth } from '../auth/AuthProvider'
 import type { DrawingState } from '../drawing/types'
 
 /** The sheet by night is the dark theme's, whatever the site itself is in. */
 const NIGHT_THEME = buildTheme('dark')
+
+/** What a sample plan goes back to unless it says otherwise. */
+const SITE_DEFAULTS = { raise: 'low', curtains: true } as const
 
 export function DesignerPage() {
   const { t } = useTranslation()
@@ -168,8 +172,7 @@ export function DesignerPage() {
     // The reference render's cabin stands clear of the ground with steps up
     // to it, sheers behind the glazing and sconces at the door — on by
     // default because that is what a knock-down house here looks like.
-    raise: 'low',
-    curtains: true,
+    ...SITE_DEFAULTS,
     wallLights: true,
     fence: false,
     night: false,
@@ -364,6 +367,8 @@ export function DesignerPage() {
       .catch(() => setPlanMissing(true))
     return () => {
       cancelled = true
+      // Or the second run React makes in development finds it already loaded.
+      loadedId.current = null
     }
   }, [planId, applyTemplate])
 
@@ -381,8 +386,8 @@ export function DesignerPage() {
       setPlanMissing(true)
       return
     }
-    applyTemplate(template.build())
-    if (template.finish) setBuilding3d((current) => ({ ...current, ...template.finish }))
+    applyTemplate(templateFloors(template))
+    if (template.finish) setBuilding3d((current) => ({ ...current, ...SITE_DEFAULTS, ...template.finish }))
     setTool(SELECT_TOOL)
     setFitToken((n) => n + 1)
   }, [templateId, applyTemplate])
@@ -410,7 +415,7 @@ export function DesignerPage() {
   const handleLoadPlanState = (next: DrawingState | DrawingState[], finish?: HouseFinish) => {
     applyTemplate(next)
     // A sample plan carries the finishes it is meant to be seen in.
-    if (finish) setBuilding3d((current) => ({ ...current, ...finish }))
+    if (finish) setBuilding3d((current) => ({ ...current, ...SITE_DEFAULTS, ...finish }))
     setTool(SELECT_TOOL)
     cancelDrawingRef.current?.()
     setFitToken((n) => n + 1)
@@ -546,8 +551,10 @@ export function DesignerPage() {
         flexGrow: 1,
         minHeight: 0,
         // The page never scrolls (the owner's call): everything, the plan
-        // gallery included, sits on or over the drawing.
-        overflow: 'hidden',
+        // gallery included, sits on or over the drawing. `clip`, because a
+        // `hidden` box can still be scrolled by focus or a drag selection,
+        // which carries every menu off the edge with no way back.
+        overflow: 'clip',
       }}
     >
       <Box sx={{ display: 'flex', flexGrow: 1, minHeight: 0 }}>
@@ -555,6 +562,7 @@ export function DesignerPage() {
       {/* Fixed, like the toolbar (the owner's call), and over the movable
           panels, so neither can be buried under one. */}
       <Paper
+        {...FIXED_PANEL}
         elevation={3}
         sx={{
           position: 'absolute',
@@ -661,6 +669,7 @@ export function DesignerPage() {
 
       {layout && (
         <Box
+          {...FIXED_PANEL}
           sx={{
             position: 'absolute',
             top: TOOLBAR.top,

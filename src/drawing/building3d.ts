@@ -1,5 +1,5 @@
 import type { DrawingState, OpeningKind, WallFinish } from './types'
-import { distance } from './geometry'
+import { distance, distanceToSegment } from './geometry'
 import { resolveOpening } from './openings'
 import { EXTERIOR_WALL_THICKNESS, INTERIOR_WALL_THICKNESS } from './wallOutline'
 
@@ -8,6 +8,8 @@ export const WALL_HEIGHT = 2.7
 /** Floor structure between two storeys — and the band that shows outside. */
 export const SLAB_THICKNESS = 0.25
 /** Floor to floor. */
+/** How far the raised half of a stepped flat roof stands above the wall top. */
+export const PARAPET_HEIGHT = 0.5
 export const LEVEL_HEIGHT = WALL_HEIGHT + SLAB_THICKNESS
 export const DOOR_HEIGHT = 2.0
 export const WINDOW_SILL = 0.9
@@ -57,6 +59,7 @@ export interface OpeningUnit {
   wallThickness: number
   /** A door built as two glazed panes on a track rather than a solid leaf. */
   sliding?: boolean
+  garage?: boolean
   outward?: { x: number; z: number }
   exterior?: boolean
 }
@@ -81,6 +84,8 @@ export interface Building3D {
   bounds: Bounds | null
   /** The TOP storey's footprint, which is what the roof actually sits on. */
   roofBounds: Bounds | null
+  /** Each storey's own footprint; null where it has no shell. */
+  footprints: (Bounds | null)[]
   /** Top of the topmost wall — where the roof sits. */
   eaves: number
 }
@@ -124,7 +129,7 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
   const trim: WallBox[] = []
   const columns: WallBox[] = []
   const eaves = (storeys - 1) * LEVEL_HEIGHT + WALL_HEIGHT
-  const footprints: Bounds[] = []
+  const footprints: (Bounds | null)[] = []
 
   for (let level = 0; level < storeys; level++) {
     const { state, exteriorWallIds } = floors[level]
@@ -223,8 +228,9 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
         // which is what keeps a run of them lining up with the doors beside
         // them in an elevation.
         const sill = opening.tall ? 0 : WINDOW_SILL
-        const glazedTop = opening.tall ? DOOR_HEIGHT : WINDOW_SILL + WINDOW_HEIGHT
-        const head = base + (opening.kind === 'door' ? DOOR_HEIGHT : glazedTop)
+        const doorTop = Math.min(opening.height ?? DOOR_HEIGHT, WALL_HEIGHT - 0.05)
+        const glazedTop = opening.tall ? doorTop : WINDOW_SILL + WINDOW_HEIGHT
+        const head = base + (opening.kind === 'door' ? doorTop : glazedTop)
 
         // Header over the hole.
         push(`${wall.id}-head-${opening.id}`, {
@@ -247,7 +253,7 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
 
         const holeSpan: Span =
           opening.kind === 'door'
-            ? { from: opening.start, to: opening.end, bottom: base, top: base + DOOR_HEIGHT }
+            ? { from: opening.start, to: opening.end, bottom: base, top: head }
             : {
                 from: opening.start,
                 to: opening.end,
@@ -263,6 +269,7 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
             id: hole.id,
             kind: opening.kind,
             sliding: opening.sliding,
+            garage: opening.garage,
             x: hole.x,
             y: hole.y,
             z: hole.z,
@@ -280,6 +287,31 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
 
       if (cursor < length) {
         push(`${wall.id}-solid-end`, { from: cursor, to: length, bottom: base, top })
+      }
+
+      // A wall standing out past the storey below has no band under it.
+      if (exterior && level > 0) {
+        const under = floors[level - 1].state
+        const mid = { x: midX, y: midZ }
+        const carried = under.walls.some((w) => {
+          const from = under.nodes[w.a]
+          const to = under.nodes[w.b]
+          return from && to && distanceToSegment(mid, from, to) < 0.05
+        })
+        if (!carried) {
+          trim.push({
+            id: `${wall.id}-under-L${level}`,
+            x: midX,
+            y: base - SLAB_THICKNESS / 2,
+            z: midZ,
+            length,
+            height: SLAB_THICKNESS,
+            thickness: thickness + 0.08,
+            angle,
+            outward,
+            exterior,
+          })
+        }
       }
 
       // The floor band above this wall both fills the structural gap and is
@@ -316,6 +348,39 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
           exterior: false,
         })
       }
+    }
+
+    // Walls stop at the corner on their centrelines, which leaves a notch the
+    // thickness of a wall out of every outside corner. A post fills it.
+    for (const node of nodeList) {
+      const meeting = state.walls.filter(
+        (w) => exteriorWallIds.has(w.id) && (w.a === node.id || w.b === node.id),
+      )
+      const away = meeting.flatMap((w) => {
+        const other = state.nodes[w.a === node.id ? w.b : w.a]
+        const run = other ? distance(node, other) : 0
+        return run > 0 ? [{ x: (node.x - other.x) / run, z: (node.y - other.y) / run }] : []
+      })
+      if (away.length === 0) continue
+      const x = away.reduce((sum, d) => sum + d.x, 0)
+      const z = away.reduce((sum, d) => sum + d.z, 0)
+      const reach = Math.hypot(x, z)
+      // Walls running straight through leave no notch.
+      if (reach < 0.1) continue
+      const side = (meeting[0].thickness ?? EXTERIOR_WALL_THICKNESS) - 0.004
+      walls.push({
+        id: `corner-${node.id}-L${level}`,
+        x: node.x,
+        y: base + WALL_HEIGHT / 2,
+        z: node.y,
+        length: side,
+        height: WALL_HEIGHT,
+        thickness: side,
+        angle: Math.atan2(away[0].z, away[0].x),
+        outward: { x: x / reach, z: z / reach },
+        exterior: true,
+        finish: meeting[0].finish,
+      })
     }
 
     // Columns the customer placed themselves stand free — a carport post, a
@@ -358,7 +423,7 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
     } else {
       // A storey with no shell contributes nothing to either extent, but the
       // slot has to be kept so `roofBounds` still means "the top storey".
-      footprints.push(null as unknown as Bounds)
+      footprints.push(null)
     }
   }
 
@@ -377,7 +442,7 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
   // would otherwise take the roof off the house entirely.
   const roofBounds = [...footprints].reverse().find((one) => one !== null) ?? null
 
-  return { walls, openings, trim, columns, bounds, roofBounds, eaves }
+  return { walls, openings, trim, columns, bounds, roofBounds, footprints, eaves }
 }
 
 /**
@@ -395,7 +460,7 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
  * mistake.
  */
 export function entryPathBoxes(units: OpeningUnit[], raise: number): WallBox[] {
-  const exterior = units.filter((unit) => unit.kind === 'door' && unit.exterior && unit.outward)
+  const exterior = entryDoors(units)
   // ONE path, to the widest exterior door — the main entrance. Every door
   // gets steps, because you have to get down from each of them, but a brick
   // path radiating from all four doors of a 12 m cabin is clutter, and the
@@ -417,10 +482,115 @@ export function entryPathBoxes(units: OpeningUnit[], raise: number): WallBox[] {
       x: door.x + out.x * away,
       y: 0.012,
       z: door.z + out.z * away,
-      length: Math.max(1.1, door.width + 0.6),
+      // A whole glazed wall still wants a path, not a forecourt.
+      length: door.width > 4 ? 1.8 : Math.max(1.1, door.width + 0.6),
       height: 0.024,
       thickness: RUN,
       angle: door.angle,
     }
   })
+}
+
+/** Doors you walk in by: not a garage's, and not one onto a balcony upstairs. */
+export function entryDoors(units: OpeningUnit[]): OpeningUnit[] {
+  return units.filter(
+    (unit) =>
+      unit.kind === 'door' &&
+      unit.exterior &&
+      unit.outward &&
+      !unit.garage &&
+      unit.y < LEVEL_HEIGHT,
+  )
+}
+
+/** Paving from each garage door out towards the street. */
+export function drivewayBoxes(units: OpeningUnit[]): WallBox[] {
+  const RUN = 6
+  return units
+    .filter((unit) => unit.garage && unit.exterior && unit.outward && unit.y < LEVEL_HEIGHT)
+    .map((door) => ({
+      id: `drive-${door.id}`,
+      x: door.x + door.outward!.x * (RUN / 2 + 0.1),
+      y: 0.02,
+      z: door.z + door.outward!.z * (RUN / 2 + 0.1),
+      length: door.width + 0.6,
+      height: 0.04,
+      thickness: RUN,
+      angle: door.angle,
+    }))
+}
+
+/**
+ * The flat roof of a house with a framed balcony: the part behind the frame
+ * rises to meet it, and the rest is a lower canopy running past the walls.
+ *
+ * Derived from the balcony, never stored, so moving it moves the step. Null
+ * when the top storey has no framed balcony, or only one at an odd angle.
+ */
+export function steppedRoof(
+  top: DrawingState | undefined,
+  bounds: Bounds | null,
+  eaves: number,
+  overhang: number,
+): { raised: WallBox[]; canopies: WallBox[] } | null {
+  if (!top || !bounds) return null
+  const frames = top.fixtures.filter((f) => f.kind === 'balconyFrame')
+  const quarter = (f: { rotation: number }) => Math.round(f.rotation / (Math.PI / 2))
+  const square = frames.filter((f) => Math.abs(f.rotation - (quarter(f) * Math.PI) / 2) < 0.01)
+  if (square.length === 0) return null
+  const alongX = quarter(square[0]) % 2 === 0
+
+  // Out to the faces of the walls, not their centrelines.
+  const half = EXTERIOR_WALL_THICKNESS / 2
+  const lo = (alongX ? bounds.minX : bounds.minZ) - half
+  const hi = (alongX ? bounds.maxX : bounds.maxZ) + half
+  const back = (alongX ? bounds.minZ : bounds.minX) - half
+  const front = (alongX ? bounds.maxZ : bounds.maxX) + half
+
+  const box = (id: string, a: number, b: number, c: number, d: number, y0: number, y1: number) => ({
+    id,
+    x: alongX ? (a + b) / 2 : (c + d) / 2,
+    y: (y0 + y1) / 2,
+    z: alongX ? (c + d) / 2 : (a + b) / 2,
+    length: alongX ? b - a : d - c,
+    height: y1 - y0,
+    thickness: alongX ? d - c : b - a,
+    angle: 0,
+  })
+
+  const spans = square
+    .filter((f) => (quarter(f) % 2 === 0) === alongX)
+    .map((f) => {
+      const at = alongX ? f.x : f.y
+      return [Math.max(lo, at - f.width / 2), Math.min(hi, at + f.width / 2)]
+    })
+    .filter(([a, b]) => b - a > 0.05)
+    .sort((one, two) => one[0] - two[0])
+  if (spans.length === 0) return null
+
+  const raised: WallBox[] = []
+  const canopies: WallBox[] = []
+  let cursor = lo
+  const canopy = (a: number, b: number) => {
+    if (b - a < 0.05) return
+    canopies.push(
+      box(
+        `canopy-${canopies.length}`,
+        a === lo ? a - overhang : a,
+        b === hi ? b + overhang : b,
+        back - overhang,
+        front + overhang,
+        eaves - 0.12,
+        eaves + 0.16,
+      ),
+    )
+  }
+  for (const [a, b] of spans) {
+    canopy(cursor, a)
+    const from = Math.max(a, cursor)
+    if (b > from) raised.push(box(`raised-${raised.length}`, from, b, back, front, eaves, eaves + PARAPET_HEIGHT))
+    cursor = Math.max(cursor, b)
+  }
+  canopy(cursor, hi)
+  return { raised, canopies }
 }

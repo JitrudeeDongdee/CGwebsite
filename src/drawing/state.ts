@@ -6,6 +6,7 @@ import type {
   DrawWall,
   DrawRoomLabel,
   FixtureKind,
+  OpeningFlags,
   OpeningKind,
   Point,
   WallFinish,
@@ -250,7 +251,7 @@ export function addOpening(
   offsetAlongWall: number,
   width: number,
   kind: OpeningKind,
-  flags?: { tall?: boolean; sliding?: boolean; fullWall?: boolean; open?: boolean },
+  flags?: OpeningFlags,
 ): DrawingState {
   const wall = state.walls.find((w) => w.id === wallId)
   if (!wall) return state
@@ -277,6 +278,8 @@ export function addOpening(
     ...(flags?.tall ? { tall: true } : {}),
     ...(flags?.sliding ? { sliding: true } : {}),
     ...(flags?.fullWall ? { fullWall: true } : {}),
+    ...(flags?.garage ? { garage: true } : {}),
+    ...(flags?.height ? { height: flags.height } : {}),
     ...(flags?.open ? { open: true } : {}),
   }
   return { ...state, openings: [...state.openings, opening] }

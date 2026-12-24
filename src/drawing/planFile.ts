@@ -145,6 +145,8 @@ function validateOpenings(raw: unknown): DrawOpening[] {
         ...(value.sliding === true ? { sliding: true } : {}),
         ...(value.fullWall === true ? { fullWall: true } : {}),
         ...(value.open === true ? { open: true } : {}),
+        ...(value.garage === true ? { garage: true } : {}),
+        ...(num(value.height) && value.height > 0 ? { height: value.height } : {}),
       })
     }
   })

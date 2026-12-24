@@ -20,6 +20,9 @@ export interface HouseFinish {
   gableWall?: WallMaterial
   gableColor?: string
   frame?: FrameMaterial
+  /** How far the house stands off the ground, and whether it has sheers. */
+  raise?: 'none' | 'low' | 'high'
+  curtains?: boolean
 }
 
 export interface HouseStyle {

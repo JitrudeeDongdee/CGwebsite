@@ -145,6 +145,8 @@ export interface OpeningTool {
   sliding?: boolean
   fullWall?: boolean
   open?: boolean
+  garage?: boolean
+  height?: number
   labelKey?: string
 }
 
@@ -522,6 +524,8 @@ export function CatalogDock({
                                   sliding: preset.sliding,
                                   fullWall: preset.fullWall,
                                   open: preset.open,
+                                  garage: preset.garage,
+                                  height: preset.height,
                                   labelKey: preset.labelKey,
                                 },
                           )

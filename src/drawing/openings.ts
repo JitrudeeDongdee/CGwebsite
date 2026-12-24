@@ -15,6 +15,8 @@ export interface OpeningPreset {
   sliding?: boolean
   fullWall?: boolean
   open?: boolean
+  garage?: boolean
+  height?: number
 }
 
 /** Standard sizes offered in the palette, in metres. */
@@ -31,6 +33,7 @@ export const OPENING_PRESETS: readonly OpeningPreset[] = [
   { kind: 'door', width: 1.8, labelKey: 'openings.sliding180', sliding: true, tall: true },
   { kind: 'door', width: 2.4, labelKey: 'openings.sliding240', sliding: true, tall: true },
   { kind: 'window', width: 2.4, labelKey: 'openings.glassWall', tall: true, fullWall: true },
+  { kind: 'door', width: 2.8, labelKey: 'openings.garage', garage: true, height: 2.2 },
   // A hole, with nothing in it.
   { kind: 'window', width: 1.0, labelKey: 'openings.hole', open: true },
 ]

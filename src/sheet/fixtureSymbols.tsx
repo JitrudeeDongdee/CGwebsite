@@ -318,6 +318,21 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
       )
     }
 
+    case 'balcony':
+    case 'balconyFrame': {
+      // The guard is the double line round the three open sides.
+      const e = kind === 'balconyFrame' ? 0.25 : 0.08
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          <path
+            d={`M ${x + e} ${y} L ${x + e} ${y + d - 0.1} L ${x + w - e} ${y + d - 0.1} L ${x + w - e} ${y}`}
+            {...thin}
+          />
+        </>
+      )
+    }
+
     case 'floorVoid':
       return (
         <>

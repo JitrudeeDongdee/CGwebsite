@@ -29,7 +29,7 @@ import {
   setWallFinish,
   clearWallFinishes,
 } from './state'
-import type { FixtureKind, OpeningKind, Point as PointType, WallFinish } from './types'
+import type { FixtureKind, OpeningFlags, OpeningKind, Point as PointType, WallFinish } from './types'
 import { findRooms } from './rooms'
 
 interface History {
@@ -159,7 +159,7 @@ export function useDrawingState() {
       offset: number,
       width: number,
       kind: OpeningKind,
-      flags?: { tall?: boolean; sliding?: boolean; fullWall?: boolean; open?: boolean },
+      flags?: OpeningFlags,
     ) => commit((prev) => addOpening(prev, wallId, offset, width, kind, flags)),
     [commit],
   )

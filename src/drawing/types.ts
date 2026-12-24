@@ -70,7 +70,17 @@ export interface DrawOpening {
    * A pass-through, or an opening between two rooms.
    */
   open?: boolean
+  /** A garage door: one wide panelled leaf that lifts. */
+  garage?: boolean
+  /** Head height above the floor, where it is not the standard one. */
+  height?: number
 }
+
+/** Everything about an opening beyond its kind, width and place. */
+export type OpeningFlags = Pick<
+  DrawOpening,
+  'tall' | 'sliding' | 'fullWall' | 'open' | 'garage' | 'height'
+>
 
 export type FixtureKind =
   /** Not furniture: a region with no floor, cut out of the room it sits in. */
@@ -79,6 +89,9 @@ export type FixtureKind =
   | 'stairStraight'
   | 'stairL'
   | 'stairU'
+  /** Hung on the outside of a wall. `balconyFrame` has a surround and a lid. */
+  | 'balcony'
+  | 'balconyFrame'
   | 'column'
   | 'bedDouble'
   | 'bedSingle'

@@ -11,11 +11,12 @@ import DownloadIcon from '@mui/icons-material/Download'
 import LockIcon from '@mui/icons-material/Lock'
 import HomeWorkIcon from '@mui/icons-material/HomeWork'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
-import { PLAN_TEMPLATES } from '../drawing/templates'
+import { PLAN_TEMPLATES, templateFloors } from '../drawing/templates'
 import type { HouseFinish } from '../drawing/houseStyle'
 import type { DrawingState } from '../drawing/types'
 import { PlanFileError, parsePlanFile, parsePlanJson, planFileToJson } from '../drawing/planFile'
 import { FloatingPanel } from './FloatingPanel'
+import { FIXED_PANEL } from './panelFit'
 import { RailButton } from './RailButton'
 import type { FloatingLayout } from './useFloatingLayout'
 import { IsoThumbnail } from './ItemPreview'
@@ -32,7 +33,7 @@ interface GalleryPlan {
   depth?: number
   /** Ground floor — what the card's thumbnail shows. */
   state: DrawingState
-  /** Every storey. A built-in template is one. */
+  /** Every storey. */
   floors?: DrawingState[]
   /**
    * Set on a plan this browser has saved. Clicking it OPENS it by URL rather
@@ -121,7 +122,7 @@ function PlanCard({
           borderRadius: 1,
         }}
       >
-        <IsoThumbnail state={plan.state} size={82} finish={plan.finish} />
+        <IsoThumbnail state={plan.state} size={82} finish={plan.finish} storeys={plan.floors?.length} />
       </Box>
       <Typography variant="body2" noWrap sx={{ fontWeight: 500 }}>
         {label}
@@ -171,6 +172,7 @@ export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGal
         width: template.width,
         depth: template.depth,
         state: template.build(),
+        floors: templateFloors(template),
         finish: template.finish,
       })),
     [],
@@ -317,19 +319,31 @@ export function PlanGallery({ currentFloors, onLoadPlan, layout, hint }: PlanGal
     if (view === 'hidden') {
       return (
         <Box
+          {...FIXED_PANEL}
           sx={{
             position: 'absolute',
             left: 12,
             bottom: 12,
             zIndex: 5, // like the fixed menus, so no panel can bury it
-            width: CORNER_WIDTH,
-            pointerEvents: 'none',
           }}
         >
-          {hint && <Box sx={{ pb: 1 }}>{hint}</Box>}
+          {hint && (
+            <Box
+              sx={{
+                position: 'absolute',
+                bottom: '100%',
+                left: 0,
+                width: CORNER_WIDTH,
+                pb: 1,
+                pointerEvents: 'none',
+              }}
+            >
+              {hint}
+            </Box>
+          )}
           <Paper
             elevation={6}
-            sx={{ width: 'fit-content', borderRadius: 2, overflow: 'hidden', pointerEvents: 'auto' }}
+            sx={{ borderRadius: 2, overflow: 'hidden' }}
           >
             <Box sx={{ p: 0.5, bgcolor: 'action.hover' }}>
               <RailButton

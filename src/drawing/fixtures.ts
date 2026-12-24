@@ -57,6 +57,9 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   // The terrace in the reference render: folding chairs round a fire pit.
   { kind: 'campChair', labelKey: 'fixtures.campChair', width: 0.7, depth: 0.7, solid: false, group: 'outdoor' },
   { kind: 'firePit', labelKey: 'fixtures.firePit', width: 0.9, depth: 0.9, solid: false, group: 'outdoor' },
+  // Set against the outside of a wall, on the storey they open off.
+  { kind: 'balcony', labelKey: 'fixtures.balcony', width: 3, depth: 1.2, solid: false, group: 'outdoor' },
+  { kind: 'balconyFrame', labelKey: 'fixtures.balconyFrame', width: 4, depth: 1.2, solid: false, group: 'outdoor' },
   // 0.9 m wide with a 25 cm going, 16 risers to the next floor.
   { kind: 'stairStraight', labelKey: 'stairs.straight', width: 0.9, depth: 3.75, solid: false, group: 'stairs' },
   { kind: 'stairL', labelKey: 'stairs.l', width: 2.65, depth: 2.65, solid: false, group: 'stairs' },
@@ -64,6 +67,11 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   // Not furniture: an area with no floor, cut out of the room it sits in.
   { kind: 'floorVoid', labelKey: 'fixtures.floorVoid', width: 2, depth: 2, solid: false, group: 'structure' },
 ]
+
+/** Part of the house rather than something standing in it. */
+export function isBalcony(kind: FixtureKind): boolean {
+  return kind === 'balcony' || kind === 'balconyFrame'
+}
 
 export function fixtureSpec(kind: FixtureKind): FixtureSpec {
   return FIXTURE_CATALOG.find((item) => item.kind === kind) ?? FIXTURE_CATALOG[0]
