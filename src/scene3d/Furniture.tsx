@@ -10,7 +10,8 @@ import { Attached, Skylight, type ShellLook } from './Balcony'
 import { GardenPiece } from './Garden'
 import { InteractionContext, isBehind, usePress, type Action } from './interact'
 import { Hinged } from './Moving'
-import { Armchair, Bathtub, Bed, Closet, Counter, Desk, Nightstand, Shelf, Sofa, SofaL, Vanity } from './Interior'
+import { Bathtub, Shower, Sink, Toilet, Vanity } from './Bathroom'
+import { Armchair, Bed, Closet, Counter, Desk, Nightstand, Shelf, Sofa, SofaL } from './Interior'
 import { FloorTable, ShoeCabinet, Tatami, Washer } from './Japanese'
 import { isSold } from '../catalog/forFixture'
 import { Flames } from './Flames'
@@ -18,7 +19,7 @@ import { Flames } from './Flames'
 /**
  * The furniture from the plan, built in 3D.
  *
- * Every piece is modelled from boxes at the fixture's OWN width and depth, so
+ * Every piece is modelled at the fixture's OWN width and depth, so
  * a bed the customer stretched on the plan is that size here too, and nothing
  * ever sticks out past the footprint they placed — a sofa that overhung its
  * plan symbol would make the 3D view disagree with the drawing it came from.
@@ -44,6 +45,10 @@ export interface Palette {
   shade: THREE.Material
   mirror: THREE.Material
   water: THREE.Material
+  /** Bath water: you can see the tub through it. */
+  bath: THREE.Material
+  chrome: THREE.Material
+  stone: THREE.Material
 }
 
 function usePalette(): Palette {
@@ -58,8 +63,11 @@ function usePalette(): Palette {
       metal: make('#A8AEB4', 0.3, 0.8),
       accent: make('#8C7F70', 0.95),
       shade: new THREE.MeshStandardMaterial({ color: '#F6EAD2', roughness: 0.9, emissive: '#FFC27A', emissiveIntensity: 0.35 }),
-      mirror: make('#DDE6EA', 0.04, 0.95),
+      mirror: make('#D3DFE4', 0.1, 0.45),
       water: make('#BFE0EA', 0.08),
+      bath: new THREE.MeshStandardMaterial({ color: '#A9D6E2', roughness: 0.05, transparent: true, opacity: 0.55 }),
+      chrome: make('#E2E6E9', 0.16, 0.82),
+      stone: make('#DAD6CF', 0.4),
       worktop: make('#3C4042', 0.35),
       recess: make('#2E3134', 0.7),
       glass: new THREE.MeshStandardMaterial({
@@ -156,28 +164,6 @@ function Kitchen({ w, d, p }: PieceProps) {
     </>
   )
 }
-
-function Toilet({ w, d, p }: PieceProps) {
-  return (
-    <>
-      <Box size={[w, 0.78, 0.17]} at={[0, 0.39, -(d / 2 - 0.085)]} material={p.ceramic} />
-      <Box size={[w * 0.82, 0.4, d - 0.22]} at={[0, 0.2, 0.05]} material={p.ceramic} />
-      <Box size={[w * 0.9, 0.05, d * 0.55]} at={[0, 0.42, 0.06]} material={p.ceramic} />
-    </>
-  )
-}
-
-function Sink({ w, d, p }: PieceProps) {
-  return (
-    <>
-      <Box size={[w * 0.42, 0.66, d * 0.5]} at={[0, 0.33, 0]} material={p.ceramic} />
-      <Box size={[w, 0.2, d]} at={[0, 0.76, 0]} material={p.ceramic} />
-      <Box size={[w - 0.12, 0.04, d - 0.12]} at={[0, 0.845, 0]} material={p.recess} cast={false} />
-      <Box size={[0.04, 0.22, 0.04]} at={[0, 0.97, -(d / 2 - 0.06)]} material={p.metal} />
-    </>
-  )
-}
-
 
 function CoffeeTable({ w, d, p }: PieceProps) {
   return (
@@ -405,32 +391,13 @@ function Wardrobe({ w, d, p, on }: PieceProps & { on: boolean }) {
   )
 }
 
-/**
- * A corner shower: tray, two glass panels and a head on the back wall. The
- * drawing shows a quarter-round enclosure; two flat panels read the same at
- * this scale and cost a fraction of the geometry.
- */
-function Shower({ w, d, p }: PieceProps) {
-  return (
-    <>
-      <Box size={[w, 0.12, d]} at={[0, 0.06, 0]} material={p.ceramic} />
-      <mesh position={[w / 2 - 0.01, 1.07, 0]} material={p.glass} castShadow>
-        <boxGeometry args={[0.02, 1.9, d]} />
-      </mesh>
-      <mesh position={[0, 1.07, d / 2 - 0.01]} material={p.glass} castShadow>
-        <boxGeometry args={[w, 1.9, 0.02]} />
-      </mesh>
-      <Box size={[0.04, 0.04, 0.22]} at={[0, 1.95, -(d / 2 - 0.12)]} material={p.metal} />
-      <Box size={[0.2, 0.03, 0.2]} at={[0, 1.93, -(d / 2 - 0.25)]} material={p.metal} />
-    </>
-  )
-}
-
 /** What a press does to a piece: i18n keys, and whether it follows the lamps. */
 const PRESSES: Partial<Record<DrawFixture['kind'], { open: string; shut: string; lamp?: boolean }>> = {
   wardrobe: { open: 'openIt', shut: 'shutIt' },
   fridge: { open: 'openIt', shut: 'shutIt' },
   bbq: { open: 'openIt', shut: 'shutIt' },
+  toilet: { open: 'openIt', shut: 'shutIt' },
+  shower: { open: 'openIt', shut: 'shutIt' },
   shoeCabinet: { open: 'openIt', shut: 'shutIt' },
   washer: { open: 'openIt', shut: 'shutIt' },
   tv: { open: 'turnOn', shut: 'turnOff' },
@@ -471,7 +438,7 @@ function Piece({
     case 'kitchen':
       return <Kitchen w={w} d={d} p={p} />
     case 'toilet':
-      return <Toilet w={w} d={d} p={p} />
+      return <Toilet w={w} d={d} p={p} on={on} />
     case 'sink':
       return <Sink w={w} d={d} p={p} />
     case 'sofaL':
@@ -511,7 +478,7 @@ function Piece({
     case 'washer':
       return <Washer w={w} d={d} p={p} on={on} />
     case 'shower':
-      return <Shower w={w} d={d} p={p} />
+      return <Shower w={w} d={d} p={p} on={on} />
     case 'tv':
       return <Tv w={w} d={d} p={p} on={on} />
     case 'campChair':
