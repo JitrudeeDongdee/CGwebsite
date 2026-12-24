@@ -37,7 +37,7 @@ import { useSeo } from '../seo/useSeo'
 import { buildTheme } from '../theme/theme'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { planRepository } from '../plans/localStorageRepository'
-import type { Building3DOptions, ShownPiece } from '../scene3d/Scene3D'
+import type { Building3DOptions, ShownPiece, WallEditing, WallLook } from '../scene3d/Scene3D'
 import { DEFAULT_FINISH, type HouseFinish } from '../drawing/houseStyle'
 import { WALL_FINISH } from '../drawing/materials'
 
@@ -129,6 +129,11 @@ export function DesignerPage() {
     nameRoom,
     paintWall,
     resetWallFinishes,
+    paintWalls,
+    clearPaint,
+    slide,
+    finishSlide,
+    placeOpeningFree,
     undo,
     redo,
     canUndo,
@@ -147,6 +152,9 @@ export function DesignerPage() {
    */
   const [editing, setEditing] = useState(false)
   const [dockOpen, setDockOpen] = useState(false)
+  /** Bumped to open the wall colours from a press on a wall. */
+  const [paintToken, setPaintToken] = useState(0)
+  const [noRoom, setNoRoom] = useState(false)
   const [fitToken, setFitToken] = useState(0)
   const [renaming, setRenaming] = useState(false)
   const [planName, setPlanName] = useState('')
@@ -523,6 +531,73 @@ export function DesignerPage() {
     }
   }
 
+  /**
+   * How the walls looked at each point of the undo history. The house's own
+   * finish is not part of the plan, so painting all of it at once would
+   * otherwise be the one change undo could not take back.
+   */
+  const looks = useRef(new WeakMap<object, WallLook>())
+  const repainted = useRef<WallLook | null>(null)
+  useEffect(() => {
+    const next = repainted.current
+    repainted.current = null
+    if (next) {
+      looks.current.set(floors, next)
+      return
+    }
+    const then = looks.current.get(floors)
+    if (then) setBuilding3d((current) => ({ ...current, ...then }))
+  }, [floors])
+
+  const paintHouse = (face: 'outside' | 'inside', patch: Partial<WallLook>) => {
+    const { wall, wallColor, insideColor } = building3d
+    const now = { wall, wallColor, insideColor }
+    looks.current.set(floors, now)
+    repainted.current = { ...now, ...patch }
+    setBuilding3d((current) => ({ ...current, ...patch }))
+    clearPaint(face)
+  }
+
+  const wallEditing: WallEditing = {
+    armed: tool.type === 'paint' || tool.type === 'opening' ? tool.type : null,
+    onPaint: ({ level, exterior, face, wallId }, ids) => {
+      if (tool.type !== 'paint') return
+      const { color, material } = tool.finish
+      const now = floors[level]?.walls.find((wall) => wall.id === wallId)?.finish
+      selectFloor(level)
+      if (exterior) paintWalls(ids, face === 'outside' ? { color, material } : { insideColor: color })
+      else if (face === 'outside') paintWalls(ids, { color, material: 'paint' })
+      else {
+        // The other side of a room's wall keeps the colour it shows now.
+        paintWalls(ids, {
+          insideColor: color,
+          color: now?.color ?? now?.insideColor ?? building3d.insideColor,
+          material: now?.material ?? 'paint',
+        })
+      }
+    },
+    onOpening: ({ level, wallId, at }) => {
+      if (tool.type !== 'opening') return
+      if (placeOpeningFree(level, wallId, at, tool.width, tool.kind, tool)) setTool(SELECT_TOOL)
+      else setNoRoom(true)
+    },
+    onSlideStart: (level) => {
+      selectFloor(level)
+      beginNodeDrag()
+    },
+    onSlide: slide,
+    onSlideEnd: finishSlide,
+    onRemove: (kind, id, level) => {
+      selectFloor(level)
+      if (kind === 'wall') removeWall(id)
+      else removeOpening(id)
+    },
+    onPickColour: () => {
+      setPaintToken((n) => n + 1)
+      setDockOpen(true)
+    },
+  }
+
   const placeIn3d = (kind: FixtureKind, at: Point, level: number) => {
     selectFloor(level)
     placeFixture(kind, at)
@@ -654,7 +729,15 @@ export function DesignerPage() {
         ? t(tool.kind === 'solar' ? 'interact.placeRoof' : floorCount > 1 && fixtureSpec(tool.kind).group !== 'garden' ? 'interact.placeOn' : 'interact.place', {
             n: shownFloors.length,
           })
-        : t(editing ? 'interact.arrange' : 'interact.hint')}
+        : t(
+            !editing
+              ? 'interact.hint'
+              : tool.type === 'paint'
+                ? 'interact.paint'
+                : tool.type === 'opening'
+                  ? 'interact.placeOpening'
+                  : 'interact.arrange',
+          )}
     </Typography>
   )
 
@@ -731,6 +814,7 @@ export function DesignerPage() {
               resetToken={resetToken}
               shown={shownPiece}
               houseToken={fitToken}
+              edit={editing ? wallEditing : undefined}
               zoomRef={zoom3dRef}
               onReady={() => setSceneReady(true)}
               // The same three calls the 2D editor uses, so a drag in either
@@ -847,6 +931,8 @@ export function DesignerPage() {
         onSelectOpening={(next) => pickTool(next ? { type: 'opening', ...next } : SELECT_TOOL)}
         onSelectFixture={pickFixture}
         onSelectPaint={(paint) => pickTool(paint ? { type: 'paint', ...paint } : SELECT_TOOL)}
+        onPaintHouse={paintHouse}
+        paintToken={paintToken}
         onResetPaint={() => {
           resetWallFinishes()
           setTool(SELECT_TOOL)
@@ -921,6 +1007,12 @@ export function DesignerPage() {
         onSubmit={handleSubmit}
         hasEstimate={estimate !== null}
       />
+
+      <Snackbar open={noRoom} autoHideDuration={4000} onClose={() => setNoRoom(false)}>
+        <Alert severity="info" onClose={() => setNoRoom(false)}>
+          {t('interact.noRoom')}
+        </Alert>
+      </Snackbar>
 
       <Snackbar open={sent} autoHideDuration={5000} onClose={() => setSent(false)}>
         <Alert severity="success" onClose={() => setSent(false)}>

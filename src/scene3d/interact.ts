@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useLayoutEffect, useRef } from 'r
 import * as THREE from 'three'
 import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import type { FixtureKind } from '../drawing/types'
+import type { OpeningUnit } from '../drawing/building3d'
 
 /** One thing a press can open, shut, or switch on and off. */
 export interface Action {
@@ -15,7 +16,19 @@ export interface Action {
   run?: () => void
 }
 
+/** A wall or opening picked up to be moved. */
+export interface Held {
+  kind: 'wall' | 'opening'
+  id: string
+  level: number
+}
+
 export interface Interaction {
+  held?: Held | null
+  /** Starts dragging what is held. */
+  grab?: (event: ThreeEvent<PointerEvent>) => void
+  /** What else a press on a door or window offers while decorating. */
+  editOpening?: (unit: OpeningUnit) => Action[]
   /** Undefined until touched. */
   states: Record<string, boolean>
   /**

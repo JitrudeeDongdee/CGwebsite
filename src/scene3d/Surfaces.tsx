@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import type { ThreeEvent } from '@react-three/fiber'
 import type { SurfacePattern, Surface } from '../drawing/materials'
 import type { WallBox } from '../drawing/building3d'
 import { sharedMaterial, tilesAcross } from './textures'
@@ -32,6 +33,13 @@ export function scaleUv(geometry: THREE.BufferGeometry, u: number, v: number): v
   uv.needsUpdate = true
 }
 
+export interface BoxHandlers {
+  onClick: (event: ThreeEvent<MouseEvent>) => void
+  onPointerDown: (event: ThreeEvent<PointerEvent>) => void
+  onPointerMove: (event: ThreeEvent<PointerEvent>) => void
+  onPointerOut: (event: ThreeEvent<PointerEvent>) => void
+}
+
 /** One box of wall, trim or column, patterned and placed. */
 export function PatternedBox({
   box,
@@ -41,7 +49,9 @@ export function PatternedBox({
   top,
   cast = true,
   receive = true,
+  handlers,
 }: {
+  handlers?: BoxHandlers
   box: WallBox
   pattern: SurfacePattern
   color: string
@@ -104,6 +114,7 @@ export function PatternedBox({
 
   return (
     <mesh
+      {...handlers}
       position={[box.x, box.y, box.z]}
       rotation={[0, -box.angle, 0]}
       geometry={geometry}

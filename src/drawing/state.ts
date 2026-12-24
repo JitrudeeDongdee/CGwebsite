@@ -81,7 +81,7 @@ function resolveEndpoint(
  * their corner. Free-standing columns the user placed by hand have no
  * nodeId and are left alone.
  */
-function syncStructuralColumns(state: DrawingState): DrawingState {
+export function syncStructuralColumns(state: DrawingState): DrawingState {
   const spec = fixtureSpec('column')
   const bound = new Map<string, DrawFixture>()
   const loose: DrawFixture[] = []

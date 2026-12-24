@@ -5,11 +5,16 @@ import { useTheme } from '@mui/material/styles'
 import Menu from '@mui/material/Menu'
 import MenuItem from '@mui/material/MenuItem'
 import Button from '@mui/material/Button'
+import Paper from '@mui/material/Paper'
+import Typography from '@mui/material/Typography'
 import { PieceCard } from '../ui/PieceCard'
 import { Placer } from './Placer'
 import type { FixtureKind } from '../drawing/types'
 import { useTranslation } from 'react-i18next'
-import { InteractionContext, type Action, type Interaction } from './interact'
+import { InteractionContext, type Action, type Held, type Interaction } from './interact'
+import { WallsView, type WallHit } from './Walls'
+import { startSlide } from './slide'
+import { wallNormal, wallRun } from '../drawing/wallEdit'
 import { extend, useFrame, useThree, type ThreeElement } from '@react-three/fiber'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { DrawFixture } from '../drawing/types'
@@ -920,6 +925,22 @@ export interface ShownPiece {
   id: string
 }
 
+/** The part of the options that is paint. */
+export type WallLook = Pick<Building3DOptions, 'wall' | 'wallColor' | 'insideColor'>
+
+export interface WallEditing {
+  /** Something is in hand for the walls, so a press uses it. */
+  armed: 'paint' | 'opening' | null
+  onPaint: (hit: WallHit, wallIds: string[]) => void
+  onOpening: (hit: WallHit) => void
+  onSlideStart: (level: number) => void
+  onSlide: (kind: Held['kind'], id: string, metres: number) => void
+  onSlideEnd: () => void
+  onRemove: (kind: Held['kind'], id: string, level: number) => void
+  /** Opens the colours, to paint walls one at a time. */
+  onPickColour: () => void
+}
+
 export function Scene3D({
   shown = null,
   floors,
@@ -935,9 +956,12 @@ export function Scene3D({
   placing,
   onPlace,
   houseToken = 0,
+  edit,
 }: {
   /** The camera opens on this piece, and it is marked. */
   shown?: ShownPiece | null
+  /** Set while decorating. Without it walls and openings are only to look at. */
+  edit?: WallEditing
   /** Changes with the house on screen, which starts with everything shut. */
   houseToken?: number
   /** One entry per storey, ground floor first — each with its own plan. */
@@ -970,11 +994,20 @@ export function Scene3D({
   const [states, setStates] = useState<Record<string, boolean>>({})
   const [menu, setMenu] = useState<{ actions: Action[]; at: { x: number; y: number }; piece?: FixtureKind } | null>(null)
   const [house, setHouse] = useState(houseToken)
+  const [held, setHeld] = useState<Held | null>(null)
+  /**
+   * The middle of the house as it opened. Kept while it is changed: worked
+   * out afresh, moving one wall would shift the whole house under the camera.
+   */
+  const [anchor, setAnchor] = useState<{ centre: [number, number, number]; span: number } | null>(null)
   if (house !== houseToken) {
     setHouse(houseToken)
     setStates({})
     setMenu(null)
+    setHeld(null)
+    setAnchor(null)
   }
+  if (held && (!edit || edit.armed || placing)) setHeld(null)
   const toggle = useCallback(({ id, initially = false, run }: Action) => {
     if (run) run()
     else setStates((now) => ({ ...now, [id]: !(now[id] ?? initially) }))
@@ -992,18 +1025,86 @@ export function Scene3D({
     () => ({
       states,
       press: (actions, at, piece) => {
-        if (placing || performance.now() - placedAt.current < 400) return
+        if (placing || edit?.armed || performance.now() - placedAt.current < 400) return
         if (actions.length === 1 && !piece) toggle(actions[0])
         else setMenu({ actions, at, piece })
       },
+      held,
+      grab: (event) => {
+        if (!edit || !held) return
+        const state = floors[held.level]?.state
+        const wallId =
+          held.kind === 'wall' ? held.id : state?.openings.find((one) => one.id === held.id)?.wallId
+        const normal = state && wallId ? wallNormal(state, wallId) : null
+        if (!normal) return
+        // A wall moves square to itself, an opening along it.
+        const axis = held.kind === 'wall' ? { x: normal.x, z: normal.y } : { x: normal.y, z: -normal.x }
+        edit.onSlideStart(held.level)
+        startSlide({
+          event,
+          axis,
+          orbit: orbitRef.current,
+          step: 0.1,
+          onMove: (metres) => edit.onSlide(held.kind, held.id, metres),
+          onEnd: edit.onSlideEnd,
+        })
+      },
+      editOpening: edit
+        ? (unit) => {
+            const what = unit.kind === 'window' ? 'Window' : 'Door'
+            const move: Action[] = unit.fullWall
+              ? []
+              : [
+                  {
+                    id: `${unit.id}-move`,
+                    open: `move${what}`,
+                    shut: `move${what}`,
+                    run: () => setHeld({ kind: 'opening', id: unit.openingId, level: unit.level }),
+                  },
+                ]
+            return [
+              ...move,
+              {
+                id: `${unit.id}-remove`,
+                open: `remove${what}`,
+                shut: `remove${what}`,
+                run: () => edit.onRemove('opening', unit.openingId, unit.level),
+              },
+            ]
+          }
+        : undefined,
     }),
-    [states, toggle, placing],
+    [states, toggle, placing, edit, held, floors],
   )
   const orbitRef = useRef<OrbitControls>(null)
   const building = useMemo(() => buildBuilding3D(floors), [floors])
+
+  const pressWall = (hit: WallHit, at: { x: number; y: number }) => {
+    const state = floors[hit.level]?.state
+    if (!edit || !state || placing || performance.now() - placedAt.current < 400) return
+    if (edit.armed === 'opening') return edit.onOpening(hit)
+    if (edit.armed === 'paint') {
+      const { exteriorWallIds } = floors[hit.level]
+      // From outside a straight wall is one wall, however many rooms meet it.
+      const ids =
+        hit.exterior && hit.face === 'outside'
+          ? wallRun(state, hit.wallId, (wall) => exteriorWallIds.has(wall.id))
+          : [hit.wallId]
+      return edit.onPaint(hit, ids)
+    }
+    const act = (open: string, run: () => void): Action => ({ id: open, open, shut: open, run })
+    setMenu({
+      at,
+      actions: [
+        act('paintWall', edit.onPickColour),
+        act('moveWall', () => setHeld({ kind: 'wall', id: hit.wallId, level: hit.level })),
+        act('removeWall', () => edit.onRemove('wall', hit.wallId, hit.level)),
+      ],
+    })
+  }
   const storeys = Math.max(1, floors.length)
 
-  const centre = useMemo<[number, number, number]>(
+  const middle = useMemo<[number, number, number]>(
     () =>
       building.bounds
         ? [
@@ -1015,12 +1116,15 @@ export function Scene3D({
     [building],
   )
 
-  const span = building.bounds
+  const reach = building.bounds
     ? Math.max(
         building.bounds.maxX - building.bounds.minX,
         building.bounds.maxZ - building.bounds.minZ,
       )
     : 10
+  if (!anchor && building.bounds) setAnchor({ centre: middle, span: reach })
+  const centre = anchor?.centre ?? middle
+  const span = anchor?.span ?? reach
 
   const { eaves } = building
   const { night } = options
@@ -1236,22 +1340,15 @@ export function Scene3D({
           />
         )}
         <Cutaway active={!options.showRoof}>
-          {building.walls.map((box) => {
-            // A painted wall wins over the house default, field by field, so
-            // brushing one elevation does not drag the rest with it.
-            const material = (box.finish?.material ?? options.wall) as WallMaterial
-            return (
-              <PatternedBox
-                key={box.id}
-                box={box}
-                pattern={
-                  box.finish?.material ? WALL_FINISH[material].pattern : wallPattern
-                }
-                color={box.finish?.color ?? options.wallColor}
-                insideColor={box.finish?.insideColor ?? options.insideColor}
-              />
-            )
-          })}
+          <WallsView
+            boxes={building.walls}
+            openings={building.openings}
+            floors={floors.map((floor) => floor.state)}
+            look={options}
+            centre={centre}
+            onPress={edit ? pressWall : undefined}
+            whole={edit?.armed === 'paint'}
+          />
 
           {building.trim.map((box) => (
             <PatternedBox key={box.id} box={box} pattern="paint" color={TRIM_SURFACE.color} />
@@ -1346,6 +1443,30 @@ export function Scene3D({
             </Button>
           ))}
         </PieceCard>
+      )}
+      {held && (
+        <Paper
+          sx={{
+            position: 'absolute',
+            top: { xs: 190, md: 16 },
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 4,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            pl: 2,
+            pr: 1,
+            py: 0.5,
+            width: 'max-content',
+            maxWidth: 'calc(100% - 24px)',
+          }}
+        >
+          <Typography variant="body2">{t(held.kind === 'wall' ? 'interact.dragWall' : 'interact.dragOpening')}</Typography>
+          <Button size="small" variant="contained" onClick={() => setHeld(null)} sx={{ flexShrink: 0 }}>
+            {t('dock.done')}
+          </Button>
+        </Paper>
       )}
       <Menu
         open={menu !== null && !menu.piece}
