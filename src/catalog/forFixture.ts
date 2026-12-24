@@ -5,17 +5,19 @@ import type { Product } from './types'
 /**
  * What the shop would call each piece. A product is matched by its Thai name,
  * so one added in the back office shows up on its piece by itself: a product
- * named "โซฟา 3 ที่นั่ง" is offered on every sofa. A piece that is missing here
- * is not something the shop sells (a wall, a hedge, stairs). Of two that fit a
- * product equally well, the first is the one shown.
+ * named "โซฟา 3 ที่นั่ง" is offered on every sofa. The longest word in the name
+ * decides, so "โซฟานอกบ้าน" goes to the terrace and not to the living room;
+ * pieces to be offered the same product need the same word. A piece that is
+ * missing here is not something the shop sells (a wall, a hedge, stairs). Of
+ * two that fit a product equally well, the first is the one shown.
  */
 const WORDS: Partial<Record<FixtureKind, string[]>> = {
   sofa: ['โซฟา'],
   sofaL: ['โซฟา'],
   coffeeTable: ['โต๊ะกลาง'],
-  table: ['โต๊ะ'],
-  diningRound: ['โต๊ะอาหาร', 'โต๊ะกินข้าว'],
   diningSet: ['โต๊ะอาหาร', 'โต๊ะกินข้าว'],
+  diningRound: ['โต๊ะอาหาร', 'โต๊ะกินข้าว'],
+  table: ['โต๊ะอาหาร', 'โต๊ะกินข้าว', 'โต๊ะ'],
   chair: ['เก้าอี้'],
   armchair: ['เก้าอี้นวม', 'อาร์มแชร์'],
   desk: ['โต๊ะทำงาน'],
@@ -26,8 +28,14 @@ const WORDS: Partial<Record<FixtureKind, string[]>> = {
   closet: ['ตู้เสื้อผ้า'],
   nightstand: ['โต๊ะข้างเตียง', 'ตู้ข้างเตียง'],
   kitchen: ['ชุดครัว', 'ครัวบิลต์อิน'],
-  counter: ['ชุดครัว'],
-  island: ['ชุดครัว', 'เกาะครัว'],
+  counter: ['ชุดครัว', 'ครัวบิลต์อิน'],
+  island: ['ชุดครัว', 'ครัวบิลต์อิน', 'เกาะครัว'],
+  vanity: ['อ่างล้างหน้า'],
+  sink: ['อ่างล้างหน้า'],
+  toilet: ['โถสุขภัณฑ์', 'โถส้วม', 'ชักโครก'],
+  shower: ['ฝักบัว', 'ตู้อาบน้ำ'],
+  bathtub: ['อ่างอาบน้ำ'],
+  plantPot: ['ไม้กระถาง', 'กระถางต้นไม้'],
   rug: ['พรม'],
   floorLamp: ['โคมไฟตั้งพื้น', 'โคมไฟ'],
   tv: ['ทีวี', 'โทรทัศน์'],
@@ -36,9 +44,9 @@ const WORDS: Partial<Record<FixtureKind, string[]>> = {
   solar: ['โซล่าเซลล์', 'โซลาร์เซลล์', 'โซลาร์'],
   lounger: ['เตียงอาบแดด'],
   outdoorSofa: ['โซฟานอกบ้าน', 'โซฟาสนาม'],
-  outdoorChair: ['เก้าอี้สนาม'],
-  outdoorTable: ['โต๊ะสนาม'],
-  outdoorDining: ['โต๊ะสนาม'],
+  outdoorChair: ['เก้าอี้นอกบ้าน', 'เก้าอี้นั่งเล่นนอกบ้าน', 'เก้าอี้สนาม'],
+  outdoorDining: ['โต๊ะอาหารนอกบ้าน', 'โต๊ะสนาม'],
+  outdoorTable: ['โต๊ะเตี้ยนอกบ้าน', 'โต๊ะกลางนอกบ้าน', 'โต๊ะนอกบ้าน', 'โต๊ะสนาม'],
   bbq: ['เตาบาร์บีคิว', 'เตาปิ้งย่าง'],
 }
 
@@ -54,16 +62,8 @@ function isPiece({ category, name }: Product): boolean {
   return (category === 'furniture' || category === 'electronics') && !SERVICE.test(name.th)
 }
 
-export interface HouseWithPiece {
-  template: PlanTemplate
-  kind: FixtureKind
-}
-
-/**
- * Every sample house with this product in it.
- * "โต๊ะอาหาร" is a dining table, not just any table, so the longest name wins.
- */
-export function housesWith(product: Product): HouseWithPiece[] {
+/** The pieces a product stands for: "โต๊ะอาหาร" is a dining table, not just any table. */
+function kindsOf(product: Product): FixtureKind[] {
   if (!isPiece(product)) return []
   const fits = (Object.entries(WORDS) as [FixtureKind, string[]][])
     .map(([kind, words]) => ({
@@ -71,9 +71,18 @@ export function housesWith(product: Product): HouseWithPiece[] {
       fit: Math.max(0, ...words.filter((word) => product.name.th.includes(word)).map((word) => word.length)),
     }))
     .filter(({ fit }) => fit > 0)
-  if (fits.length === 0) return []
   const best = Math.max(...fits.map(({ fit }) => fit))
-  const kinds = fits.filter(({ fit }) => fit === best).map(({ kind }) => kind)
+  return fits.filter(({ fit }) => fit === best).map(({ kind }) => kind)
+}
+
+export interface HouseWithPiece {
+  template: PlanTemplate
+  kind: FixtureKind
+}
+
+/** Every sample house with this product in it. */
+export function housesWith(product: Product): HouseWithPiece[] {
+  const kinds = kindsOf(product)
   return PLAN_TEMPLATES.flatMap((template) => {
     const floors = templateFloors(template)
     const kind = kinds.find((one) => fixturePlace(floors, one))
@@ -83,11 +92,8 @@ export function housesWith(product: Product): HouseWithPiece[] {
 
 /** Products to offer on a piece, best sellers first. */
 export function productsFor(kind: FixtureKind, products: Product[]): Product[] {
-  const words = WORDS[kind] ?? []
   return products
-    .filter(
-      (product) => isPiece(product) && words.some((word) => product.name.th.includes(word)),
-    )
+    .filter((product) => kindsOf(product).includes(kind))
     .sort((a, b) => Number(b.bestSeller ?? false) - Number(a.bestSeller ?? false))
     .slice(0, 4)
 }

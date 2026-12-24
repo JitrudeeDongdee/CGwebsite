@@ -1826,7 +1826,11 @@ The full SOP is a Claude doc of the owner's (link in Claude's project memory). I
 - Every sample house has a product page, and every piece of furniture or appliance in it has a product. Never an invented price or photo.
 - Every house states its style, storeys, bedrooms, bathrooms and how many people it suits.
 - Every new piece goes in the decorate menu (model picture, Thai and English names, search words) and can be placed, moved, turned and removed.
-- **Open on 24 Dec**: gallery cards lack bathrooms and storeys; most pieces in the modern house have no product; the six that do have no price.
+- **Open on 24 Dec**: gallery cards lack bathrooms and storeys; the house's furniture has products now, nearly all without a price.
+- **Pieces and products (2026-12-24)**: all 26 kinds of furniture, bathroom fittings, terrace furniture and appliances in the modern house open a card that
+  links to their product, pressed one by one in 3D. The longest word of `WORDS` found in a product's Thai name decides its pieces, in both directions, so
+  an outdoor sofa is no longer offered on the indoor one. Pieces that should share a product (kitchen, counter, island) must list the same word.
+- Pool, planting, garden lights, paving, fence, stairs and balconies open no card: the owner has not said whether they are for sale.
 
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
