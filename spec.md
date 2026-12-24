@@ -941,6 +941,8 @@ migration still loads and edits products (the new controls just do nothing until
   `start`/`end` is an open bound, so no dates = always on; it only shows while active (`discountActive`).
   `catalog/pricing.ts` is the one place the rules live (`applyDiscount`, `discountBadge`, `productPriceView`,
   `variantPriceView`); cards/detail show the original struck through + the sale price + a `-10%`/`-฿N` chip.
+  A quote-only product shows a price range from its spec rows only when a value opens with the amount ("25 บาท/เมตร");
+  baht inside a sentence is not a price (the solar kit's monthly electricity was shown as one until 2026-12-24).
 - **Variants (รุ่น/ขนาด)** `variants jsonb` = `[{id, name:{th,en}, priceFrom, priceUnit?, images[]}]`, each
   with its own price and photos. The detail page gets a variant picker that swaps the price + main photo;
   cards show a "from" range (lowest price across the product + variants). Empty = single-price product, as before.
@@ -1772,8 +1774,8 @@ Supersedes parts of "3D view - realism pass" and "Sky, reflections and planting"
   fridge, TV, lamps, fire pit, barbecue. The state is the visitor's, never saved, and starts again with another plan.
 - **Furniture shows what the shop sells** (`ui/PieceCard.tsx`, `catalog/forFixture.ts`), only while looking: photo, price and a link in a new tab.
   Matched by words in the product's Thai name within furniture/electronics, so name a new product "โซฟา ..." and it appears on every sofa.
-  No match offers "สอบถามสินค้านี้" (contact form, filled in). Never invent a price. On 24 Dec six kinds match (fridge, AC, solar, kitchen, wardrobe,
-  bed), all without a price, and no sofa is in the shop.
+  No match offers "สอบถามสินค้านี้" (contact form, filled in). Never invent a price. Since 24 Dec nearly every piece in the
+  modern house has a product.
 - **Gallery cards are pictures of the 3D house**: `public/plans/previews/<id>.webp` from `node scripts/make-plan-previews.mjs [id...]` (dev server
   running). Run it again after changing a sample or the look of the scene. A saved plan or a missing picture shows the drawn thumbnail.
 - Measured with the computer idle: 60 fps at 1440x900, about the same as before. A busy computer halves it, so check `uptime` first.
@@ -1827,7 +1829,11 @@ The full SOP is a Claude doc of the owner's (link in Claude's project memory). I
 - Every sample house has a product page, and every piece of furniture or appliance in it has a product. Never an invented price or photo.
 - Every house states its style, storeys, bedrooms, bathrooms and how many people it suits.
 - Every new piece goes in the decorate menu (model picture, Thai and English names, search words) and can be placed, moved, turned and removed.
-- **Open on 24 Dec**: gallery cards lack bathrooms and storeys; most pieces in the modern house have no product; the six that do have no price.
+- **Open on 24 Dec**: gallery cards lack bathrooms and storeys; no real shop prices for the pieces yet (estimates only).
+- **Pieces and products (2026-12-24)**: all 30 kinds of furniture, bathroom fittings, terrace furniture and appliances in the modern house open a card that
+  links to their product, pressed one by one in 3D. The longest word of `WORDS` found in a product's Thai name decides its pieces, in both directions, so
+  an outdoor sofa is no longer offered on the indoor one. Pieces that should share a product (kitchen, counter, island) must list the same word.
+- Pool, planting, garden lights, paving, fence, stairs and balconies open no card: the owner has not said whether they are for sale.
 
 ## Japanese two-storey sample, crossing gables (2026-12-24)
 The second sample house, after two pictures the owner sent (a front photo, and a sheet with the back, side and both floors).
@@ -1972,6 +1978,11 @@ writes only "1200-1500/ด", so the unit is an interpretation). The post's 60-mo
 inverter-warranty promo were deliberately left off as 2022 terms. The cover is the post's rooftop-panel photo
 (960×540), not its promo banner, which carries an old LINE ID. Until the next build the page is served by the
 SPA, not prerendered, and is missing from the sitemap.
+
+**Pieces of the modern house as products (2026-12-24, live data):** `scripts/add-house-pieces.mjs` added 21 (published), and
+`scripts/set-estimated-prices.mjs` filled 24 empty prices at the owner's request. They are rounded from homepro.co.th that day, **not the
+shop's own**, so they read "ขึ้นไป (ราคาประเมิน)" with a "ราคานี้สำหรับ" row. Drop both once a real price goes in. Still without a price:
+built-in kitchen and wardrobe, solar, services and rentals. The details box is hidden on a product with no specs.
 
 **Catalog content as of 2026-09-07:** 21 products and ~20 portfolio projects plus 9 community items, all imported from the owner's Facebook posts through `import-from-post.mjs`.
 

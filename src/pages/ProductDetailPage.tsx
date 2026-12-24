@@ -156,22 +156,24 @@ export function ProductDetailPage() {
           </Stack>
           <ProductBadges product={product} sx={{ mt: 1 }} />
 
-          <Paper elevation={0} sx={{ mt: 2.5, borderRadius: 2, border: 1, borderColor: 'divider' }}>
-            <Typography variant="overline" color="text.secondary" sx={{ px: 2, pt: 1.5, display: 'block' }}>
-              {t('mkt.catalog.specsHead')}
-            </Typography>
-            <Box sx={{ px: 2, pb: 1 }}>
-              {product.specs.map((s, i) => (
-                <Box key={i}>
-                  {i > 0 && <Divider />}
-                  <Stack direction="row" sx={{ justifyContent: 'space-between', py: 1 }}>
-                    <Typography variant="body2" color="text.secondary">{L(s.label)}</Typography>
-                    <Typography variant="body2" sx={{ fontWeight: 500 }}>{L(s.value)}</Typography>
-                  </Stack>
-                </Box>
-              ))}
-            </Box>
-          </Paper>
+          {product.specs.length > 0 && (
+            <Paper elevation={0} sx={{ mt: 2.5, borderRadius: 2, border: 1, borderColor: 'divider' }}>
+              <Typography variant="overline" color="text.secondary" sx={{ px: 2, pt: 1.5, display: 'block' }}>
+                {t('mkt.catalog.specsHead')}
+              </Typography>
+              <Box sx={{ px: 2, pb: 1 }}>
+                {product.specs.map((s, i) => (
+                  <Box key={i}>
+                    {i > 0 && <Divider />}
+                    <Stack direction="row" sx={{ justifyContent: 'space-between', py: 1 }}>
+                      <Typography variant="body2" color="text.secondary">{L(s.label)}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 500 }}>{L(s.value)}</Typography>
+                    </Stack>
+                  </Box>
+                ))}
+              </Box>
+            </Paper>
+          )}
 
           <Stack direction="row" spacing={1.5} sx={{ mt: 3, flexWrap: 'wrap', gap: 1.5 }}>
             {isHouse ? (
