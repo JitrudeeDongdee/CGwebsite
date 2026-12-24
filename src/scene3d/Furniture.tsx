@@ -679,7 +679,7 @@ export function FurnitureView({
       {state.fixtures
         // Columns are drawn by the building, and a floor void is a hole in
         // the slab rather than a thing standing on it.
-        .filter(({ kind }) => isStair(kind) || ((furniture || fixtureSpec(kind).group === 'garden') && !isBalcony(kind) && kind !== 'column' && kind !== 'floorVoid'))
+        .filter(({ kind }) => isStair(kind) || kind === 'skylight' || ((furniture || fixtureSpec(kind).group === 'garden') && !isBalcony(kind) && kind !== 'column' && kind !== 'floorVoid'))
         .map((fixture) => {
           const place = rest(fixture)
           if (place === null) return null
