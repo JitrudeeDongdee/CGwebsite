@@ -1,5 +1,5 @@
 /**
- * Starting prices for the furniture and appliances in the modern house, shown
+ * Starting prices for the furniture and appliances in the sample houses, shown
  * as "ขึ้นไป (ราคาประเมิน)". The owner asked for them on 24 Dec 2026 until the
  * shop's own prices are in. They are rounded from homepro.co.th listings of that
  * day, near the lower end or the middle of comparable models.
@@ -37,6 +37,9 @@ const PRICES = [
   ['bed-frame', 9990, '5 ฟุต ไม่รวมที่นอน', '5 ft, mattress not included'],
   ['refrigerator', 10490, '2 ประตู ประมาณ 9 คิว', '2 doors, about 9 cu ft'],
   ['air-conditioner', 18990, '12,000 BTU อินเวอร์เตอร์ ไม่รวมติดตั้ง', '12,000 BTU inverter, installation not included'],
+  ['tatami', 3990, '180 x 200 ซม.', '180 x 200 cm'],
+  ['shoe-cabinet', 3890, 'กว้างประมาณ 76 ซม.', 'About 76 cm wide'],
+  ['washing-machine', 12990, 'ฝาหน้า 12 กก. ไม่รวมติดตั้ง', 'Front load, 12 kg, installation not included'],
 ]
 
 const write = process.argv.includes('--write')
