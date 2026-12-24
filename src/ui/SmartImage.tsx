@@ -42,7 +42,9 @@ export function SmartImage({
   /** `sizes` for the `srcSet` above — the slot's rendered width per breakpoint. */
   sizes?: string
 }) {
-  const [failed, setFailed] = useState(false)
+  // Which address failed, not whether one did: a product's photo arrives after
+  // the page, and must be tried even if the stand-in before it was missing.
+  const [failed, setFailed] = useState<string>()
   const [loaded, setLoaded] = useState(false)
   // An absolute URL (Supabase Storage) is used as-is; a bare path is relative
   // to the deployed base, the way files in public/ have always been.
@@ -55,7 +57,7 @@ export function SmartImage({
     if (el && el.complete && el.naturalWidth > 0) setLoaded(true)
   }, [])
 
-  if (!full || failed) return <>{fallback}</>
+  if (!full || failed === full) return <>{fallback}</>
 
   return (
     <Box sx={{ position: 'relative', width: '100%', height: '100%' }}>
@@ -86,7 +88,7 @@ export function SmartImage({
         fetchPriority={eager ? 'high' : undefined}
         decoding="async"
         onLoad={() => setLoaded(true)}
-        onError={() => setFailed(true)}
+        onError={() => setFailed(full)}
         sx={{
           width: '100%', height: '100%', objectFit: 'cover', display: 'block',
           // Fade in over the shimmer once decoded.

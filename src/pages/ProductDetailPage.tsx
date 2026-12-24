@@ -12,8 +12,8 @@ import Link from '@mui/material/Link'
 import { useProduct, useProjectsForProduct } from '../catalog/CatalogProvider'
 import { CATEGORY_META } from '../catalog/categories'
 import { CatalogImage } from '../catalog/CatalogImage'
-import { houseWith } from '../catalog/forFixture'
-import { HouseModelCard } from '../catalog/HouseModelCard'
+import { housesWith } from '../catalog/forFixture'
+import { HouseModelCard, HousesWithPiece } from '../catalog/HouseModelCard'
 import { projectImagePath, projectPath } from '../catalog/images'
 import { productImagePath } from '../catalog/images'
 import { useLocalized } from '../catalog/useLocalized'
@@ -73,8 +73,6 @@ export function ProductDetailPage() {
   const isHouse = product.category === 'house'
   // A house whose slug is a designer sample's id is that sample.
   const template = isHouse ? PLAN_TEMPLATES.find((plan) => plan.id === product.slug) : undefined
-  /** For anything else: a sample house it stands in, opened on that piece. */
-  const inHouse = houseWith(product)
   const designPath = template ? `/design/t/${template.id}` : '/design'
 
   // Variants: the chosen one drives the price and the main photo. With none, the
@@ -106,16 +104,7 @@ export function ProductDetailPage() {
               body={t('mkt.catalog.model3dBody')}
             />
           )}
-          {inHouse && (
-            <HouseModelCard
-              planId={inHouse.template.id}
-              to={`${designPath}/t/${inHouse.template.id}?show=${inHouse.kind}`}
-              title={t('mkt.catalog.inHouseTitle', { name: L(product.name) })}
-              body={t('mkt.catalog.inHouseBody', {
-                house: `${t(inHouse.template.nameKey)} ${inHouse.template.width}×${inHouse.template.depth}`,
-              })}
-            />
-          )}
+          <HousesWithPiece houses={housesWith(product)} name={L(product.name)} />
         </Stack>
 
         <Box>
