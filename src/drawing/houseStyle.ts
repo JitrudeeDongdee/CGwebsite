@@ -1,4 +1,10 @@
-import type { FrameMaterial, RoofMaterial, WallMaterial } from './materials'
+import {
+  ROOF_FINISH,
+  WALL_FINISH,
+  type FrameMaterial,
+  type RoofMaterial,
+  type WallMaterial,
+} from './materials'
 import type { EavesDepth, RoofPitch, RoofShape } from './roof'
 
 /**
@@ -23,6 +29,37 @@ export interface HouseFinish {
   /** How far the house stands off the ground, and whether it has sheers. */
   raise?: 'none' | 'low' | 'high'
   curtains?: boolean
+}
+
+/** What a plan with no finish of its own wears: on its card, and once opened. */
+export const DEFAULT_FINISH = {
+  roof: 'gable',
+  pitch: 'medium',
+  eaves: 'normal',
+  roofMaterial: 'tile',
+  roofColor: ROOF_FINISH.tile.defaultColor,
+  wall: 'plaster',
+  wallColor: WALL_FINISH.plaster.defaultColor,
+  gableWall: undefined,
+  gableColor: undefined,
+  frame: 'aluminium',
+} as const satisfies HouseFinish
+
+/**
+ * The style a house reads as, for its name: i18n key `houseStyle.<this>`.
+ *
+ * Worked out from the finish rather than written on each plan, so a plan
+ * somebody saved or dropped in gets one too, and it cannot disagree with the
+ * house that opens.
+ */
+export function styleOf(finish?: HouseFinish): 'modern' | 'nordic' | 'thai' | 'cabin' {
+  const look = { ...DEFAULT_FINISH, ...finish }
+  if (look.roof === 'flat' || look.roof === 'shed') return 'modern'
+  if (look.roof === 'hip') return 'thai'
+  if (look.eaves === 'flush') return 'nordic'
+  if (look.wall === 'wood') return 'cabin'
+  // A gable under tiles is the ordinary Thai house; under metal, a modern one.
+  return look.roofMaterial === 'metal' ? 'modern' : 'thai'
 }
 
 export interface HouseStyle {

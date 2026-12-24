@@ -1,5 +1,6 @@
 import * as THREE from 'three'
 import { PATTERN_SPEC, type SurfacePattern } from '../drawing/materials'
+import { PHOTO_SURFACES } from './photoSurfaces'
 
 /**
  * Draws every surface pattern in `PATTERN_SPEC` onto a canvas, and builds the
@@ -11,6 +12,10 @@ import { PATTERN_SPEC, type SurfacePattern } from '../drawing/materials'
  * someone else's brickwork is still someone else's brickwork. A drawn pattern
  * is a few kB of code, tiles seamlessly by construction, and tints to any
  * colour because it is drawn in greys that the material's `color` multiplies.
+ *
+ * Most now have a CC0 photograph too (`photoSurfaces.ts`). The drawing is what
+ * the view OPENS with, and what stays if the photo never arrives; the photo is
+ * fetched only for the patterns the house on screen wears, and swapped in.
  */
 
 export type { SurfacePattern }
@@ -504,6 +509,41 @@ export function patternTextures(pattern: SurfacePattern): {
   return made
 }
 
+const photographed = new Set<SurfacePattern>()
+
+/**
+ * Swaps the drawing for the photograph once that has loaded.
+ *
+ * Into the SAME textures, so every material wearing the pattern changes and
+ * none has to be compiled again.
+ */
+function loadPhoto(pattern: SurfacePattern): void {
+  const photo = PHOTO_SURFACES[pattern]
+  if (!photo || photographed.has(pattern)) return
+  photographed.add(pattern)
+
+  const spec = PATTERN_SPEC[pattern]
+  const { map, bump } = patternTextures(pattern)
+  const base = `${import.meta.env.BASE_URL}textures/${pattern}`
+  const loader = new THREE.ImageLoader()
+  Promise.all([loader.loadAsync(`${base}.webp`), loader.loadAsync(`${base}-bump.webp`)])
+    .then(([colour, relief]) => {
+      for (const [texture, image] of [[map, colour], [bump, relief]] as const) {
+        // The size on the GPU is fixed at first upload, so let that one go.
+        texture.dispose()
+        texture.image = image
+        // The UVs count tiles of the DRAWING, which may cover a different area.
+        texture.repeat.set(spec.tileU / photo.size, spec.tileV / photo.size)
+        texture.needsUpdate = true
+      }
+      map.anisotropy = 8
+    })
+    .catch(() => {
+      // Offline or blocked: the drawing stays. Asked again next time.
+      photographed.delete(pattern)
+    })
+}
+
 /**
  * The sky, drawn once as a vertical gradient: zenith blue down through a pale
  * horizon to the warm ground bounce below it.
@@ -674,6 +714,7 @@ export function sharedMaterial(
   })
 
   materials.set(key, material)
+  loadPhoto(pattern)
   return material
 }
 

@@ -1623,8 +1623,7 @@ stay put. Supersedes "the toolbar stands against the dock" above.
   toolbar takes is in `src/ui/toolbarSpace.ts`; the dock sizes itself from it. On a narrow phone on its side the
   storeys go in the view card instead.
 - **Shut, the plan gallery is one icon** (`RailButton`, the same as a dock category) fixed in the bottom-left
-  corner, wherever the open panel was moved to; opening it brings back the panel's own place and size. Upload
-  and download are in the open panel. Below 720px it is still the bar along the bottom.
+  corner, wherever the open panel was moved to; opening it brings back the panel's own place and size. Below 720px it is still the bar along the bottom.
 - **Every menu shows its name** in the same `subtitle2` heading: มุมมอง (view card), เครื่องมือ (toolbar), the
   gallery title, and ตกแต่ง (the dock), whose open category is named below it, or beside it on a phone. Below 720px the view card is the same card. Only exception: a narrow
   phone lying on its side (440px tall or less), where the toolbar has no height for a name.
@@ -1682,6 +1681,28 @@ Supersedes "a new storey is a deep COPY" (2026-11-13): a full copy was indisting
 - 3D for every plan: slabs follow each storey's own outline and have an underside, outside corners are filled, daytime
   shade is lighter (hemisphere 0.3 to 0.55). `HouseFinish` can set `raise` and `curtains`, else a sample gets the defaults.
 - Not in the price: balconies, stairs, garage door extras. The garage's area is counted like a room's.
+
+## House style in front of every plan's name; file buttons in the toolbar (2026-12-24)
+- **`styleOf(finish)`** (`drawing/houseStyle.ts`) works the style out from the finish: modern, nordic, thai, cabin (`houseStyle.*`).
+  Never written on a plan, so saved and drop-in plans get one too. Names in `templates.*` no longer repeat the style.
+- **`DEFAULT_FINISH`**: a sample with no finish of its own now opens in it. It used to keep the last house's finish, so a
+  card showing a tiled house could open black. An uploaded file still keeps the finish on screen.
+- **Search in the gallery** (`PlanSearch`, `planFilter.ts`): one text box plus style, bedrooms and people. `planFacts` reads the last two
+  off the plan: a bedroom is a room with a bed and no kitchen; a single bed sleeps 1, a double 2. The number of people is an
+  estimate from the beds drawn, not a company rule. A plan with no beds (shop, sala, the Chaiyaphum draft) has no number.
+- **Upload and download moved from the gallery to the toolbar**, by the save button (`usePlanFiles`); a small lock shows until
+  signed in. On a phone they sit on the toolbar's name line. Undo/redo and zoom are side by side, so the bar got shorter;
+  `toolbarSpace.ts` follows.
+
+## Photographed surfaces in 3D (2026-12-24)
+Supersedes "Textures are DRAWN IN CODE, not loaded as images" (2026-11-07) for 11 of the 15 patterns.
+- **Source: Poly Haven, CC0** (free commercially, no credit required). iStock needs a purchase and Magnific's free tier a visible
+  credit, so neither is used. Only add photos under a licence like CC0.
+- `public/textures/<pattern>.webp` + `<pattern>-bump.webp`, made by `scripts/make-textures.py` (its header says how; the originals are
+  not in git). Each photo is divided by its own average colour, so the colour the customer picks still decides the result.
+- `scene3d/photoSurfaces.ts` lists the patterns and the metres one photo covers. The view opens with the code-drawn pattern
+  and swaps the photo into the same texture once loaded; only patterns on screen are fetched; if one fails the drawing stays.
+- Still drawn: paint, fibre cement, metal roof, concrete deck.
 
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.

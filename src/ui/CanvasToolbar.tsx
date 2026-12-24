@@ -18,6 +18,9 @@ import CenterFocusStrong from '@mui/icons-material/CenterFocusStrong'
 import ZoomIn from '@mui/icons-material/ZoomIn'
 import ZoomOut from '@mui/icons-material/ZoomOut'
 import Save from '@mui/icons-material/Save'
+import UploadFile from '@mui/icons-material/UploadFile'
+import Download from '@mui/icons-material/Download'
+import Lock from '@mui/icons-material/Lock'
 import type { ToolMode } from '../drawing/tools'
 
 interface CanvasToolbarProps {
@@ -31,6 +34,8 @@ interface CanvasToolbarProps {
   /** Scales the plan view about its centre. */
   onZoom: (factor: number) => void
   onSave: () => void
+  /** A plan in from a file, and out to one. `locked` until signed in. */
+  files: { upload: () => void; download: () => void; locked: boolean }
   /** True while a save is in flight, so the button cannot be double-fired. */
   saving?: boolean
   canUndo: boolean
@@ -60,6 +65,7 @@ export function CanvasToolbar({
   fitLabel,
   onZoom,
   onSave,
+  files,
   saving,
   canUndo,
   canRedo,
@@ -79,6 +85,46 @@ export function CanvasToolbar({
       sx={lying ? { mx: 0.25 } : { my: tight ? 0 : 0.25 }}
     />
   )
+
+  const fitButton = (
+    <Tooltip placement={tip} title={fitLabel ?? t('tools.fit')}>
+      <IconButton size="small" onClick={onFit}>
+        <CenterFocusStrong fontSize="small" />
+      </IconButton>
+    </Tooltip>
+  )
+  const fileButtons = (
+    <Pair>
+      {[
+        { label: t('gallery.upload'), Icon: UploadFile, onClick: files.upload },
+        { label: t('gallery.download'), Icon: Download, onClick: files.download },
+      ].map(({ label, Icon, onClick }) => {
+        const name = files.locked ? `${label} (${t('gallery.signIn')})` : label
+        return (
+          <Tooltip key={label} placement={tip} title={name}>
+            <IconButton size="small" onClick={onClick} aria-label={name} color="primary">
+              <Icon fontSize="small" />
+              {files.locked && (
+                <Lock
+                  sx={{
+                    position: 'absolute',
+                    right: 0,
+                    bottom: 1,
+                    fontSize: 11,
+                    color: 'text.secondary',
+                    bgcolor: 'background.paper',
+                    borderRadius: '50%',
+                  }}
+                />
+              )}
+            </IconButton>
+          </Tooltip>
+        )
+      })}
+    </Pair>
+  )
+  // Lying under its own name, the bar has no width left but the name's line does.
+  const filesByName = lying && !row && !tight
 
   return (
     <Paper
@@ -101,9 +147,19 @@ export function CanvasToolbar({
       >
       {/* No height to spare for a name on a phone lying on its side. */}
       {!tight && (
-        <Typography variant="subtitle2" noWrap sx={{ px: 0.75, py: 0.25 }}>
-          {t('tools.title')}
-        </Typography>
+        <Box
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            alignSelf: filesByName ? 'stretch' : undefined,
+          }}
+        >
+          <Typography variant="subtitle2" noWrap sx={{ px: 0.75, py: 0.25 }}>
+            {t('tools.title')}
+          </Typography>
+          {filesByName && fileButtons}
+        </Box>
       )}
       <Box
         sx={{
@@ -140,6 +196,7 @@ export function CanvasToolbar({
       </>
       )}
 
+      <Pair>
       <Tooltip placement={tip} title={t('contextMenu.undo')}>
         <span>
           <IconButton size="small" disabled={!canUndo} onClick={onUndo}>
@@ -154,14 +211,12 @@ export function CanvasToolbar({
           </IconButton>
         </span>
       </Tooltip>
-      <Tooltip placement={tip} title={fitLabel ?? t('tools.fit')}>
-        <IconButton size="small" onClick={onFit}>
-          <CenterFocusStrong fontSize="small" />
-        </IconButton>
-      </Tooltip>
+      </Pair>
+      {lying && fitButton}
 
       {divider}
 
+      <Pair>
       <Tooltip placement={tip} title={t('tools.zoomOut')}>
         <IconButton size="small" onClick={() => onZoom(1.25)}>
           <ZoomOut fontSize="small" />
@@ -172,6 +227,8 @@ export function CanvasToolbar({
           <ZoomIn fontSize="small" />
         </IconButton>
       </Tooltip>
+      </Pair>
+      {!lying && fitButton}
 
       {divider}
 
@@ -182,6 +239,7 @@ export function CanvasToolbar({
           </IconButton>
         </span>
       </Tooltip>
+      {!filesByName && fileButtons}
       </Box>
       </Box>
 
@@ -193,4 +251,9 @@ export function CanvasToolbar({
       )}
     </Paper>
   )
+}
+
+/** Two buttons that belong together, side by side even where the bar stands. */
+function Pair({ children }: { children: ReactNode }) {
+  return <Box sx={{ display: 'flex' }}>{children}</Box>
 }
