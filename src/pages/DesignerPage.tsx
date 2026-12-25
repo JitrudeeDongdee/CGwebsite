@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
 import { ThemeProvider, useTheme } from '@mui/material/styles'
 import CameraswitchIcon from '@mui/icons-material/Cameraswitch'
+import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined'
+import WeekendOutlinedIcon from '@mui/icons-material/WeekendOutlined'
 import RoofingIcon from '@mui/icons-material/Roofing'
 import LightModeIcon from '@mui/icons-material/LightMode'
 import WbTwilightIcon from '@mui/icons-material/WbTwilight'
@@ -24,6 +26,8 @@ import { CanvasContextMenu, type ContextTarget } from '../ui/CanvasContextMenu'
 import { CatalogDock } from '../ui/CatalogDock'
 import { useFloatingLayout } from '../ui/useFloatingLayout'
 import { FloorSwitcher, PanelAction } from '../ui/FloorSwitcher'
+import { RoomPicker } from '../ui/RoomPicker'
+import { firstRoom, houseRooms, type HouseRoom } from '../ui/houseRooms'
 import { FIXED_PANEL } from '../ui/panelFit'
 import { TOOLBAR } from '../ui/toolbarSpace'
 import { wallTypeById } from '../drawing/wallTypes'
@@ -40,6 +44,7 @@ import { planRepository } from '../plans/localStorageRepository'
 import type { Building3DOptions, ShownPiece, WallEditing, WallLook } from '../scene3d/Scene3D'
 import { DEFAULT_FINISH, type HouseFinish } from '../drawing/houseStyle'
 import { WALL_FINISH } from '../drawing/materials'
+import { roomColour } from '../drawing/wallEdit'
 
 /**
  * three.js + r3f + drei is ~570 kB of the designer's chunk, and it is only needed
@@ -131,6 +136,7 @@ export function DesignerPage() {
     resetWallFinishes,
     paintWalls,
     clearPaint,
+    paintRoom,
     slide,
     finishSlide,
     placeOpeningFree,
@@ -173,6 +179,11 @@ export function DesignerPage() {
    * change which plan the next edit lands on.
    */
   const [shownFloor, setShownFloor] = useState<number | null>(null)
+  /**
+   * 3D only: the room being looked into, null from outside. Kept as a spot in
+   * it, so it is still the same room after its walls have been moved.
+   */
+  const [insideAt, setInsideAt] = useState<{ level: number; at: Point; token: number } | null>(null)
   const [shownPiece, setShownPiece] = useState<ShownPiece | null>(null)
   /** False until the 3D view has drawn a frame; the loading cover reads it. */
   const [sceneReady, setSceneReady] = useState(false)
@@ -469,6 +480,7 @@ export function DesignerPage() {
 
   /** A house just picked opens as a house; the drawing is one button away. */
   const showHouse = () => {
+    setInsideAt(null)
     // Looking into the last house, not a choice about this one.
     if (shownPiece) {
       putRoofBack()
@@ -494,13 +506,49 @@ export function DesignerPage() {
 
   const planFiles = usePlanFiles(floors, handleLoadPlanState)
 
+  const allRooms = useMemo(() => houseRooms(floorPlans), [floorPlans])
+  // Gone when the plan no longer has a room there: that is outside again.
+  const room =
+    (insideAt &&
+      allRooms.find((one) => one.level === insideAt.level && pointInPolygon(insideAt.at, one.room.polygon))) ??
+    null
+
+  const goInside = ({ level, room: { polygon, centroid }, name }: HouseRoom) => {
+    const label = name && floorPlans[level].state.roomLabels.find((one) => pointInPolygon(one, polygon))
+    setInsideAt((now) => ({
+      level,
+      at: label ? { x: label.x, y: label.y } : centroid,
+      token: (now?.token ?? 0) + 1,
+    }))
+  }
+  const goOutside = () => {
+    setInsideAt(null)
+    // Off to look at a piece or put one in, not because it was asked for.
+    putRoofBack()
+    setShownFloor(null)
+  }
+
   // Picking a wall type arms draw mode with that thickness.
   // Cutting the stack short is all it takes to look at the lower storeys on
   // their own: the eaves height and the roof footprint are both derived from
   // the floors handed in, so the roof drops onto whatever is now the top.
+  const topShown = room ? room.level : shownFloor
   const shownFloors = useMemo(
-    () => (shownFloor === null ? floorPlans : floorPlans.slice(0, shownFloor + 1)),
-    [floorPlans, shownFloor],
+    () => (topShown === null ? floorPlans : floorPlans.slice(0, topShown + 1)),
+    [floorPlans, topShown],
+  )
+  // Derived, never written to the options: the roof is not off, the visitor
+  // is indoors, and leaving puts everything back by itself.
+  const shownOptions = useMemo(() => (room ? { ...building3d, showRoof: false } : building3d), [building3d, room])
+  const roomPolygon = room?.room.polygon
+  const roomLevel = room?.level
+  const roomToken = insideAt?.token
+  const insideView = useMemo(
+    () =>
+      roomPolygon && roomLevel !== undefined && roomToken !== undefined
+        ? { level: roomLevel, polygon: roomPolygon, token: roomToken }
+        : null,
+    [roomPolygon, roomLevel, roomToken],
   )
 
   // Below this the dock is most of the width, and there is nowhere to move a
@@ -524,10 +572,15 @@ export function DesignerPage() {
     pickTool(kind ? { type: 'fixture', kind } : SELECT_TOOL)
     if (!kind || view !== 'three') return
     const { group } = fixtureSpec(kind)
+    const outdoors = kind === 'solar' || group === 'garden' || group === 'outdoor'
+    if (room) {
+      if (outdoors) goOutside()
+      return
+    }
     if (kind === 'solar') {
       roofLifted.current = false
       setBuilding3d((current) => ({ ...current, showRoof: true }))
-    } else if (group !== 'garden' && group !== 'outdoor' && building3d.showRoof) {
+    } else if (!outdoors && building3d.showRoof) {
       roofLifted.current = true
       setBuilding3d((current) => ({ ...current, showRoof: false }))
     }
@@ -673,14 +726,26 @@ export function DesignerPage() {
       onAdd={(start) => {
         addFloor(start)
         setFitToken((n) => n + 1)
+        setInsideAt(null)
         setShownFloor(null) // in 3D, show the storey just added
       }}
       onRemove={removeFloor}
       mode={view === 'three' ? '3d' : '2d'}
-      shown={shownFloor !== null && shownFloor < floorCount ? shownFloor : null}
-      onShow={setShownFloor}
+      shown={topShown !== null && topShown < floorCount ? topShown : null}
+      onShow={(level) => {
+        if (!room) return setShownFloor(level)
+        if (level === null) return goOutside()
+        const first = firstRoom(allRooms.filter((one) => one.level === level))
+        if (first) goInside(first)
+      }}
     />
   )
+
+  /** Back to the usual view: of the room, or of the house. */
+  const resetCamera = () => {
+    if (room) setInsideAt((now) => now && { ...now, token: now.token + 1 })
+    else setResetToken((n) => n + 1)
+  }
 
   const toolbar = (row?: boolean) => (
     <CanvasToolbar
@@ -690,7 +755,7 @@ export function DesignerPage() {
       onSelectTool={(type) => setTool(type === 'draw' ? DRAW_TOOL : SELECT_TOOL)}
       onUndo={undo}
       onRedo={redo}
-      onFit={() => (view === 'plan' ? setFitToken : setResetToken)((n) => n + 1)}
+      onFit={() => (view === 'plan' ? setFitToken((n) => n + 1) : resetCamera())}
       fitLabel={view === 'plan' ? undefined : t('view.reset')}
       // Named once, on the first save; after that it just saves.
       onSave={() => (planId && planName ? void handleSave(planName) : setNaming(true))}
@@ -735,7 +800,9 @@ export function DesignerPage() {
             !editing
               ? 'interact.hint'
               : tool.type === 'paint'
-                ? 'interact.paint'
+                ? room
+                  ? 'inside.paint'
+                  : 'interact.paint'
                 : tool.type === 'opening'
                   ? 'interact.placeOpening'
                   : 'interact.arrange',
@@ -791,17 +858,47 @@ export function DesignerPage() {
         </Box>
         {view === 'three' && (
           <>
+            {allRooms.length > 0 && (
+              <ToggleButtonGroup
+                exclusive
+                size="small"
+                aria-label={t('inside.title')}
+                value={room ? 'inside' : 'outside'}
+                onChange={(_, next: 'outside' | 'inside' | null) => {
+                  if (next === 'outside') goOutside()
+                  const first = firstRoom(allRooms)
+                  if (next === 'inside' && first) goInside(first)
+                }}
+                sx={{ my: 0.5, '& .MuiToggleButton-root': { py: 0.5, gap: 0.5 } }}
+              >
+                <ToggleButton value="outside">
+                  <HomeOutlinedIcon sx={{ fontSize: 18 }} />
+                  {t('inside.outside')}
+                </ToggleButton>
+                <ToggleButton value="inside">
+                  <WeekendOutlinedIcon sx={{ fontSize: 18 }} />
+                  {t('inside.inside')}
+                </ToggleButton>
+              </ToggleButtonGroup>
+            )}
+            {room ? (
+              <RoomPicker rooms={allRooms} current={room.key} onPick={goInside} line={!roomy} />
+            ) : (
             <PanelAction
               icon={<RoofingIcon sx={{ fontSize: 18 }} />}
               label={t('building3d.cutaway')}
               pressed={!building3d.showRoof}
               onClick={() => setBuilding3d((current) => ({ ...current, showRoof: !current.showRoof }))}
             />
-            <PanelAction
-              icon={<CameraswitchIcon sx={{ fontSize: 18 }} />}
-              label={t('view.reset')}
-              onClick={() => setResetToken((n) => n + 1)}
-            />
+            )}
+            {/* On a phone the toolbar's own button does, and leaves the house room. */}
+            {roomy && (
+              <PanelAction
+                icon={<CameraswitchIcon sx={{ fontSize: 18 }} />}
+                label={t('view.reset')}
+                onClick={resetCamera}
+              />
+            )}
           </>
         )}
         {cramped && floorSwitcher(true)}
@@ -812,7 +909,8 @@ export function DesignerPage() {
           <Suspense fallback={null}>
             <Scene3D
               floors={shownFloors}
-              options={building3d}
+              options={shownOptions}
+              inside={insideView}
               resetToken={resetToken}
               shown={shownPiece}
               houseToken={fitToken}
@@ -844,7 +942,7 @@ export function DesignerPage() {
               is why the canvas sat blank afterwards. */}
           {!layout && (
             // Under the view card: the menus take the whole foot of a phone.
-            <Box sx={{ position: 'absolute', top: 148, left: 12, right: 12, pointerEvents: 'none' }}>{hint3d}</Box>
+            <Box sx={{ position: 'absolute', top: cramped ? 188 : 166, left: 12, right: 12, pointerEvents: 'none' }}>{hint3d}</Box>
           )}
           {!sceneReady && <Scene3DLoading state={state} />}
         </>
@@ -939,8 +1037,33 @@ export function DesignerPage() {
           resetWallFinishes()
           setTool(SELECT_TOOL)
         }}
+        room={
+          view === 'three' && room
+            ? {
+                key: room.key,
+                place: room.place,
+                color: roomColour(
+                  floors[room.level],
+                  room.room.nodeIds,
+                  floorPlans[room.level].exteriorWallIds,
+                  building3d.insideColor,
+                ),
+                onPaint: (hex) => {
+                  selectFloor(room.level)
+                  paintRoom(room.room.nodeIds, hex, building3d.insideColor)
+                },
+              }
+            : null
+        }
         options={building3d}
-        onOptionsChange={setBuilding3d}
+        onOptionsChange={(next) => {
+          // A change to the roof is made to be seen.
+          const roof = (['roof', 'pitch', 'eaves', 'roofMaterial', 'roofColor'] as const).some(
+            (key) => next[key] !== building3d[key],
+          )
+          if (room && roof) goOutside()
+          setBuilding3d((current) => ({ ...next, showRoof: current.showRoof }))
+        }}
         area={roomArea}
         floorAreas={floorAreas}
         activeFloor={activeFloor}

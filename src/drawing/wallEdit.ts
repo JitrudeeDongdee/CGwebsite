@@ -2,6 +2,7 @@ import type { DrawingState, DrawOpening, DrawWall, WallFinish } from './types'
 import { distance } from './geometry'
 import { resolveOpening } from './openings'
 import { syncStructuralColumns } from './state'
+import { middleOfPlan, outwardOf } from './building3d'
 
 /** Changing what is already built, as the 3D view does it. */
 
@@ -169,4 +170,60 @@ export function clearFace(
       return Object.keys(rest).length > 0 ? { ...bare, finish: rest } : bare
     }),
   }
+}
+
+/** Each wall of a room with the side of it that is in the room. */
+function roomSides(state: DrawingState, corners: readonly string[]) {
+  const centre = middleOfPlan(state)
+  return corners.flatMap((from, i) => {
+    const to = corners[(i + 1) % corners.length]
+    const wall = state.walls.find((w) => (w.a === from && w.b === to) || (w.a === to && w.b === from))
+    const a = state.nodes[from]
+    const b = state.nodes[to]
+    if (!wall || !a || !b) return []
+    // Rooms are traced with their floor on the left.
+    const out = outwardOf(centre, a, b)
+    const face: 'outside' | 'inside' = -(b.y - a.y) * out.x + (b.x - a.x) * out.z > 0 ? 'outside' : 'inside'
+    return [{ id: wall.id, face }]
+  })
+}
+
+/** Paints the walls of one room, on that room's side only. */
+export function paintRoom(
+  state: DrawingState,
+  corners: readonly string[],
+  exterior: ReadonlySet<string>,
+  color: string,
+  /** What an unpainted wall between rooms shows. */
+  plain: string,
+): DrawingState {
+  const walls = new Map(state.walls.map((wall) => [wall.id, wall]))
+  for (const { id, face } of roomSides(state, corners)) {
+    const wall = walls.get(id)
+    if (!wall) continue
+    const now = wall.finish
+    const patch: WallFinish = exterior.has(id)
+      ? { insideColor: color }
+      : face === 'outside'
+        ? { color, material: 'paint' }
+        : // The next room's side keeps the colour it shows now.
+          { insideColor: color, color: now?.color ?? now?.insideColor ?? plain, material: now?.material ?? 'paint' }
+    walls.set(id, { ...wall, finish: { ...now, ...patch } })
+  }
+  return { ...state, walls: state.walls.map((wall) => walls.get(wall.id) ?? wall) }
+}
+
+/** The one colour a room's walls show, or null when they differ. */
+export function roomColour(
+  state: DrawingState,
+  corners: readonly string[],
+  exterior: ReadonlySet<string>,
+  plain: string,
+): string | null {
+  const shown = roomSides(state, corners).map(({ id, face }) => {
+    const finish = state.walls.find((wall) => wall.id === id)?.finish
+    const inner = finish?.insideColor ?? plain
+    return (!exterior.has(id) && face === 'outside' ? (finish?.color ?? inner) : inner).toLowerCase()
+  })
+  return shown.length > 0 && shown.every((one) => one === shown[0]) ? shown[0] : null
 }

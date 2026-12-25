@@ -1,5 +1,6 @@
 import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
+import type { DrawFixture } from '../drawing/types'
 import type { ThreeEvent } from '@react-three/fiber'
 import type { SurfacePattern, Surface } from '../drawing/materials'
 import type { WallBox } from '../drawing/building3d'
@@ -41,6 +42,24 @@ export interface BoxHandlers {
 }
 
 /** One box of wall, trim or column, patterned and placed. */
+export interface CutTag {
+  outward?: { x: number; z: number }
+  wallId?: string
+  level?: number
+  /** On a piece of furniture, instead of a wall. */
+  piece?: DrawFixture
+}
+
+/** What a cutaway needs to know of a piece of wall, or of what is set in it. */
+export function cutTag({
+  exterior,
+  outward,
+  wallId,
+  level,
+}: Pick<WallBox, 'exterior' | 'outward' | 'wallId' | 'level'>): CutTag {
+  return { outward: exterior ? outward : undefined, wallId, level }
+}
+
 export function PatternedBox({
   box,
   pattern,
@@ -62,7 +81,6 @@ export function PatternedBox({
   cast?: boolean
   receive?: boolean
 }) {
-  const outward = box.exterior ? box.outward : undefined
   const material = useShared(pattern, color)
   // The inner face is paint, never the outside cladding: a brick elevation
   // does not mean a brick living room.
@@ -121,7 +139,7 @@ export function PatternedBox({
       material={faces ?? material}
       castShadow={cast}
       receiveShadow={receive}
-      userData={outward ? { outward } : undefined}
+      userData={cutTag(box)}
     />
   )
 }

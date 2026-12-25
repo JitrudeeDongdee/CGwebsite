@@ -30,7 +30,7 @@ import {
   clearWallFinishes,
 } from './state'
 import type { FixtureKind, OpeningFlags, OpeningKind, Point as PointType, WallFinish } from './types'
-import { clearFace, freeOffset, paintWalls as paintWallsIn, slideOpening, slideWall } from './wallEdit'
+import { clearFace, freeOffset, paintRoom as paintRoomIn, paintWalls as paintWallsIn, slideOpening, slideWall } from './wallEdit'
 import { offsetAlongWall } from './openings'
 import { findRooms } from './rooms'
 
@@ -245,6 +245,12 @@ export function useDrawingState() {
     (ids: readonly string[], patch: WallFinish) => commit((prev) => paintWallsIn(prev, ids, patch)),
     [commit],
   )
+  /** One room's walls, on that room's side, as one undo step. */
+  const paintRoom = useCallback(
+    (corners: readonly string[], color: string, plain: string) =>
+      commit((prev) => paintRoomIn(prev, corners, findRooms(prev).exteriorWallIds, color, plain)),
+    [commit],
+  )
   /** Hands one side of every wall, on every storey, back to the house. */
   const clearPaint = useCallback(
     (face: 'outside' | 'inside') =>
@@ -402,6 +408,7 @@ export function useDrawingState() {
     resetWallFinishes,
     paintWalls,
     clearPaint,
+    paintRoom,
     slide,
     finishSlide,
     placeOpeningFree,

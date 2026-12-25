@@ -51,9 +51,11 @@ import {
   usePlaneGeometry,
   useRoofGeometry,
   scaleUv,
+  type CutTag,
   useShared,
   useSolid,
 } from './Surfaces'
+import { hidingWalls, pieceHides, poseFor, spotsIn, type InsideView, type Pose } from './inside'
 import { tilesAcross } from './textures'
 import { ContactShade, GrassTufts } from './Foliage'
 import { pointInPolygon } from '../drawing/rooms'
@@ -216,6 +218,9 @@ interface Close {
   position: [number, number, number]
 }
 
+/** Seconds to get into a room. */
+const FLIGHT = 0.9
+
 /** Free orbit here — unlike the locked top-down plan view. */
 function Orbit({
   target,
@@ -224,10 +229,13 @@ function Orbit({
   cutaway,
   resetToken,
   close,
+  inside,
   controls,
   zoomRef,
 }: {
   close: Close | null
+  /** The room to stand over; null goes back to where the camera was before. */
+  inside: { token: number; pose: (camera: THREE.PerspectiveCamera) => Pose } | null
   target: [number, number, number]
   span: number
   eaves: number
@@ -244,7 +252,47 @@ function Orbit({
   // the effect below depend on something that always changes.
   const ref = useRef<OrbitControls>(null)
 
-  useFrame(() => ref.current?.update())
+  /** On its way somewhere, rather than being there at once: it shows where the room is. */
+  const flight = useRef<{ from: Pose; to: Pose; done: number } | null>(null)
+  /** Where it was before going inside. */
+  const outside = useRef<Pose | null>(null)
+
+  useFrame((_, delta) => {
+    const controls = ref.current
+    if (!controls) return
+    const flying = flight.current
+    if (flying) {
+      flying.done = Math.min(1, flying.done + Math.min(delta, 0.25) / FLIGHT)
+      const eased = THREE.MathUtils.smootherstep(flying.done, 0, 1)
+      camera.position.lerpVectors(flying.from.position, flying.to.position, eased)
+      controls.target.lerpVectors(flying.from.target, flying.to.target, eased)
+      if (flying.done === 1) flight.current = null
+    }
+    // Damping would carry on a turn that the flight has replaced.
+    controls.enableDamping = !flying
+    controls.update()
+  })
+
+  const went = useRef<number | null>(null)
+  useEffect(() => {
+    const controls = ref.current
+    const token = inside?.token ?? null
+    if (!controls || went.current === token) return
+    went.current = token
+    const here: Pose = { position: camera.position.clone(), target: controls.target.clone() }
+    let to: Pose | null
+    if (inside) {
+      // On the way back out already: that is still where outside is.
+      outside.current ??= flight.current?.to ?? here
+      to = inside.pose(camera as THREE.PerspectiveCamera)
+    } else {
+      to = outside.current
+      outside.current = null
+    }
+    if (!to) return
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    flight.current = { from: here, to, done: still ? 1 : 0 }
+  }, [inside, camera])
 
   // Taking the roof off or putting it back leaves the camera where it is.
 
@@ -254,6 +302,7 @@ function Orbit({
     zoomRef.current = (factor) => {
       const target = ref.current?.target
       if (!target) return
+      flight.current = null
       const offset = camera.position.clone().sub(target)
       const distance = Math.min(span * 8, Math.max(span * 0.3, offset.length() * factor))
       camera.position.copy(target).add(offset.setLength(distance))
@@ -270,6 +319,7 @@ function Orbit({
     lastReset.current = resetToken
     const controls = ref.current
     if (!controls) return
+    flight.current = null
     // An orbit still coasting would carry on from the new position. Updating
     // once with damping off spends what is left of it first.
     controls.enableDamping = false
@@ -863,24 +913,82 @@ function Ground({
  * One `useFrame` over the group rather than a hook per mesh: there are about
  * ninety of them and they all answer the same question.
  */
-function Cutaway({ active, children }: { active: boolean; children: React.ReactNode }) {
+function Cutaway({
+  active,
+  inside,
+  floors,
+  centre,
+  raise,
+  children,
+}: {
+  active: boolean
+  /** Looking into one room: walls between rooms go too, if they hide its floor. */
+  inside: InsideView | null
+  floors: FloorPlan[]
+  centre: [number, number, number]
+  raise: number
+  children: React.ReactNode
+}) {
   const group = useRef<THREE.Group>(null)
   const camera = useThree((three) => three.camera)
   const here = useMemo(() => new THREE.Vector3(), [])
+  const polygon = inside?.polygon
+  /** How tall each piece stands, measured once. */
+  const heights = useMemo(() => new WeakMap<THREE.Object3D, number>(), [])
+  const spots = useMemo(() => (polygon ? spotsIn(polygon) : []), [polygon])
 
   useFrame(() => {
     const root = group.current
     if (!root) return
 
+    const base = raise + (inside?.level ?? 0) * LEVEL_HEIGHT
+    const room = inside && floors[inside.level]
+    const eye = {
+      x: camera.position.x + centre[0],
+      y: camera.position.z + centre[2],
+      up: camera.position.y - base,
+    }
+    const hiding = active && room ? hidingWalls(room, spots, eye) : null
+
     root.traverse((object) => {
-      const outward = (object.userData as { outward?: { x: number; z: number } }).outward
-      if (!outward) return
+      const { outward, wallId, level, piece } = object.userData as CutTag
+      if (piece) {
+        const elsewhere =
+          hiding !== null && polygon !== undefined && !(level === inside?.level && pointInPolygon(piece, polygon))
+        if (!elsewhere) {
+          object.visible = true
+          return
+        }
+        let height = heights.get(object)
+        if (height === undefined) {
+          const box = new THREE.Box3().setFromObject(object)
+          height = box.max.y - box.min.y
+          heights.set(object, height)
+        }
+        object.getWorldPosition(here)
+        object.visible = !pieceHides(piece, here.y + height - base, spots, eye)
+        return
+      }
+      if (!outward && !wallId) return
       if (!active) {
+        object.visible = true
+        return
+      }
+      if (hiding && wallId && level === inside?.level && hiding.has(wallId)) {
+        object.visible = false
+        return
+      }
+      if (!outward) {
         object.visible = true
         return
       }
 
       object.getWorldPosition(here)
+      // The storey under the room is whole: nobody is looking into it.
+      if (hiding && here.y < base) {
+        object.visible = true
+        return
+      }
       const toCameraX = camera.position.x - here.x
       const toCameraZ = camera.position.z - here.z
       const distance = Math.hypot(toCameraX, toCameraZ) || 1
@@ -943,6 +1051,7 @@ function Furnishings({
           key={index}
           state={floor.state}
           floor={index * LEVEL_HEIGHT + 0.03}
+          level={index}
           below={floors[index - 1]?.state}
           open={index < floors.length - 1}
           furniture={furniture}
@@ -972,7 +1081,7 @@ function Furnishings({
 const MAX_ROOM_LAMPS = 5
 
 /** A warm lamp in each room, for the night view. No shadows: they are fill. */
-function RoomLamps({ floors }: { floors: FloorPlan[] }) {
+function RoomLamps({ floors, inside }: { floors: FloorPlan[]; inside: InsideView | null }) {
   const lamps = useMemo(
     () =>
       floors
@@ -982,11 +1091,13 @@ function RoomLamps({ floors }: { floors: FloorPlan[] }) {
             z: polygon.reduce((sum, p) => sum + p.y, 0) / polygon.length,
             y: level * LEVEL_HEIGHT + 2.2,
             area: Math.abs(shoelace(polygon)),
+            // The room being looked into is lit however small it is.
+            first: level === inside?.level && polygon === inside.polygon ? 1 : 0,
           })),
         )
-        .sort((a, b) => b.area - a.area)
+        .sort((a, b) => b.first - a.first || b.area - a.area)
         .slice(0, MAX_ROOM_LAMPS),
-    [floors],
+    [floors, inside?.level, inside?.polygon],
   )
 
   return (
@@ -1028,6 +1139,7 @@ export interface WallEditing {
 
 export function Scene3D({
   shown = null,
+  inside = null,
   floors,
   options,
   onReady,
@@ -1045,6 +1157,8 @@ export function Scene3D({
 }: {
   /** The camera opens on this piece, and it is marked. */
   shown?: ShownPiece | null
+  /** The camera goes into this room, and what hides it is taken away. */
+  inside?: InsideView | null
   /** Set while decorating. Without it walls and openings are only to look at. */
   edit?: WallEditing
   /** Changes with the house on screen, which starts with everything shut. */
@@ -1324,6 +1438,14 @@ export function Scene3D({
       position: [target[0] + offset[0], target[1] + offset[1], target[2] + offset[2]],
     }
   }
+  const insideFloor = inside && floors[inside.level]
+  const into =
+    inside && insideFloor
+      ? {
+          token: inside.token,
+          pose: (camera: THREE.PerspectiveCamera) => poseFor(inside, insideFloor, centre, raise, camera),
+        }
+      : null
   const [below, above] = building.footprints
   const overhangs =
     below && above && above.minX <= below.minX && above.maxX >= below.maxX && above.minZ <= below.minZ && above.maxZ >= below.maxZ
@@ -1404,6 +1526,7 @@ export function Scene3D({
         cutaway={!options.showRoof}
         resetToken={resetToken}
         close={close}
+        inside={into}
         controls={orbitRef}
         zoomRef={zoomRef}
       />
@@ -1436,7 +1559,7 @@ export function Scene3D({
             the steps up to it stay where they are, so only the building
             moves — which is what lifting a house on piers means. */}
         <group position={[0, raise, 0]}>
-        {night && <RoomLamps floors={floors} />}
+        {night && <RoomLamps floors={floors} inside={inside} />}
         {/* Lining the covered bay, under the roof, on the top storey —
             the only storey with the roof directly over it. */}
         {options.showRoof && !(options.roof === 'crossGable' && building.notch) && (
@@ -1448,7 +1571,7 @@ export function Scene3D({
             color={options.gableColor ?? '#B08152'}
           />
         )}
-        <Cutaway active={!options.showRoof}>
+        <Cutaway active={!options.showRoof} inside={inside} floors={floors} centre={centre} raise={raise}>
           <WallsView
             boxes={building.walls}
             openings={building.openings}
@@ -1474,8 +1597,6 @@ export function Scene3D({
             night={night}
             rakes={rakes}
           />
-        </Cutaway>
-
         <Furnishings
           floors={floors}
           furniture={options.furniture}
@@ -1497,6 +1618,7 @@ export function Scene3D({
           onTurn={onFixtureTurn}
           onRemove={onFixtureRemove}
         />
+        </Cutaway>
         {placing && (
           <Placer
             kind={placing}

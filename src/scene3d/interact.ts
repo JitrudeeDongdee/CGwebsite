@@ -48,7 +48,13 @@ export const CLICK_SLOP = 6
  * the outside of the house must not reach the wardrobe behind the wall. Glass
  * is no obstacle, nor is a wall cut away.
  */
-export function isBehind(scene: THREE.Scene, raycaster: THREE.Raycaster, distance: number): boolean {
+export function isBehind(
+  scene: THREE.Scene,
+  raycaster: THREE.Raycaster,
+  { object: hit, distance }: Pick<THREE.Intersection, 'object' | 'distance'>,
+): boolean {
+  // Cut away itself: the ray still finds it, and what shows behind it is meant.
+  for (let at: THREE.Object3D | null = hit; at; at = at.parent) if (!at.visible) return true
   const front = raycaster.intersectObjects(scene.children, true).find(({ object }) => {
     for (let at: THREE.Object3D | null = object; at; at = at.parent) if (!at.visible) return false
     const material = (object as THREE.Mesh).material
@@ -76,13 +82,13 @@ export function usePress(): (actions: Action[], piece?: FixtureKind) => {
 
   return (actions, piece) => ({
     onClick: (event) => {
-      if (event.delta > CLICK_SLOP || isBehind(scene, raycaster, event.distance)) return
+      if (event.delta > CLICK_SLOP || isBehind(scene, raycaster, event)) return
       event.stopPropagation()
       press(actions, { x: event.nativeEvent.clientX, y: event.nativeEvent.clientY }, piece)
     },
     onPointerOver: (event) => {
       // Buttons down: the house is being turned, or a piece dragged.
-      if (event.nativeEvent.buttons || isBehind(scene, raycaster, event.distance)) return
+      if (event.nativeEvent.buttons || isBehind(scene, raycaster, event)) return
       event.stopPropagation()
       gl.domElement.style.cursor = 'pointer'
     },

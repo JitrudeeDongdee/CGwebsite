@@ -119,6 +119,26 @@ export interface FloorPlan {
   rooms?: { polygon: { x: number; y: number }[] }[]
 }
 
+/** The middle a storey's walls are said to face away from. */
+export function middleOfPlan({ nodes }: DrawingState): { x: number; z: number } {
+  const all = Object.values(nodes)
+  if (all.length === 0) return { x: 0, z: 0 }
+  return {
+    x: all.reduce((sum, n) => sum + n.x, 0) / all.length,
+    z: all.reduce((sum, n) => sum + n.y, 0) / all.length,
+  }
+}
+
+/** The side of a wall that counts as its outside, also for one between rooms. */
+export function outwardOf(centre: { x: number; z: number }, a: Point, b: Point): { x: number; z: number } {
+  const length = distance(a, b) || 1
+  const dirX = (b.x - a.x) / length
+  const dirZ = (b.y - a.y) / length
+  const away = ((a.x + b.x) / 2 - centre.x) * dirZ - ((a.y + b.y) / 2 - centre.z) * dirX
+  const sign = away >= 0 ? 1 : -1
+  return { x: dirZ * sign, z: -dirX * sign }
+}
+
 interface Span {
   from: number
   to: number
@@ -158,12 +178,7 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
     // upper floor can be set back or shaped differently, so the ground
     // floor's centre would face some of its walls the wrong way.
     const nodeList = Object.values(state.nodes)
-    const centre = nodeList.length
-      ? {
-          x: nodeList.reduce((sum, n) => sum + n.x, 0) / nodeList.length,
-          z: nodeList.reduce((sum, n) => sum + n.y, 0) / nodeList.length,
-        }
-      : { x: 0, z: 0 }
+    const centre = middleOfPlan(state)
 
     for (const wall of state.walls) {
       const a = state.nodes[wall.a]
@@ -184,9 +199,7 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
       const midZ = (a.y + b.y) / 2
 
       // Perpendicular to the wall, flipped to point away from the centre.
-      const away = (midX - centre.x) * dirZ - (midZ - centre.z) * dirX
-      const sign = away >= 0 ? 1 : -1
-      const outward = { x: dirZ * sign, z: -dirX * sign }
+      const outward = outwardOf(centre, a, b)
 
       /** Places a span of this wall as a box in world space. */
       const boxFor = (id: string, span: Span): WallBox | null => {
