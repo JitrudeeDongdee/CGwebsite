@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { entryDoors, type Bounds, type OpeningUnit } from '../drawing/building3d'
 import { TRIM_SURFACE } from '../drawing/materials'
 import { Shrubs } from './Foliage'
-import { useSolid } from './Surfaces'
+import { cutTag, useSolid } from './Surfaces'
 
 /**
  * The things around and under the house that are not the house.
@@ -125,11 +125,9 @@ export function EntrySteps({
  */
 export function WallLights({
   units,
-  raise,
   night = false,
 }: {
   units: OpeningUnit[]
-  raise: number
   night?: boolean
 }) {
   const body = useSolid({ color: '#26282A', roughness: 0.5, metalness: 0.3 })
@@ -149,7 +147,7 @@ export function WallLights({
         const alongX = -out.z
         const alongZ = out.x
         const reach = door.width / 2 + 0.35
-        const height = raise + 2.0
+        const height = 2.0
         // Not on the glass of a door right beside this one.
         const onDoor = (side: number) =>
           doors.some(
@@ -160,6 +158,8 @@ export function WallLights({
         return [-1, 1].filter((side) => !onDoor(side)).map((side) => (
           <group
             key={`sconce-${door.id}-${side}`}
+            // Goes with the wall it hangs on when that is cut away.
+            userData={cutTag(door)}
             position={[
               door.x + alongX * reach * side + out.x * 0.06,
               height,
@@ -186,7 +186,7 @@ export function WallLights({
               key={`lamp-${door.id}`}
               position={[
                 door.x + door.outward!.x * 0.7,
-                raise + 2.1,
+                2.1,
                 door.z + door.outward!.z * 0.7,
               ]}
               color="#FFC27A"

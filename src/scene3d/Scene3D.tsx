@@ -1582,9 +1582,6 @@ export function Scene3D({
         <Piers bounds={building.bounds} raise={raise} />
         <RaisedSkirt bounds={building.bounds} raise={raise} />
         <EntrySteps units={building.openings} raise={raise} />
-        {options.wallLights && (
-          <WallLights units={building.openings} raise={raise} night={night} />
-        )}
 
         {/* The house itself rides on the piers. Ground, planting, fence and
             the steps up to it stay where they are, so only the building
@@ -1639,6 +1636,9 @@ export function Scene3D({
               }}
               inside={options.insideColor}
             />
+          )}
+          {options.wallLights && (
+            <WallLights units={building.openings} night={night} />
           )}
         <Furnishings
           floors={floors}
