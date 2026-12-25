@@ -163,11 +163,19 @@ function PlanCard({
       </Typography>
       <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.4 }}>
         {[
-          facts.bedrooms > 0 && t('gallery.nBedrooms', { count: facts.bedrooms }),
-          facts.people > 0 && t('gallery.nPeople', { count: facts.people }),
+          facts.bedrooms > 0 && t('gallery.cardBedrooms', { count: facts.bedrooms }),
+          facts.bathrooms > 0 && t('gallery.cardBathrooms', { count: facts.bathrooms }),
         ]
           .filter(Boolean)
           .join(' · ') || '\u00a0'}
+      </Typography>
+      <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.4 }}>
+        {[
+          t('gallery.nStoreys', { count: facts.storeys }),
+          facts.people > 0 && t('gallery.nPeople', { count: facts.people }),
+        ]
+          .filter(Boolean)
+          .join(' · ')}
       </Typography>
       <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.4 }}>
         {plan.width && plan.depth ? `${plan.width}×${plan.depth} m` : '\u00a0'}
@@ -324,6 +332,7 @@ export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hi
           storeys: facts.storeys,
         }),
         facts.bedrooms > 0 && t('gallery.wordsBedrooms', { count: facts.bedrooms }),
+        facts.bathrooms > 0 && t('gallery.wordsBathrooms', { count: facts.bathrooms }),
         facts.people > 0 && t('gallery.wordsPeople', { count: facts.people }),
       ]
         .filter(Boolean)
@@ -459,7 +468,7 @@ export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hi
         <Box
           sx={{
             display: 'grid',
-            gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(132px, 1fr))', // the rooms on one line
             gap: 1,
             px: 1.5,
             pb: 1.5,
