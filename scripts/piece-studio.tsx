@@ -19,7 +19,7 @@ const TURN: Partial<Record<FixtureKind, number>> = { steppingStones: 0.75, stair
 const FLAT: FixtureKind[] = ['pool', 'patio', 'steppingStones', 'rug', 'tatami', 'solar']
 
 /** Leaves and firelight measure bigger than they look. */
-const CLOSER: Partial<Record<FixtureKind, number>> = { firePit: 1.9, tree: 1.6, shrub: 1.6, grassClump: 1.25, plantPot: 1.4, planterBed: 1.2, palm: 1.35, flowerClump: 1.3 }
+const CLOSER: Partial<Record<FixtureKind, number>> = { firePit: 1.9, tree: 1.6, shrub: 1.6, grassClump: 1.25, plantPot: 1.4, planterBed: 1.2, palm: 1.35, flowerClump: 1.3, dogBrown: 1.18, dogBlack: 1.18, dogSpotted: 1.18 }
 
 function Ground() {
   return (

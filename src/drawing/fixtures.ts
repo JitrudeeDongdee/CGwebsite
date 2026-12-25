@@ -107,6 +107,9 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'dressingTable', labelKey: 'fixtures.dressingTable', width: 1.1, depth: 0.85, solid: false, group: 'furniture' },
   { kind: 'ovalTub', labelKey: 'fixtures.ovalTub', width: 1.7, depth: 0.8, solid: false, group: 'sanitary' },
   { kind: 'officeChair', labelKey: 'fixtures.officeChair', width: 0.65, depth: 0.65, solid: false, group: 'furniture' },
+  { kind: 'dogBrown', labelKey: 'fixtures.dogBrown', width: 0.4, depth: 0.68, solid: false, group: 'outdoor' },
+  { kind: 'dogBlack', labelKey: 'fixtures.dogBlack', width: 0.42, depth: 0.72, solid: false, group: 'outdoor' },
+  { kind: 'dogSpotted', labelKey: 'fixtures.dogSpotted', width: 0.38, depth: 0.64, solid: false, group: 'outdoor' },
   // Set against the outside of a wall, on the storey they open off.
   { kind: 'balcony', labelKey: 'fixtures.balcony', width: 3, depth: 1.2, solid: false, group: 'structure' },
   { kind: 'balconyFrame', labelKey: 'fixtures.balconyFrame', width: 4, depth: 1.2, solid: false, group: 'structure' },

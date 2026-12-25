@@ -1932,6 +1932,12 @@ The fourth sample house. **Local only until the owner says to publish.** The own
 - **Fixed**: no tree, shrub or bed could be pressed or dragged in 3D. The block that catches the pointer was a hidden mesh, which `isBehind` takes for something cut away. It is now
   a shown mesh with a hidden material.
 
+## Three sitting dogs (2026-12-25)
+- `dogBrown`, `dogBlack`, `dogSpotted`: one kind per coat, so saved plans and files keep which is which. Each has its own ears, tail, build and size (0.55 to 0.67 m tall with the ears).
+- In the "outdoor" part of the garden menu, so they stand on the ground, paving and balconies. Not `garden`: any piece of that group turns the house's automatic garden off.
+- Not for sale: no words in `forFixture.ts`, so no card. A press pets one: it tilts its head and wags for 2.6 s; with reduced motion only the head changes.
+- `scene3d/Dogs.tsx` melts rounded shapes into one skin (a distance field), the way to make anything alive. Built once per coat and shared.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.

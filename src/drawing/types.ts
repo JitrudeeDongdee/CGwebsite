@@ -198,6 +198,10 @@ export type FixtureKind =
   /** Standing free of the walls. */
   | 'ovalTub'
   | 'officeChair'
+  /** Sitting up. One kind for each coat, so a saved plan keeps which is which. */
+  | 'dogBrown'
+  | 'dogBlack'
+  | 'dogSpotted'
 
 /**
  * A free-standing item placed on the plan — a structural column or a piece
