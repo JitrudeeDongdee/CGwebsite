@@ -4,7 +4,7 @@ import { useFrame } from '@react-three/fiber'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { DrawFixture } from '../drawing/types'
 import { solarGrid, stoneRun, seatsAlong, spread } from '../drawing/fixtures'
-import { GrassClumps, Hedges, Shrubs, Trees, type Plant } from './Foliage'
+import { FlowerClumps, GrassClumps, Hedges, Palms, Shrubs, Trees, type Plant } from './Foliage'
 import { useSolid } from './Surfaces'
 import { Hinged } from './Moving'
 import { glowTexture, rippleNormals, sharedMaterial, tilesAcross } from './textures'
@@ -271,17 +271,21 @@ function Bed({ w, d, seed }: { w: number; d: number; seed: number }) {
   )
 }
 
-/** Leaves ignore the pointer, so a plant is caught by the block it fills. */
+/**
+ * Leaves ignore the pointer, so a plant is caught by the block it fills. The
+ * MATERIAL is what is hidden: a hidden mesh counts as cut away (see isBehind).
+ */
 function Grip({ size: [w, h, d] }: { size: Size }) {
   return (
-    <mesh position={[0, h / 2, 0]} visible={false}>
+    <mesh position={[0, h / 2, 0]}>
       <boxGeometry args={[w, h, d]} />
+      <meshBasicMaterial visible={false} transparent />
     </mesh>
   )
 }
 
 /** One plant filling its footprint. */
-function Single({ kind, size, seed }: { kind: 'tree' | 'shrub' | 'grass'; size: number; seed: number }) {
+function Single({ kind, size, seed }: { kind: 'tree' | 'shrub' | 'grass' | 'palm' | 'flowers'; size: number; seed: number }) {
   const plants = useMemo<Plant[]>(
     () => [
       {
@@ -289,14 +293,24 @@ function Single({ kind, size, seed }: { kind: 'tree' | 'shrub' | 'grass'; size: 
         z: 0,
         scale: size,
         turn: seed,
-        tint: kind === 'grass' ? '#C9D79A' : GREENS[seed % 4],
+        tint: kind === 'grass' ? '#C9D79A' : kind === 'palm' || kind === 'flowers' ? '#FFFFFF' : GREENS[seed % 4],
       },
     ],
     [kind, size, seed],
   )
   return (
     <>
-      <Grip size={kind === 'tree' ? [size * 1.6, size * 4, size * 1.6] : [size, size * 0.9, size]} />
+      {kind === 'palm' && (
+        <>
+          <Grip size={[0.4, size * 4, 0.4]} />
+          <group position={[0, size * 3.4, 0]}>
+            <Grip size={[size * 1.7, size * 1.5, size * 1.7]} />
+          </group>
+          <Palms plants={plants} />
+        </>
+      )}
+      {kind !== 'palm' && <Grip size={kind === 'tree' ? [size * 1.6, size * 4, size * 1.6] : [size, size * 0.9, size]} />}
+      {kind === 'flowers' && <FlowerClumps plants={plants} />}
       {kind === 'tree' && <Trees plants={plants} shape={seed} />}
       {kind === 'shrub' && <Shrubs plants={plants} />}
       {kind === 'grass' && <GrassClumps plants={plants} />}
@@ -725,6 +739,10 @@ export function GardenPiece({
       return <Single kind="shrub" size={Math.min(w, d) / 1.1} seed={seed} />
     case 'grassClump':
       return <Single kind="grass" size={Math.min(w, d) / 0.9} seed={seed} />
+    case 'palm':
+      return <Single kind="palm" size={Math.min(w, d) / 2.4} seed={seed} />
+    case 'flowerClump':
+      return <Single kind="flowers" size={Math.min(w, d) / 0.9} seed={seed} />
     case 'gardenLight':
       return <GardenLight lit={lit} />
     case 'fencePanel':

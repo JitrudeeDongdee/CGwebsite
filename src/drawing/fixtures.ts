@@ -95,6 +95,18 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'lowShelf', labelKey: 'fixtures.lowShelf', width: 1.2, depth: 0.35, solid: false, group: 'furniture' },
   { kind: 'wallArt', labelKey: 'fixtures.wallArt', width: 1.2, depth: 0.1, solid: false, group: 'furniture' },
   { kind: 'deckChair', labelKey: 'fixtures.deckChair', width: 0.65, depth: 0.8, solid: false, group: 'outdoor' },
+  { kind: 'palm', labelKey: 'fixtures.palm', width: 2.4, depth: 2.4, solid: false, group: 'garden' },
+  { kind: 'flowerClump', labelKey: 'fixtures.flowerClump', width: 0.9, depth: 0.9, solid: false, group: 'garden' },
+  { kind: 'roundTables', labelKey: 'fixtures.roundTables', width: 1.3, depth: 0.9, solid: false, group: 'furniture' },
+  { kind: 'sideTable', labelKey: 'fixtures.sideTable', width: 0.45, depth: 0.45, solid: false, group: 'furniture' },
+  { kind: 'litShelf', labelKey: 'fixtures.litShelf', width: 2.4, depth: 0.4, solid: false, group: 'furniture' },
+  { kind: 'mediaWall', labelKey: 'fixtures.mediaWall', width: 3.2, depth: 0.4, solid: false, group: 'furniture' },
+  { kind: 'closetIsland', labelKey: 'fixtures.closetIsland', width: 1.2, depth: 0.6, solid: false, group: 'furniture' },
+  { kind: 'bench', labelKey: 'fixtures.bench', width: 1.3, depth: 0.45, solid: false, group: 'furniture' },
+  { kind: 'pendant', labelKey: 'fixtures.pendant', width: 1.2, depth: 0.3, solid: false, group: 'electronics' },
+  { kind: 'dressingTable', labelKey: 'fixtures.dressingTable', width: 1.1, depth: 0.85, solid: false, group: 'furniture' },
+  { kind: 'ovalTub', labelKey: 'fixtures.ovalTub', width: 1.7, depth: 0.8, solid: false, group: 'sanitary' },
+  { kind: 'officeChair', labelKey: 'fixtures.officeChair', width: 0.65, depth: 0.65, solid: false, group: 'furniture' },
   // Set against the outside of a wall, on the storey they open off.
   { kind: 'balcony', labelKey: 'fixtures.balcony', width: 3, depth: 1.2, solid: false, group: 'structure' },
   { kind: 'balconyFrame', labelKey: 'fixtures.balconyFrame', width: 4, depth: 1.2, solid: false, group: 'structure' },
@@ -143,6 +155,18 @@ export const counterSink = (width: number) => Math.min(0.56, width * 0.5)
 
 /** Framed prints side by side on a stretch of wall. */
 export const framesAlong = (width: number) => Math.max(1, Math.round(width / 0.65))
+
+/** Lamps hanging in a row. */
+export const lampsAlong = (width: number) => Math.max(1, Math.round(width / 0.42))
+
+/** The two tops of a pair of round tables: middle and radius. The first stands higher. */
+export function roundPair(width: number, depth: number) {
+  const [r1, r2] = [Math.min(depth * 0.47, width * 0.33), Math.min(depth * 0.35, width * 0.24)]
+  return [
+    { x: -width / 2 + r1, y: -depth / 2 + r1, r: r1 },
+    { x: width / 2 - r2, y: depth / 2 - r2, r: r2 },
+  ]
+}
 
 /** Logs heaped in a rack of this width: middles and radii seen from the front. */
 export function firewoodStack(width: number) {

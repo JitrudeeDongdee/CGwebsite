@@ -299,7 +299,152 @@ function clumpGeometry(): THREE.BufferGeometry {
   return built(position, normal, color, index, uv)
 }
 
+/** Strips and blades with their own colours: what palms and flowers are cut from. */
+function cutter() {
+  const position: number[] = []
+  const normal: number[] = []
+  const color: number[] = []
+  const uv: number[] = []
+  const index: number[] = []
+  const point = (at: THREE.Vector3, facing: THREE.Vector3, tone: THREE.Color, shade: number) => {
+    position.push(at.x, at.y, at.z)
+    normal.push(facing.x, facing.y, facing.z)
+    color.push(tone.r * shade, tone.g * shade, tone.b * shade)
+    uv.push(0.5, 0.5)
+    return position.length / 3 - 1
+  }
+  return {
+    point,
+    face: (...corners: number[]) => index.push(...corners),
+    done: () => built(position, normal, color, index, uv),
+  }
+}
+
+/** Ringed trunk, 4 m of it, leaning a little. */
+function palmTrunk(): THREE.BufferGeometry {
+  const parts: THREE.BufferGeometry[] = []
+  const at = (y: number): [number, number, number] => [0.1 * (y / 4) ** 2, y, 0.04 * Math.sin(y)]
+  const rings = 20
+  for (let i = 0; i < rings; i++) {
+    const [low, high] = [(i / rings) * 4 - 0.02, ((i + 1) / rings) * 4]
+    const wide = 0.105 + 0.075 * (1 - i / rings) ** 3
+    // Each ring flares over the one below it, which is the stub of an old leaf.
+    parts.push(limb(at(Math.max(low, -0.05)), at(high), wide * 0.9, wide * 1.06))
+  }
+  return mergeGeometries(parts)!
+}
+
+/** Fan leaves on long stalks, about 2.4 m across and up to 5 m high; the oldest hang brown. */
+function palmGeometry(): THREE.BufferGeometry {
+  const rand = rng(8907)
+  const { point, face, done } = cutter()
+  const root = new THREE.Vector3(0.1, 4, -0.03)
+  const up = new THREE.Vector3(0, 1, 0)
+  const leaves = 52
+  const blades = 18
+  for (let i = 0; i < leaves; i++) {
+    const age = i / (leaves - 1)
+    const turn = i * 2.39996 + (rand() - 0.5) * 0.3
+    const rise = 1.4 - age ** 0.85 * 2.3 + (rand() - 0.5) * 0.25
+    const dead = age > 0.88
+    const tone = new THREE.Color(dead ? '#8A7046' : age > 0.7 ? '#86A052' : '#78A654')
+    const out = new THREE.Vector3(Math.cos(turn) * Math.cos(rise), Math.sin(rise), Math.sin(turn) * Math.cos(rise))
+    const side = new THREE.Vector3(-Math.sin(turn), 0, Math.cos(turn))
+    const over = side.clone().cross(out).multiplyScalar(-1).normalize()
+    if (over.y < 0) over.multiplyScalar(-1)
+    const stalk = dead ? 0.35 : 0.34 + rand() * 0.26
+    const hub = root.clone().addScaledVector(out, stalk).addScaledVector(up, -0.05 * age)
+    const facing = over.clone().addScaledVector(out, 0.35).addScaledVector(up, 0.35).normalize()
+    const [a, b, c, e] = [root.clone().addScaledVector(side, -0.014), root.clone().addScaledVector(side, 0.014), hub.clone().addScaledVector(side, 0.009), hub.clone().addScaledVector(side, -0.009)]
+      .map((one) => point(one, facing, tone, 0.85))
+    face(a, b, c, a, c, e)
+    const long = (dead ? 0.42 : 0.6) * (0.9 + rand() * 0.2)
+    for (let n = 0; n < blades; n++) {
+      const spread = ((n + 0.5) / blades - 0.5) * 4.1
+      const wide = 4.1 / blades / 2
+      const reach = long * (0.72 + 0.28 * Math.cos(spread * 0.62)) * (0.92 + rand() * 0.16)
+      const along = (angle: number, r: number, drop: number) =>
+        hub.clone()
+          .addScaledVector(out, Math.cos(angle) * r)
+          .addScaledVector(side, Math.sin(angle) * r)
+          .addScaledVector(over, -0.1 * Math.abs(Math.sin(angle)) * r)
+          .addScaledVector(up, -drop)
+      // Pleated: the two halves of a blade catch the light differently.
+      const light = 0.8 + rand() * 0.35
+      const start = point(hub, facing, tone, light * 0.65)
+      const left = point(along(spread - wide, reach * 0.62, 0.015), facing, tone, light * 0.78)
+      const right = point(along(spread + wide, reach * 0.62, 0.015), facing, tone, light * 1.1)
+      const tip = point(along(spread + (rand() - 0.5) * 0.06, reach, 0.05 + rand() * 0.09), facing, tone, light * 1.15)
+      face(start, left, right, left, tip, right)
+    }
+  }
+  return done()
+}
+
+/** Broad arching leaves and red-orange flower spikes. About 0.9 m across and 0.95 high. */
+function flowerGeometry(): THREE.BufferGeometry {
+  const rand = rng(8951)
+  const { point, face, done } = cutter()
+  const at = new THREE.Vector3()
+  const facing = new THREE.Vector3()
+  const strip = (turn: number, steps: number, line: (t: number) => { out: number; y: number; half: number }, tone: (t: number) => [THREE.Color, number]) => {
+    const [cx, cz] = [Math.cos(turn), Math.sin(turn)]
+    let last: number[] = []
+    for (let s = 0; s <= steps; s++) {
+      const t = s / steps
+      const { out, y, half } = line(t)
+      const [color, shade] = tone(t)
+      facing.set(cx * 0.35, 0.9, cz * 0.35).normalize()
+      // Folded along the middle, so a leaf has a light and a dark side.
+      const row = [-1, 0, 1].map((side) => point(at.set(cx * out - cz * half * side, y + Math.abs(side) * half * 0.35, cz * out + cx * half * side), facing, color, shade * (side < 0 ? 0.82 : side > 0 ? 1.08 : 1.2)))
+      if (last.length) for (const k of [0, 1]) face(last[k], last[k + 1], row[k + 1], last[k], row[k + 1], row[k])
+      last = row
+    }
+  }
+  const greens = ['#4F7F3A', '#5F9142', '#457537'].map((one) => new THREE.Color(one))
+  for (let i = 0; i < 58; i++) {
+    // Outer leaves lie low and reach out; the ones in the middle stand.
+    const low = (i % 4) / 3
+    const tall = 0.62 - low * 0.34 + rand() * 0.16
+    const reach = 0.12 + low * 0.2 + rand() * 0.08
+    const wide = 0.034 + rand() * 0.022
+    const root = 0.02 + rand() * 0.05
+    const green = greens[i % 3]
+    const light = 0.75 + rand() * 0.4
+    strip(
+      rand() * Math.PI * 2,
+      7,
+      (t) => ({ out: root + reach * (0.55 * t + 0.45 * t ** 2), y: tall * Math.sin(t * 1.85), half: wide * Math.max(0.03, Math.sin(Math.PI * (0.04 + t * 0.96)) ** 1.1) }),
+      (t) => [green, light * (0.7 + 0.6 * t)],
+    )
+  }
+  const reds = ['#E0502B', '#EE7A2E', '#D63A2C'].map((one) => new THREE.Color(one))
+  for (let i = 0; i < 13; i++) {
+    const turn = i * 2.4 + rand()
+    const [lean, tall] = [0.08 + rand() * 0.24, 0.68 + rand() * 0.24]
+    strip(turn, 4, (t) => ({ out: lean * t, y: tall * t, half: 0.007 }), () => [greens[1], 0.9])
+    // Bracts up the last third, each way in turn.
+    for (let k = 0; k < 7; k++) {
+      const t = 0.66 + k * 0.055
+      const long = 0.1 - k * 0.007
+      const base = { out: lean * t, y: tall * t }
+      const away = turn + (k % 2 ? 1.2 : -1.2) + (rand() - 0.5)
+      const [fx, fz] = [Math.cos(turn) * base.out, Math.sin(turn) * base.out]
+      const [cx, cz] = [Math.cos(away), Math.sin(away)]
+      facing.set(cx * 0.6, 0.7, cz * 0.6).normalize()
+      const petal = (r: number, y: number, side: number, shade: number) =>
+        point(at.set(fx + cx * r - cz * side, base.y + y, fz + cz * r + cx * side), facing, reds[(i + (k > 4 ? 1 : 0)) % 3], shade)
+      const [a, b, c, e] = [petal(0, 0, 0, 0.8), petal(long * 0.5, long * 0.42, -0.021, 0.95), petal(long * 0.5, long * 0.42, 0.021, 1.15), petal(long, long * 0.95, 0, 1.25)]
+      face(a, b, c, b, e, c)
+    }
+  }
+  return done()
+}
+
 interface FoliageKit {
+  palm: THREE.BufferGeometry
+  palmTrunk: THREE.BufferGeometry
+  flowers: THREE.BufferGeometry
   leaf: THREE.MeshStandardMaterial
   bark: THREE.MeshStandardMaterial
   blade: THREE.MeshStandardMaterial
@@ -350,6 +495,9 @@ function foliageKit(): FoliageKit {
     ),
     hedge: hedgeGeometry(),
     clump: clumpGeometry(),
+    palm: palmGeometry(),
+    palmTrunk: palmTrunk(),
+    flowers: flowerGeometry(),
     reed: new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.8 }),
     trunk: mergeGeometries([
       limb([0, -0.05, 0], [0.05, 1.5, 0.03], 0.15, 0.11),
@@ -458,6 +606,21 @@ export function Hedges({ plants }: { plants: Plant[] }) {
 export function GrassClumps({ plants }: { plants: Plant[] }) {
   const { reed, clump } = foliageKit()
   return <Instances geometry={clump} material={reed} plants={plants} shadows />
+}
+
+export function Palms({ plants }: { plants: Plant[] }) {
+  const { reed, bark, palm, palmTrunk: trunk } = foliageKit()
+  return (
+    <>
+      <Instances geometry={trunk} material={bark} plants={plants} tinted={false} shadows />
+      <Instances geometry={palm} material={reed} plants={plants} shadows />
+    </>
+  )
+}
+
+export function FlowerClumps({ plants }: { plants: Plant[] }) {
+  const { reed, flowers } = foliageKit()
+  return <Instances geometry={flowers} material={reed} plants={plants} shadows />
 }
 
 interface Rect {

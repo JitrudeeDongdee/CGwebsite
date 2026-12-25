@@ -1,5 +1,5 @@
 import type { FixtureKind } from '../drawing/types'
-import { counterSink, cushionsAlong, firewoodStack, framesAlong, kitchenRun, seatsAlong, solarGrid, spread, stoneRun, stoolsAlong, tatamiMats, verandaPosts } from '../drawing/fixtures'
+import { counterSink, cushionsAlong, firewoodStack, framesAlong, kitchenRun, lampsAlong, roundPair, seatsAlong, solarGrid, spread, stoneRun, stoolsAlong, tatamiMats, verandaPosts } from '../drawing/fixtures'
 import { stairPlan } from '../drawing/stairs'
 
 /**
@@ -493,10 +493,12 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
 
     case 'shrub':
     case 'tree':
+    case 'palm':
+    case 'flowerClump':
     case 'grassClump':
     case 'plantPot': {
       const r = Math.min(w, d) / 2
-      const rays = kind === 'grassClump' ? 14 : 8
+      const rays = kind === 'grassClump' || kind === 'palm' ? 14 : 8
       return (
         <>
           <circle cx={0} cy={0} r={r} {...body} />
@@ -735,6 +737,104 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
           <rect x={x} y={y + d * 0.2} width={w} height={d * 0.72} rx={w * 0.1} {...body} />
           <rect x={x + w * 0.04} y={y} width={w * 0.92} height={d * 0.26} rx={w * 0.08} {...body} />
           <line x1={x + w * 0.12} y1={y + d * 0.36} x2={x + w * 0.88} y2={y + d * 0.36} {...thin} />
+        </>
+      )
+
+    case 'roundTables':
+      return (
+        <>
+          {[...roundPair(w, d)].reverse().map((top) => (
+            <circle key={top.r} cx={top.x} cy={top.y} r={top.r} {...body} />
+          ))}
+        </>
+      )
+
+    case 'sideTable': {
+      const r = Math.min(w, d) / 2
+      return (
+        <>
+          <circle cx={0} cy={0} r={r} {...body} />
+          <circle cx={0} cy={0} r={r * 0.35} {...thin} />
+        </>
+      )
+    }
+
+    case 'litShelf': {
+      const bays = Math.max(1, Math.round(w / 0.8))
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          {Array.from({ length: bays - 1 }, (_, i) => (
+            <line key={i} x1={x + (w * (i + 1)) / bays} y1={y} x2={x + (w * (i + 1)) / bays} y2={y + d} {...thin} />
+          ))}
+          <line x1={x} y1={y + d * 0.25} x2={x + w} y2={y + d * 0.25} {...thin} opacity={0.4} />
+        </>
+      )
+    }
+
+    case 'mediaWall':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          {[-1, 1].map((side) => (
+            <line key={side} x1={side * w * 0.26} y1={y} x2={side * w * 0.26} y2={y + d} {...thin} />
+          ))}
+          <rect x={-w * 0.2} y={y + d * 0.42} width={w * 0.4} height={d * 0.14} fill={ink} opacity={0.75} />
+        </>
+      )
+
+    case 'closetIsland':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          <rect x={x + 0.06} y={y + 0.06} width={w - 0.12} height={d - 0.12} {...thin} />
+          <line x1={0} y1={y + 0.06} x2={0} y2={y + d - 0.06} {...thin} />
+        </>
+      )
+
+    case 'bench':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} rx={d * 0.2} {...body} />
+          <line x1={0} y1={y} x2={0} y2={y + d} {...thin} />
+        </>
+      )
+
+    case 'pendant':
+      // Overhead, so dashed, as a plan shows whatever is above the cut.
+      return (
+        <>
+          <line x1={x} y1={0} x2={x + w} y2={0} {...thin} strokeDasharray="4 3" />
+          {spread(lampsAlong(w), w).map((at) => (
+            <circle key={at} cx={at} cy={0} r={d * 0.45} {...body} strokeDasharray="4 3" />
+          ))}
+        </>
+      )
+
+    case 'dressingTable':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d * 0.52} {...body} />
+          <line x1={-w * 0.27} y1={y + 0.07} x2={w * 0.27} y2={y + 0.07} {...line} />
+          <circle cx={0} cy={y + d - 0.19} r={0.19} {...thin} />
+        </>
+      )
+
+    case 'ovalTub':
+      return (
+        <>
+          <ellipse cx={0} cy={d * 0.05} rx={w / 2} ry={d * 0.45} {...body} />
+          <ellipse cx={0} cy={d * 0.05} rx={w / 2 - 0.07} ry={d * 0.45 - 0.07} {...thin} />
+          <circle cx={w * 0.38} cy={y + 0.04} r={0.035} {...body} />
+        </>
+      )
+
+    case 'officeChair':
+      return (
+        <>
+          <circle cx={0} cy={0} r={Math.min(w, d) / 2} {...thin} opacity={0.4} />
+          <rect x={-w * 0.36} y={-d * 0.28} width={w * 0.72} height={d * 0.66} rx={w * 0.12} {...body} />
+          <rect x={-w * 0.34} y={-d * 0.42} width={w * 0.68} height={d * 0.14} rx={d * 0.06} {...body} />
         </>
       )
 

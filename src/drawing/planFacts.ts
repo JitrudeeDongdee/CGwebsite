@@ -22,7 +22,7 @@ export function planFacts(floors: DrawingState[]): PlanFacts {
   floors.forEach((state, level) => {
     const beds = state.fixtures.filter((f) => SLEEPS[f.kind])
     const kitchens = state.fixtures.filter((f) => f.kind === 'kitchen')
-    const washing = state.fixtures.filter((f) => f.kind === 'bathtub' || f.kind === 'shower')
+    const washing = state.fixtures.filter((f) => f.kind === 'bathtub' || f.kind === 'ovalTub' || f.kind === 'shower')
     const toilets = state.fixtures.filter((f) => f.kind === 'toilet')
     let washRooms = 0
     let toiletRooms = 0

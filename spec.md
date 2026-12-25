@@ -1908,6 +1908,17 @@ The third sample house, after two pictures the owner sent (a front photo, and a 
 - Rooms are named by the plan's labels (`ui/houseRooms.ts`), so a new sample needs one on every room; without it the button reads "ห้อง 3".
 - Not built: standing in the room at eye level.
 
+## Pieces for the tropical house, and trees that can be moved again (2026-12-25)
+- Asked for with the two-storey tropical house, but in the menus of every house. Models in `scene3d/Tropical.tsx`; the two plants in `Foliage.tsx`.
+  `palm` (2.4 x 2.4, 5 m tall), `flowerClump` (0.9), `roundTables` (1.3 x 0.9), `sideTable` (0.45), `litShelf` (2.4 x 0.4, 2.4 high), `mediaWall` (3.2 x 0.4, 2.6 high),
+  `closetIsland` (1.2 x 0.6), `bench` (1.3 x 0.45), `pendant` (1.2 x 0.3), `dressingTable` (1.1 x 0.85), `ovalTub` (1.7 x 0.8), `officeChair` (0.65).
+- `pendant` hangs from 2.7 m with its globes at about 1.7 m: put it on the same spot as a table or an island. More globes when wider (`lampsAlong`). Dashed in the plan.
+- A press turns on `pendant`, `litShelf` and `mediaWall` (on by themselves at night) and opens a drawer of `closetIsland`.
+- `ovalTub` counts as a bath wherever `bathtub` does (`planFacts`, `houseRooms`, tiled floors). A new kind of bath has to be added in all three.
+- `roundTables` shows the shop's coffee table and `ovalTub` its bathtub; the others have no product, so their cards offer an enquiry.
+- **Fixed**: no tree, shrub or bed could be pressed or dragged in 3D. The block that catches the pointer was a hidden mesh, which `isBehind` takes for something cut away. It is now
+  a shown mesh with a hidden material.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.

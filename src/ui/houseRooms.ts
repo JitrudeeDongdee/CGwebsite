@@ -35,10 +35,10 @@ const BY_NAME: Record<string, Place> = {
 
 /** What gives a room away when its name does not, most telling first. */
 const BY_PIECE: [Place, FixtureKind[]][] = [
-  ['bathroom', ['toilet', 'shower', 'bathtub']],
+  ['bathroom', ['toilet', 'shower', 'bathtub', 'ovalTub']],
   ['bedroom', ['bedDouble', 'bedSingle', 'wardrobe', 'closet']],
   ['kitchen', ['kitchen', 'counter', 'fridge']],
-  ['living', ['sofa', 'sofaL', 'tv', 'floorTable']],
+  ['living', ['sofa', 'sofaL', 'tv', 'mediaWall', 'floorTable']],
 ]
 
 /** Every room, storey by storey, the ones people ask about first. */
