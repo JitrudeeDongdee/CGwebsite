@@ -1859,6 +1859,18 @@ The second sample house, after two pictures the owner sent (a front photo, and a
 - **Product page (24 Dec, live data)**: same slug, added by `scripts/add-japanese-house.mjs`. 3,061,210 THB "(ราคาประเมิน)", the designer's standard-grade
   total on the placeholder rates, at the owner's request. Six pictures of our own 3D model. The page shows only the cover, like every product.
 
+## Timber house with a loft, and the `loft` roof (2026-12-25)
+The third sample house, after two pictures the owner sent (a front photo, and a sheet with the back, a side and both floors).
+- **`timber-loft-7x9`**: 7.5 x 9.5 m, 71.3 m2 down + 39.4 m2 on the loft (at floor level, including under the slope), 1 bedroom, 1 bathroom, 2 people. No
+  size was given, so it is scaled off the back door. The sheet's rear view is the mirror of its own floor plan; the plan was followed.
+- **Roof `loft`**: a gable with the top storey inside it. Outer walls upstairs stop at `KNEE_HEIGHT` (0.3 m); the end walls are drawn by `LoftGables`, with
+  windows cut out of them; windows in the low side walls are left out. With one storey it is a plain gable. `buildBuilding3D` therefore takes the roof.
+- `scene3d/Loft.tsx`: end walls, beams, rail round the open part and the stairs, stove pipe, chimney. The rail and beams are derived, never stored.
+- The menu offers `loft` only where it works (`takesLoft`: two storeys, the top one a single rectangular room), always with a steep pitch.
+- **New**: wall finish `woodUpright` (the lap photo turned a quarter), pieces `deck` (garden) and `chimney` (house). A stove's flue lines up when the chimney
+  is 0.13 m behind the stove's middle.
+- **Not published yet**: `scripts/add-timber-house.mjs` adds its product page (estimated price, pictures of our own model). The photo is not ours, so not a cover.
+
 ## Bathroom pieces remodelled (2026-12-24)
 - Toilet, basin, vanity, bathtub and shower are in `scene3d/Bathroom.tsx`, in every plan, saved ones too. Sizes and plan symbols did not change.
 - China and the tub are curved: `Loft` skins a stack of outlines (`Ring`), up the outside, over the rim and down the inside. `eased` rounds a profile.

@@ -795,6 +795,10 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { kind: 'rug', x: 3.3, y: 7.5, rotation: Math.PI / 2, width: 3, depth: 2.4 },
           { kind: 'coffeeTable', x: 3, y: 7.5, rotation: Math.PI / 2, width: 1.1 },
           { kind: 'sofaL', x: 4.75, y: 7.4, rotation: Math.PI / 2 },
+          // Its flue comes up under the chimney.
+          { kind: 'woodStove', x: 1.13, y: 6.9, rotation: -Math.PI / 2 },
+          { kind: 'firewood', x: 0.32, y: 5.95, rotation: -Math.PI / 2 },
+          { kind: 'wallArt', x: 0.15, y: 7.65, rotation: -Math.PI / 2, width: 0.7 },
           { kind: 'plantPot', x: 0.5, y: 9.05 },
           { kind: 'plantPot', x: 7.05, y: 9.05, width: 0.5, depth: 0.5 },
           { kind: 'floorLamp', x: 5.95, y: 8.9 },
@@ -812,10 +816,13 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           // The deck at the front.
           { kind: 'deck', x: 4, y: 11.25, width: 8.6, depth: 3.3 },
           { kind: 'outdoorDining', x: 6, y: 11.2 },
+          { kind: 'deckChair', x: 1.5, y: 11, rotation: -0.35 },
+          { kind: 'deckChair', x: 2.9, y: 11, rotation: 0.35 },
           { kind: 'plantPot', x: 0.5, y: 10 },
           { kind: 'plantPot', x: 7.2, y: 10, width: 0.5, depth: 0.5 },
           // The back.
           { kind: 'deck', x: 4.6, y: -0.95, width: 5, depth: 1.7 },
+          { kind: 'firewood', x: 5.7, y: -0.32, rotation: Math.PI, width: 1.8 },
           { kind: 'steppingStones', x: 3.25, y: -3.3, width: 1.1, depth: 3 },
           { kind: 'steppingStones', x: -1.8, y: 4.5, width: 1, depth: 3.2, rotation: Math.PI / 2 },
           { kind: 'shrub', x: 1, y: -0.9 },
@@ -856,6 +863,7 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { kind: 'nightstand', x: 2.6, y: 0.32 },
           { kind: 'nightstand', x: 4.9, y: 0.32 },
           { kind: 'shoeCabinet', x: 1.05, y: 1.4, rotation: -Math.PI / 2, width: 2.2 },
+          { kind: 'wallArt', x: 3.75, y: 0.15, width: 1.1 },
           { kind: 'desk', x: 6.05, y: 2.2, rotation: Math.PI / 2 },
           { kind: 'armchair', x: 5.6, y: 4.5, rotation: Math.PI * 0.75 },
           { kind: 'plantPot', x: 2, y: 4.9, width: 0.45, depth: 0.45 },

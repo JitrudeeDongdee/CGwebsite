@@ -16,6 +16,7 @@ import RestartAltIcon from '@mui/icons-material/RestartAlt'
 import Snackbar from '@mui/material/Snackbar'
 import Alert from '@mui/material/Alert'
 import { useDrawingState } from '../drawing/useDrawingState'
+import { takesLoft } from '../drawing/building3d'
 import { findNodeAt, findWallAt } from '../drawing/geometry'
 import type { FixtureKind, Point } from '../drawing/types'
 import { PlanEditor } from '../sheet/PlanEditor'
@@ -951,6 +952,7 @@ export function DesignerPage() {
         estimate={estimate}
         onSubmitLead={() => requireAuth(() => setFormOpen(true))}
         usingPlaceholderRates={usingPlaceholderRates}
+        loftable={takesLoft(floorPlans)}
       />
       </Box>
       </Box>

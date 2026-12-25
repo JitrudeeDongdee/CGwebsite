@@ -510,6 +510,21 @@ export function buildBuilding3D(
   return { walls, openings, trim, columns, bounds, roofBounds, footprints, outlines, notch, eaves, loft }
 }
 
+/** Whether the top storey fits inside a roof: one open room, a plain rectangle, over another floor. */
+export function takesLoft(floors: FloorPlan[]): boolean {
+  const top = floors[floors.length - 1]
+  if (floors.length < 2 || !top.state.walls.every((wall) => top.exteriorWallIds.has(wall.id))) return false
+  const shell = shellOf(top.state, top.exteriorWallIds)
+  const half = EXTERIOR_WALL_THICKNESS / 2
+  return (
+    shell !== null &&
+    Object.values(top.state.nodes).every(
+      ({ x, y }) =>
+        Math.min(x - half - shell.minX, shell.maxX - half - x) < 0.01 || Math.min(y - half - shell.minZ, shell.maxZ - half - y) < 0.01,
+    )
+  )
+}
+
 /** The extent of a storey's outer walls, to their outer faces. */
 function shellOf(state: DrawingState, exteriorWallIds: ReadonlySet<string>): Bounds | null {
   const ends = state.walls

@@ -100,7 +100,7 @@ export const TIMBER_LOFT: HouseFinish = {
   pitch: 'alpine',
   eaves: 'normal',
   roofMaterial: 'metal',
-  roofColor: '#2F3336',
+  roofColor: '#4A5055',
   wall: 'woodUpright',
   wallColor: '#C9A27A',
   gableWall: undefined,
