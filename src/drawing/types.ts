@@ -106,6 +106,8 @@ export type FixtureKind =
   | 'veranda'
   /** Let into the roof. */
   | 'skylight'
+  /** Stands up through the roof. */
+  | 'chimney'
   | 'column'
   | 'bedDouble'
   | 'bedSingle'
@@ -127,6 +129,8 @@ export type FixtureKind =
   | 'firePit'
   | 'pool'
   | 'patio'
+  /** Timber boards laid flat, to put a table and chairs on. */
+  | 'deck'
   | 'steppingStones'
   | 'hedge'
   | 'shrub'

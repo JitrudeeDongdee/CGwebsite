@@ -385,11 +385,13 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
     }
 
     case 'canopy':
+    case 'chimney':
     case 'skylight':
       // Overhead, so dashed; the cross is glass.
       return (
         <>
           <rect x={x} y={y} width={w} height={d} fill="none" stroke={ink} strokeWidth={line.strokeWidth} vectorEffect={line.vectorEffect} strokeDasharray="6 4" />
+          {kind === 'chimney' && <circle cx={0} cy={0} r={Math.min(w, d) * 0.28} {...thin} />}
           {kind === 'skylight' && <path d={`M ${x} ${y} L ${x + w} ${y + d} M ${x + w} ${y} L ${x} ${y + d}`} {...thin} />}
         </>
       )
@@ -450,6 +452,18 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
           ))}
         </>
       )
+
+    case 'deck': {
+      const boards = Math.max(2, Math.round(d / 0.2))
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          {Array.from({ length: boards - 1 }, (_, i) => (
+            <line key={i} x1={x} y1={y + (d * (i + 1)) / boards} x2={x + w} y2={y + (d * (i + 1)) / boards} {...thin} opacity={0.3} />
+          ))}
+        </>
+      )
+    }
 
     case 'steppingStones': {
       const { count, pitch, slab } = stoneRun(d)

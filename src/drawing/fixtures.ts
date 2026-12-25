@@ -54,6 +54,7 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   // What stands round the owner's reference photos of a modern house.
   { kind: 'pool', labelKey: 'fixtures.pool', width: 8, depth: 4, solid: false, group: 'garden' },
   { kind: 'patio', labelKey: 'fixtures.patio', width: 4, depth: 3, solid: false, group: 'garden' },
+  { kind: 'deck', labelKey: 'fixtures.deck', width: 4, depth: 2.4, solid: false, group: 'garden' },
   { kind: 'steppingStones', labelKey: 'fixtures.steppingStones', width: 1.1, depth: 4, solid: false, group: 'garden' },
   { kind: 'hedge', labelKey: 'fixtures.hedge', width: 3, depth: 0.7, solid: false, group: 'garden' },
   { kind: 'shrub', labelKey: 'fixtures.shrub', width: 0.8, depth: 0.8, solid: false, group: 'garden' },
@@ -96,6 +97,7 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'canopy', labelKey: 'fixtures.canopy', width: 4, depth: 0.8, solid: false, group: 'structure' },
   { kind: 'veranda', labelKey: 'fixtures.veranda', width: 5, depth: 2.6, solid: false, group: 'structure' },
   { kind: 'skylight', labelKey: 'fixtures.skylight', width: 0.8, depth: 0.7, solid: false, group: 'structure' },
+  { kind: 'chimney', labelKey: 'fixtures.chimney', width: 0.55, depth: 0.55, solid: false, group: 'structure' },
   // 0.9 m wide with a 25 cm going, 16 risers to the next floor.
   { kind: 'stairStraight', labelKey: 'stairs.straight', width: 0.9, depth: 3.75, solid: false, group: 'stairs', retired: true },
   { kind: 'stairL', labelKey: 'stairs.l', width: 2.65, depth: 2.65, solid: false, group: 'stairs', retired: true },
@@ -196,7 +198,7 @@ export function solarGrid(width: number, depth: number): { across: number; down:
  * Solar panels too: they are on the roof, over the rooms of the storey below.
  */
 export function isGroundCover(kind: FixtureKind): boolean {
-  return kind === 'patio' || kind === 'rug' || kind === 'tatami' || kind === 'steppingStones' || kind === 'solar'
+  return kind === 'patio' || kind === 'deck' || kind === 'rug' || kind === 'tatami' || kind === 'steppingStones' || kind === 'solar'
 }
 
 export function fixtureSpec(kind: FixtureKind): FixtureSpec {
@@ -233,5 +235,5 @@ export function findFixtureAt(fixtures: DrawFixture[], point: Point): DrawFixtur
 
 /** Panels stand on the roof, and so does an air-con unit on the top storey if the roof is flat. */
 export function isOnRoof(kind: FixtureKind, topStorey: boolean, flat: boolean): boolean {
-  return kind === 'solar' || (kind === 'skylight' && topStorey) || (kind === 'acUnit' && flat && topStorey)
+  return kind === 'solar' || ((kind === 'skylight' || kind === 'chimney') && topStorey) || (kind === 'acUnit' && flat && topStorey)
 }

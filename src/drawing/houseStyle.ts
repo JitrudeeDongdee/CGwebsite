@@ -60,7 +60,7 @@ export function styleOf(finish?: HouseFinish): 'modern' | 'nordic' | 'thai' | 'c
   if (look.roof === 'crossGable') return 'japanese'
   if (look.roof === 'hip') return 'thai'
   if (look.eaves === 'flush') return 'nordic'
-  if (look.wall === 'wood') return 'cabin'
+  if (look.wall === 'wood' || look.wall === 'woodUpright') return 'cabin'
   // A gable under tiles is the ordinary Thai house; under metal, a modern one.
   return look.roofMaterial === 'metal' ? 'modern' : 'thai'
 }
@@ -94,6 +94,20 @@ export interface HouseStyle {
  * choice including `flush`. Without those, "Nordic" could only ever be the
  * default roof in darker paint — which is what it was.
  */
+/** After the owner's pictures: upright timber under a steep black roof. */
+export const TIMBER_LOFT: HouseFinish = {
+  roof: 'loft',
+  pitch: 'alpine',
+  eaves: 'normal',
+  roofMaterial: 'metal',
+  roofColor: '#2F3336',
+  wall: 'woodUpright',
+  wallColor: '#C9A27A',
+  gableWall: undefined,
+  gableColor: undefined,
+  frame: 'black',
+}
+
 export const HOUSE_STYLES: HouseStyle[] = [
   {
     // The archetype: a steep gable stopping dead at the wall face, black

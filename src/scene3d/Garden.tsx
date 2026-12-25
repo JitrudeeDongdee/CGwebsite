@@ -86,18 +86,18 @@ function Rim({ w, d, wide, y, high, material }: { w: number; d: number; wide: nu
 }
 
 /** A box whose top shows paving at its real size. */
-function Tiled({ size, at, material }: { size: Size; at: Size; material: THREE.Material }) {
+function Tiled({ size, at, material, pattern = 'paving' }: { size: Size; at: Size; material: THREE.Material; pattern?: 'paving' | 'floorWood' }) {
   const [w, h, d] = size
   const geometry = useMemo(() => {
     const made = new THREE.BoxGeometry(w, h, d)
     const uv = made.getAttribute('uv')
-    const faces = [tilesAcross('paving', d, h), tilesAcross('paving', w, d), tilesAcross('paving', w, h)]
+    const faces = [tilesAcross(pattern, d, h), tilesAcross(pattern, w, d), tilesAcross(pattern, w, h)]
     for (let i = 0; i < uv.count; i++) {
       const [u, v] = faces[Math.floor(i / 8)]
       uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v)
     }
     return made
-  }, [w, h, d])
+  }, [w, h, d, pattern])
   useEffect(() => () => geometry.dispose(), [geometry])
   return <mesh position={at} geometry={geometry} material={material} castShadow receiveShadow />
 }
@@ -194,6 +194,11 @@ function Pool({ w, d, lit }: { w: number; d: number; lit: boolean }) {
 function Patio({ w, d }: { w: number; d: number }) {
   const stone = useGroundMaterial('paving', '#D3CFC7')
   return <Tiled size={[w, 0.05, d]} at={[0, 0.004, 0]} material={stone} />
+}
+
+function Deck({ w, d }: { w: number; d: number }) {
+  const boards = useGroundMaterial('floorWood', '#B59B7E')
+  return <Tiled size={[w, 0.05, d]} at={[0, 0.004, 0]} material={boards} pattern="floorWood" />
 }
 
 function SteppingStones({ w, d }: { w: number; d: number }) {
@@ -706,6 +711,8 @@ export function GardenPiece({
       return <Pool w={w} d={d} lit={lit} />
     case 'patio':
       return <Patio w={w} d={d} />
+    case 'deck':
+      return <Deck w={w} d={d} />
     case 'steppingStones':
       return <SteppingStones w={w} d={d} />
     case 'hedge':

@@ -10,7 +10,7 @@ import type {
   WallFinish,
 } from './types'
 import { fixtureSpec } from './fixtures'
-import { JAPANESE, type HouseFinish } from './houseStyle'
+import { JAPANESE, TIMBER_LOFT, type HouseFinish } from './houseStyle'
 import { distanceToSegment } from './geometry'
 
 export interface PlanTemplate {
@@ -748,6 +748,119 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { x: 3.3, y: 1.2, nameKey: 'rooms.bathroom' },
           { x: 5.2, y: 1.6, nameKey: 'rooms.toilet' },
         ],
+      }),
+  },
+  {
+    /**
+     * After two pictures the owner supplied: a photo of the front, and a sheet
+     * with the back, a side and both floors. None gives a measurement, so the
+     * sizes are scaled off the back door and rounded.
+     * The sheet's rear view is the other way round from its own floor plan;
+     * the plan was followed, so the wide window is over the kitchen sink.
+     */
+    id: 'timber-loft-7x9',
+    nameKey: 'templates.timberLoft',
+    width: 7.5,
+    depth: 9.5,
+    expectedRooms: 3,
+    expectedOpenings: 13,
+    finish: { ...TIMBER_LOFT, raise: 'none', curtains: false, yard: 'gravel' },
+    build: () =>
+      buildFromSpec({
+        width: 7.5,
+        depth: 9.5,
+        partitions: [
+          [0, 2.85, 3.9, 2.85], // bathroom and back hall from the stairs
+          [2.6, 0, 2.6, 2.85],
+          [3.9, 0, 3.9, 2.85], // back hall from the kitchen
+        ],
+        openings: [
+          { x: 2.6, y: 9.5, width: 2.3, kind: 'door', sliding: true, tall: true, height: 2.55 },
+          { x: 4.9, y: 9.5, width: 2.3, kind: 'door', sliding: true, tall: true, height: 2.55 },
+          { x: 0, y: 4.5, width: 0.9, kind: 'door' }, // side door
+          { x: 0, y: 8.4, width: 0.6, kind: 'window', sill: 0.3, height: 2.2 },
+          { x: 0, y: 1.7, width: 0.6, kind: 'window', sill: 1.1, height: 2.1 }, // bathroom
+          { x: 1.35, y: 0, width: 0.6, kind: 'window', sill: 1.1, height: 2.1 },
+          { x: 3.25, y: 0, width: 0.9, kind: 'door' }, // back door
+          { x: 5.7, y: 0, width: 1.5, kind: 'window', sill: 1.05, height: 2.1 }, // over the sink
+          { x: 7.5, y: 7.6, width: 1.5, kind: 'window' },
+          { x: 7.5, y: 4.9, width: 0.7, kind: 'window' },
+          { x: 7.5, y: 3.1, width: 0.6, kind: 'window' },
+          { x: 2.6, y: 1.7, width: 0.7, kind: 'door', timber: true }, // bathroom
+          { x: 3.9, y: 1.75, width: 0.8, kind: 'door', timber: true }, // back hall
+        ],
+        furniture: [
+          { kind: 'stairStraight', x: 2.1, y: 3.36, rotation: Math.PI / 2 },
+          // Living, open to the ridge, behind the big window.
+          { kind: 'rug', x: 3.3, y: 7.5, rotation: Math.PI / 2, width: 3, depth: 2.4 },
+          { kind: 'coffeeTable', x: 3, y: 7.5, rotation: Math.PI / 2, width: 1.1 },
+          { kind: 'sofaL', x: 4.75, y: 7.4, rotation: Math.PI / 2 },
+          { kind: 'plantPot', x: 0.5, y: 9.05 },
+          { kind: 'plantPot', x: 7.05, y: 9.05, width: 0.5, depth: 0.5 },
+          { kind: 'floorLamp', x: 5.95, y: 8.9 },
+          { kind: 'diningSet', x: 5.7, y: 4.8 },
+          // Kitchen, round the back corner.
+          { kind: 'fridge', x: 4.3, y: 0.45 },
+          { kind: 'counter', x: 5.71, y: 0.42, width: 2.1 },
+          { kind: 'kitchen', x: 7.09, y: 1.4, rotation: Math.PI / 2, width: 2.5 },
+          { kind: 'island', x: 5.45, y: 2.4, width: 1.8 },
+          // Bathroom.
+          { kind: 'shower', x: 0.58, y: 0.58, rotation: -Math.PI / 2 },
+          { kind: 'toilet', x: 1.5, y: 0.47 },
+          { kind: 'vanity', x: 1, y: 2.53, rotation: Math.PI },
+          { kind: 'washer', x: 3.25, y: 2.45, rotation: Math.PI },
+          // The deck at the front.
+          { kind: 'deck', x: 4, y: 11.25, width: 8.6, depth: 3.3 },
+          { kind: 'outdoorDining', x: 6, y: 11.2 },
+          { kind: 'plantPot', x: 0.5, y: 10 },
+          { kind: 'plantPot', x: 7.2, y: 10, width: 0.5, depth: 0.5 },
+          // The back.
+          { kind: 'deck', x: 4.6, y: -0.95, width: 5, depth: 1.7 },
+          { kind: 'steppingStones', x: 3.25, y: -3.3, width: 1.1, depth: 3 },
+          { kind: 'steppingStones', x: -1.8, y: 4.5, width: 1, depth: 3.2, rotation: Math.PI / 2 },
+          { kind: 'shrub', x: 1, y: -0.9 },
+          { kind: 'shrub', x: 7.8, y: -1 },
+          { kind: 'shrub', x: -0.8, y: 6.6, width: 0.7, depth: 0.7 },
+          { kind: 'shrub', x: -0.8, y: 2.6, width: 0.7, depth: 0.7 },
+          { kind: 'grassClump', x: -1, y: 12 },
+          { kind: 'grassClump', x: 9.2, y: 12.4 },
+          { kind: 'shrub', x: 9.4, y: 10.6 },
+          // Trees behind, clear of the views round the house.
+          { kind: 'tree', x: -4.6, y: -5, width: 2.8, depth: 2.8 },
+          { kind: 'tree', x: -1, y: -8.6, width: 3.2, depth: 3.2 },
+          { kind: 'tree', x: 6.6, y: -9, width: 3.4, depth: 3.4 },
+          { kind: 'tree', x: 11.4, y: -5.4, width: 2.8, depth: 2.8 },
+        ],
+        labels: [
+          { x: 2.4, y: 5.4, nameKey: 'rooms.living' },
+          { x: 1.35, y: 1.6, nameKey: 'rooms.bathroom' },
+          { x: 3.25, y: 1.4, nameKey: 'rooms.entrance' },
+        ],
+      }),
+    buildUpper: () =>
+      buildFromSpec({
+        width: 7.5,
+        depth: 9.5,
+        partitions: [],
+        openings: [
+          { x: 3.75, y: 9.5, width: 4.6, kind: 'window', sill: 0.15, raked: true },
+          { x: 2.75, y: 0, width: 0.8, kind: 'window', sill: 0.85, height: 2.15 },
+          { x: 4.75, y: 0, width: 0.8, kind: 'window', sill: 0.85, height: 2.15 },
+        ],
+        furniture: [
+          { kind: 'floorVoid', x: 3.75, y: 7.45, width: 7.3, depth: 3.9 }, // open to the living room
+          { kind: 'chimney', x: 1, y: 6.9 },
+          { kind: 'skylight', x: 1.5, y: 1.9 },
+          { kind: 'rug', x: 3.75, y: 1.5, width: 3, depth: 2 },
+          { kind: 'bedDouble', x: 3.75, y: 1.12 },
+          { kind: 'nightstand', x: 2.6, y: 0.32 },
+          { kind: 'nightstand', x: 4.9, y: 0.32 },
+          { kind: 'shoeCabinet', x: 1.05, y: 1.4, rotation: -Math.PI / 2, width: 2.2 },
+          { kind: 'desk', x: 6.05, y: 2.2, rotation: Math.PI / 2 },
+          { kind: 'armchair', x: 5.6, y: 4.5, rotation: Math.PI * 0.75 },
+          { kind: 'plantPot', x: 2, y: 4.9, width: 0.45, depth: 0.45 },
+        ],
+        labels: [{ x: 3.75, y: 4.4, nameKey: 'rooms.loft' }],
       }),
   },
 ]

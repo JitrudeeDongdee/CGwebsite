@@ -5,6 +5,7 @@ import { Line } from '@react-three/drei'
 import type { DrawFixture, DrawingState, Point } from '../drawing/types'
 import { isStair } from '../drawing/stairs'
 import { fixtureSpec, isBalcony } from '../drawing/fixtures'
+import { Chimney } from './Loft'
 import { Stairs, StairwellRail } from './Stairs'
 import { Attached, Skylight, type ShellLook } from './Balcony'
 import { GardenPiece } from './Garden'
@@ -464,6 +465,8 @@ function Piece({
     case 'stairL':
     case 'stairU':
       return <Stairs fixture={fixture} open={open} wood={p.wood} steel={p.recess} />
+    case 'chimney':
+      return <Chimney w={w} d={d} />
     case 'skylight':
       return <Skylight w={w} d={d} />
     default:
@@ -632,7 +635,7 @@ export function FurnitureView({
       {state.fixtures
         // Columns are drawn by the building, and a floor void is a hole in
         // the slab rather than a thing standing on it.
-        .filter(({ kind }) => isStair(kind) || kind === 'skylight' || ((furniture || fixtureSpec(kind).group === 'garden') && !isBalcony(kind) && kind !== 'column' && kind !== 'floorVoid'))
+        .filter(({ kind }) => isStair(kind) || kind === 'skylight' || kind === 'chimney' || ((furniture || fixtureSpec(kind).group === 'garden') && !isBalcony(kind) && kind !== 'column' && kind !== 'floorVoid'))
         .map((fixture) => {
           const place = rest(fixture)
           if (place === null) return null
@@ -725,7 +728,7 @@ export function FurnitureView({
             <Attached fixture={fixture} covered={open} look={look} />
           </group>
         ))}
-      {below?.fixtures
+      {!look?.loft && below?.fixtures
         .filter((fixture) => isStair(fixture.kind))
         .map((fixture) => (
           <group
