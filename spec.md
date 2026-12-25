@@ -1805,7 +1805,7 @@ of the other samples, the two drop-in plans, and "all five published houses".
 - **Removed**: nine templates, both drop-in plans and their pictures (in git before this date). `modern-two-storey-10x9` stays.
 - **Six pieces it does not use are `retired`** (the L sofa and the island came back, see below) in `FIXTURE_CATALOG`: out of the menu and its search, but still drawn, because saved plans have them.
 - **Ten products are hidden, not deleted** (`published` off in the back office): the four small houses, chest freezer, washing machine,
-  microwave, rice cooker, kettle, electric car. They are out of `catalog/products.ts` too, which is what shows before Supabase answers.
+  microwave, rice cooker, kettle, electric car (the washing machine is back, see "Pieces of the modern house"). They are out of `catalog/products.ts` too, which is what shows before Supabase answers.
 - **A new sample house needs**: an entry in `templates.ts`, its picture (`make-plan-previews`), and a house product whose slug is its id.
 - An old link to a removed sample (`/design/t/studio-6x4`) goes to `/design`.
 - **New covers for bed, wardrobe, kitchen, fridge and air-con** (live, 24 Dec) in place of the drawings, which stay as second photos. The first
@@ -1858,6 +1858,12 @@ The second sample house, after two pictures the owner sent (a front photo, and a
 - Fixed on the way: a downloaded plan lost the paint on its walls (`planFile.ts`).
 - **Product page (24 Dec, live data)**: same slug, added by `scripts/add-japanese-house.mjs`. 3,061,210 THB "(ราคาประเมิน)", the designer's standard-grade
   total on the placeholder rates, at the owner's request. Six pictures of our own 3D model. The page shows only the cover, like every product.
+
+## Bathroom pieces remodelled (2026-12-24)
+- Toilet, basin, vanity, bathtub and shower are in `scene3d/Bathroom.tsx`, in every plan, saved ones too. Sizes and plan symbols did not change.
+- China and the tub are curved: `Loft` skins a stack of outlines (`Ring`), up the outside, over the rim and down the inside. `eased` rounds a profile.
+- A press lifts the toilet lid and opens the shower door. New shared finishes in `Palette`: `chrome`, `stone`, `bath`; the mirror is paler, as it mirrored the lawn.
+- Costs 82 more draw calls in the modern house (1,231 to 1,313); the frame rate measured the same.
 
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
@@ -1991,7 +1997,8 @@ SPA, not prerendered, and is missing from the sitemap.
 **Pieces of the modern house as products (2026-12-24, live data):** `scripts/add-house-pieces.mjs` added 21 (published), and
 `scripts/set-estimated-prices.mjs` filled 24 empty prices at the owner's request. They are rounded from homepro.co.th that day, **not the
 shop's own**, so they read "ขึ้นไป (ราคาประเมิน)" with a "ราคานี้สำหรับ" row. Drop both once a real price goes in. Still without a price:
-built-in kitchen and wardrobe, solar, services and rentals. The details box is hidden on a product with no specs.
+built-in kitchen and wardrobe, solar, services and rentals. The same day the Japanese house's `tatami`, `floor-table`, `shoe-cabinet` and
+`wooden-deck` were added and `washing-machine` was published again; the floor table and the deck have no price. The details box is hidden on a product with no specs.
 
 **Catalog content as of 2026-09-07:** 21 products and ~20 portfolio projects plus 9 community items, all imported from the owner's Facebook posts through `import-from-post.mjs`.
 

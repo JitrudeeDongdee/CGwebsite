@@ -1,5 +1,5 @@
 /**
- * Adds the pieces in the modern two-storey house that the shop has no product
+ * Adds the pieces in the sample houses that the shop has no product
  * for yet, with no price. They go in as drafts unless `--publish` is given.
  *
  *   node scripts/add-house-pieces.mjs --photos=<folder>           lists what it would add
@@ -38,6 +38,11 @@ const PIECES = [
   ['36', 'armchair', 'เก้าอี้นวม', 'Armchair'],
   ['37', 'shelf', 'ชั้นวางของ', 'Shelf'],
   ['38', 'bathtub', 'อ่างอาบน้ำ', 'Bathtub'],
+  // The Japanese house. Its washer is the existing washing-machine product.
+  ['39', 'tatami', 'เสื่อทาทามิ', 'Tatami mat'],
+  ['40', 'floor-table', 'โต๊ะนั่งพื้นพร้อมเบาะ', 'Floor table with cushions'],
+  ['41', 'shoe-cabinet', 'ตู้รองเท้า', 'Shoe cabinet'],
+  ['42', 'wooden-deck', 'ชานไม้พนักระแนง', 'Wooden deck with a slatted back'],
 ]
 
 const write = process.argv.includes('--write')
