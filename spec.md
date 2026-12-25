@@ -1872,7 +1872,8 @@ The third sample house, after two pictures the owner sent (a front photo, and a 
 - The menu offers `loft` only where it works (`takesLoft`: two storeys, the top one a single rectangular room), always with a steep pitch.
 - **New**: wall finish `woodUpright` (the lap photo turned a quarter), pieces `deck` (garden) and `chimney` (house). A stove's flue lines up when the chimney
   is 0.13 m behind the stove's middle.
-- **Not published yet**: `scripts/add-timber-house.mjs` adds its product page (estimated price, pictures of our own model). The photo is not ours, so not a cover.
+- **Live since 25 Dec** (PR #138), with its product page `timber-loft-7x9`: 2,099,790 THB "(ราคาประเมิน)" on the placeholder rates, six pictures of our own
+  model, added by `scripts/add-timber-house.mjs`. The owner has not said they may use the reference photo, so it is not the cover.
 
 ## Bathroom pieces remodelled (2026-12-24)
 - Toilet, basin, vanity, bathtub and shower are in `scene3d/Bathroom.tsx`, in every plan, saved ones too. Sizes and plan symbols did not change.
