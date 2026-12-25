@@ -19,6 +19,7 @@ import { extend, useFrame, useThree, type ThreeElement } from '@react-three/fibe
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { DrawFixture } from '../drawing/types'
 import { fixtureSpec, isOnRoof } from '../drawing/fixtures'
+import { hung } from '../drawing/hanging'
 import type { SurfacePattern } from '../drawing/materials'
 import {
   LEVEL_HEIGHT,
@@ -1560,6 +1561,7 @@ export function Scene3D({
             footprints={building.footprints}
             rest={rest}
             controls={orbitRef}
+            settle={(fixture, level) => (floors[level] ? hung(floors[level].state, fixture) : fixture)}
             onPlace={place}
           />
         )}

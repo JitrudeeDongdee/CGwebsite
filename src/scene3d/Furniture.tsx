@@ -13,6 +13,7 @@ import { InteractionContext, isBehind, usePress, type Action } from './interact'
 import { Hinged } from './Moving'
 import { Bathtub, Shower, Sink, Toilet, Vanity } from './Bathroom'
 import { Counter, Island, Kitchen } from './Kitchen'
+import { DeckChair, Firewood, WallArt, WoodStove } from './Timber'
 import { Armchair, Bed, Closet, Desk, Nightstand, Shelf, Sofa, SofaL } from './Interior'
 import { FloorTable, ShoeCabinet, Tatami, Washer } from './Japanese'
 import { isSold } from '../catalog/forFixture'
@@ -52,6 +53,9 @@ export interface Palette {
   chrome: THREE.Material
   stone: THREE.Material
   fruit: THREE.Material
+  /** Stoves, racks and frames. */
+  iron: THREE.Material
+  bark: THREE.Material
 }
 
 function usePalette(): Palette {
@@ -72,6 +76,8 @@ function usePalette(): Palette {
       chrome: make('#E2E6E9', 0.16, 0.82),
       stone: make('#DAD6CF', 0.4),
       fruit: make('#DB9A3C', 0.55),
+      iron: make('#26282A', 0.55, 0.3),
+      bark: make('#6B5443', 0.95),
       worktop: make('#3C4042', 0.35),
       recess: make('#2E3134', 0.7),
       glass: new THREE.MeshStandardMaterial({
@@ -373,6 +379,7 @@ const PRESSES: Partial<Record<DrawFixture['kind'], { open: string; shut: string;
   toilet: { open: 'openIt', shut: 'shutIt' },
   shower: { open: 'openIt', shut: 'shutIt' },
   shoeCabinet: { open: 'openIt', shut: 'shutIt' },
+  woodStove: { open: 'turnOn', shut: 'turnOff', lamp: true },
   washer: { open: 'openIt', shut: 'shutIt' },
   tv: { open: 'turnOn', shut: 'turnOff' },
   floorLamp: { open: 'turnOn', shut: 'turnOff', lamp: true },
@@ -457,6 +464,14 @@ function Piece({
       return <Shower w={w} d={d} p={p} on={on} />
     case 'tv':
       return <Tv w={w} d={d} p={p} on={on} />
+    case 'woodStove':
+      return <WoodStove w={w} d={d} p={p} on={on} />
+    case 'firewood':
+      return <Firewood w={w} d={d} p={p} />
+    case 'wallArt':
+      return <WallArt w={w} d={d} p={p} />
+    case 'deckChair':
+      return <DeckChair w={w} d={d} p={p} />
     case 'campChair':
       return <CampChair w={w} d={d} p={p} />
     case 'firePit':
@@ -474,6 +489,12 @@ function Piece({
   }
 }
 
+/** How high a piece reaches above where it stands, which for a picture is not its own height. */
+function reach(piece: THREE.Object3D): number | null {
+  const box = new THREE.Box3().setFromObject(piece)
+  return box.isEmpty() ? null : box.max.y - Math.min(box.min.y, piece.getWorldPosition(new THREE.Vector3()).y)
+}
+
 const BRACKET = '#F08A3C'
 
 /** One piece on its own, for the pictures in the menu (scripts/piece-studio.tsx). */
@@ -488,8 +509,7 @@ export function GhostPiece({ fixture, y, up = UP }: { fixture: DrawFixture; y: n
   const [height, setHeight] = useState(0.5)
   useEffect(() => {
     if (!group.current) return
-    const box = new THREE.Box3().setFromObject(group.current)
-    if (!box.isEmpty()) setHeight(box.max.y - box.min.y)
+    setHeight((was) => reach(group.current!) ?? was)
   }, [fixture.kind])
   return (
     <group position={[fixture.x, y, fixture.y]} quaternion={new THREE.Quaternion().setFromUnitVectors(UP, up)}>
@@ -507,8 +527,7 @@ function ShownMark({ fixture }: { fixture: DrawFixture }) {
   const [height, setHeight] = useState<number | null>(null)
   useEffect(() => {
     if (!here.current?.parent) return
-    const box = new THREE.Box3().setFromObject(here.current.parent)
-    if (!box.isEmpty()) setHeight(box.max.y - box.min.y)
+    setHeight(reach(here.current.parent))
   }, [])
   return (
     <group ref={here}>
@@ -608,8 +627,7 @@ export function FurnitureView({
 
   const point = (event: ThreeEvent<PointerEvent>, fixture: DrawFixture) => {
     if (pointed?.id === fixture.id) return
-    const box = new THREE.Box3().setFromObject(event.eventObject)
-    setPointed({ id: fixture.id, height: box.max.y - box.min.y })
+    setPointed({ id: fixture.id, height: reach(event.eventObject) ?? 0 })
   }
   const release = () => {
     setPointed(null)

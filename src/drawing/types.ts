@@ -167,6 +167,13 @@ export type FixtureKind =
   | 'washer'
   /** A low timber platform in the garden with a slatted back. */
   | 'deckBench'
+  /** An iron stove on its hearth, with a flue up to the ceiling. */
+  | 'woodStove'
+  | 'firewood'
+  /** Framed prints, hung on the wall behind them. */
+  | 'wallArt'
+  /** A low chair for a deck. */
+  | 'deckChair'
 
 /**
  * A free-standing item placed on the plan — a structural column or a piece

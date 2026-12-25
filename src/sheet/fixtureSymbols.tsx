@@ -1,5 +1,5 @@
 import type { FixtureKind } from '../drawing/types'
-import { counterSink, cushionsAlong, kitchenRun, seatsAlong, solarGrid, spread, stoneRun, stoolsAlong, tatamiMats, verandaPosts } from '../drawing/fixtures'
+import { counterSink, cushionsAlong, firewoodStack, framesAlong, kitchenRun, seatsAlong, solarGrid, spread, stoneRun, stoolsAlong, tatamiMats, verandaPosts } from '../drawing/fixtures'
 import { stairPlan } from '../drawing/stairs'
 
 /**
@@ -689,6 +689,53 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
         </>
       )
     }
+
+    case 'woodStove': {
+      const [sw, sd] = [w * 0.62, d * 0.52]
+      const top = y + d * 0.16
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...thin} />
+          <rect x={-sw / 2} y={top} width={sw} height={sd} {...body} />
+          <circle cx={0} cy={top + sd * 0.38} r={0.075} {...body} />
+          <line x1={-sw * 0.4} y1={top + sd * 0.88} x2={sw * 0.4} y2={top + sd * 0.88} {...thin} />
+        </>
+      )
+    }
+
+    case 'firewood': {
+      // From above: the top row of logs, lying front to back.
+      const row = firewoodStack(w).logs.filter(({ y: high }) => high < 0.06)
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          {row.map((log) => (
+            <rect key={log.x} x={log.x - 0.042} y={y + 0.035} width={0.084} height={d - 0.07} rx={0.02} {...thin} />
+          ))}
+        </>
+      )
+    }
+
+    case 'wallArt': {
+      const count = framesAlong(w)
+      const wide = Math.min(w / count - 0.05, 0.72)
+      return (
+        <>
+          {spread(count, w).map((at) => (
+            <rect key={at} x={at - wide / 2} y={y} width={wide} height={d * 0.5} {...body} />
+          ))}
+        </>
+      )
+    }
+
+    case 'deckChair':
+      return (
+        <>
+          <rect x={x} y={y + d * 0.2} width={w} height={d * 0.72} rx={w * 0.1} {...body} />
+          <rect x={x + w * 0.04} y={y} width={w * 0.92} height={d * 0.26} rx={w * 0.08} {...body} />
+          <line x1={x + w * 0.12} y1={y + d * 0.36} x2={x + w * 0.88} y2={y + d * 0.36} {...thin} />
+        </>
+      )
 
     case 'floorVoid':
       return (

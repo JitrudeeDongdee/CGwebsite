@@ -233,6 +233,10 @@
     "shoeCabinet": "Shoe cabinet",
     "washer": "Washing machine",
     "deckBench": "Timber deck with slatted back",
+    "woodStove": "Wood stove",
+    "firewood": "Firewood rack",
+    "wallArt": "Framed wall pictures",
+    "deckChair": "Low deck chair",
     "floorVoid": "No floor here"
   },
   "rooms": {
