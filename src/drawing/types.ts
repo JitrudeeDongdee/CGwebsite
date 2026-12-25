@@ -158,6 +158,8 @@ export type FixtureKind =
   | 'bathtub'
   | 'desk'
   | 'shelf'
+  /** Waist high: under a window or a sloping roof. */
+  | 'lowShelf'
   | 'closet'
   /** Straw mats over a floor. */
   | 'tatami'

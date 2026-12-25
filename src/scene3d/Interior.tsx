@@ -148,19 +148,22 @@ export function Desk({ w, d, p }: PieceProps) {
 const SHELVES = [0.08, 0.5, 0.92, 1.34, 1.76]
 
 /** Open shelving with things on it: books in a room, boxes in a store. */
-export function Shelf({ w, d, p }: PieceProps) {
+/** Open shelves with books; `low` stops at waist height, for under a window or a slope. */
+export function Shelf({ w, d, p, low = false }: PieceProps & { low?: boolean }) {
+  const boards = low ? SHELVES.slice(0, 3) : SHELVES
+  const high = boards[boards.length - 1] + 0.04
   const each = 0.3
   const slots = Math.max(2, Math.floor((w - 0.08) / each))
   const kinds: THREE.Material[] = [p.linen, p.accent, p.fabric, p.wood, p.recess]
   return (
     <>
       {[-1, 1].map((side) => (
-        <Box key={side} size={[0.03, 1.8, d]} at={[side * (w / 2 - 0.015), 0.9, 0]} material={p.wood} />
+        <Box key={side} size={[0.03, high, d]} at={[side * (w / 2 - 0.015), high / 2, 0]} material={p.wood} />
       ))}
-      {SHELVES.map((y) => (
+      {boards.map((y) => (
         <Box key={y} size={[w, 0.03, d]} at={[0, y, 0]} material={p.wood} />
       ))}
-      {SHELVES.slice(0, -1).flatMap((y, row) =>
+      {boards.slice(0, -1).flatMap((y, row) =>
         Array.from({ length: slots }, (_, i) => {
           const pick = (row * 7 + i * 5) % 11
           if (pick > 8) return null

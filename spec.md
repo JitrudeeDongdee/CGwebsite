@@ -1883,9 +1883,10 @@ The third sample house, after two pictures the owner sent (a front photo, and a 
 - `kitchenRun` in `drawing/fixtures.ts` says where hob, drawers and sink stand, for 2D and 3D alike.
 - `Boxes` merges a row of doors, tiles or bars into one mesh. Costs 108 more draw calls in the modern house (1,247 to 1,355); still 60 fps.
 
-## Pieces for the timber house (2026-12-25)
-- Four new pieces, in the menus of every house: `woodStove` (0.9 x 0.9, a press lights it, on at night), `firewood` (0.6 x 0.35, more logs when wider), `wallArt`
-  (1.2 x 0.1, more frames when wider) and `deckChair` (0.65 x 0.8, garden). Models in `scene3d/Timber.tsx`.
+## Stove, logs, pictures, deck chair, low bookcase (2026-12-25)
+- Asked for with the timber loft house, but they are in the menus of every house: `woodStove` (0.9 x 0.9, a press lights it, on at night), `firewood` (0.6 x 0.35, more logs when wider), `wallArt`
+  (1.2 x 0.1, more frames when wider) `deckChair` (0.65 x 0.8, garden) and `lowShelf` (1.2 x 0.35, 0.96 high). Models in `scene3d/Timber.tsx`, the bookcase is `Shelf` with `low`.
+- New models also go to the private repo `model-library` as .glb (the owner's rule); the website still draws its own from code.
 - The stove's flue stops at the ceiling, 2.7 m above its floor. A house with a loft or an open roof has to carry it on from there.
 - **Pictures hang themselves** (`drawing/hanging.ts`): within 0.75 m of a wall one goes flat against its face, 1.55 m up; turning it sends it to the wall
   it looks at. `wallArt` is the only kind that does this. Set by hand in a sample, it needs its own position and rotation.

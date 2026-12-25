@@ -9,7 +9,7 @@ import { Box } from './Garden'
 import type { Palette } from './Furniture'
 import { Boxes, type Slab } from './Kitchen'
 
-/** Pieces for the timber house. Back at -d/2, like the rest. */
+/** Stove, logs, pictures and a deck chair. Back at -d/2, like the rest. */
 interface PieceProps {
   w: number
   d: number
