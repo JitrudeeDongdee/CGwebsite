@@ -1883,6 +1883,7 @@ The fourth sample house. The owner sent three pictures of another company's plan
   The pool is on the private side; the way in and parking for two are on the other.
   It uses eight of the new tropical pieces (palms, flowers, pendants, media wall, lit shelf, round tables, bench, dressing table) and the side table.
   Three sitting dogs (`dogBrown`, `dogBlack`, `dogSpotted`) are in front of the living room, in this house only, by the owner's word. Running or playing ones are still wanted.
+- **Live since 25 Dec** (PR #140), with its product page.
 - **Product page**: `scripts/add-tropical-house.mjs`, 4,570,610 THB "(ราคาประเมิน)" on the placeholder rates. The cover was generated from a picture of our model, so its text says the
   real house may differ; it has no dogs in it. The other six pictures are the model.
 - **A `hip` roof now follows the outline** (`drawing/hipRoof.ts`) when the top storey is not a box: one hip per largest rectangle, each trimmed where another stands higher.
