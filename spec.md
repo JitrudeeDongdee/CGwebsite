@@ -1867,6 +1867,7 @@ The third sample house, after two pictures the owner sent (a front photo, and a 
   size was given, so it is scaled off the back door. The sheet's rear view is the mirror of its own floor plan; the plan was followed.
 - **Roof `loft`**: a gable with the top storey inside it. Outer walls upstairs stop at `KNEE_HEIGHT` (0.3 m); the end walls are drawn by `LoftGables`, with
   windows cut out of them; windows in the low side walls are left out. With one storey it is a plain gable. `buildBuilding3D` therefore takes the roof.
+- Its style reads นอร์ดิก: `styleOf` gives `nordic` for the `loft` roof (the owner's choice). "กระท่อมไม้" stays in the 3D style menu.
 - `scene3d/Loft.tsx`: end walls, beams, rail round the open part and the stairs, stove pipe, chimney. The rail and beams are derived, never stored.
 - The menu offers `loft` only where it works (`takesLoft`: two storeys, the top one a single rectangular room), always with a steep pitch.
 - **New**: wall finish `woodUpright` (the lap photo turned a quarter), pieces `deck` (garden) and `chimney` (house). A stove's flue lines up when the chimney

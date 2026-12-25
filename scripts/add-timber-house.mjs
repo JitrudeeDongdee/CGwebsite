@@ -36,7 +36,7 @@ const images = photos.map((photo) => photo.path)
 const row = {
   slug: SLUG,
   category: 'house',
-  name: { th: 'บ้านไม้มีชั้นลอย 7.5×9.5', en: 'Timber house with a loft 7.5×9.5' },
+  name: { th: 'บ้านนอร์ดิกมีชั้นลอย 7.5×9.5', en: 'Nordic timber house with a loft 7.5×9.5' },
   short_desc: {
     th: 'บ้านไม้ฝาแนวตั้ง หลังคาจั่วสูงสีดำ หน้าบ้านเป็นกระจกสูงถึงยอดจั่ว ห้องนั่งเล่นโล่งถึงหลังคา ห้องนอนอยู่บนชั้นลอย มีเตาผิงและชานไม้หน้าบ้าน รูปเป็นภาพจำลอง 3 มิติ สวนและเฟอร์นิเจอร์เป็นตัวอย่างการตกแต่ง',
     en: 'Upright timber boards under a steep black roof, with a front glazed up to the ridge, a living room open to the roof, a bedroom on the loft, a wood stove and a timber deck. Images are 3D renderings; the garden and furniture are shown as decoration examples.',
@@ -44,7 +44,7 @@ const row = {
   price_from: PRICE,
   price_unit: { th: '(ราคาประเมิน)', en: '(estimate)' },
   specs: [
-    spec('สไตล์', 'Style', 'กระท่อมไม้', 'Timber cabin'),
+    spec('สไตล์', 'Style', 'นอร์ดิก', 'Nordic'),
     spec('ขนาดบ้าน', 'House size', '7.5×9.5 ม.', '7.5×9.5 m'),
     spec('จำนวนชั้น', 'Storeys', '2 ชั้น (ชั้นบนเป็นชั้นลอย)', '2 (the upper one is a loft)'),
     spec('พื้นที่รวม', 'Total area', '110.7 ตร.ม. (วัดที่พื้น รวมใต้หลังคาลาด)', '110.7 m² (at floor level, including under the slope)'),

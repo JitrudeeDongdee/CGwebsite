@@ -59,7 +59,7 @@ export function styleOf(finish?: HouseFinish): 'modern' | 'nordic' | 'thai' | 'c
   if (look.roof === 'flat' || look.roof === 'shed') return 'modern'
   if (look.roof === 'crossGable') return 'japanese'
   if (look.roof === 'hip') return 'thai'
-  if (look.eaves === 'flush') return 'nordic'
+  if (look.roof === 'loft' || look.eaves === 'flush') return 'nordic'
   if (look.wall === 'wood' || look.wall === 'woodUpright') return 'cabin'
   // A gable under tiles is the ordinary Thai house; under metal, a modern one.
   return look.roofMaterial === 'metal' ? 'modern' : 'thai'
