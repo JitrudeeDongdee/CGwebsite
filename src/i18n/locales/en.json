@@ -250,6 +250,9 @@
     "dressingTable": "Dressing table",
     "ovalTub": "Freestanding bathtub",
     "officeChair": "Office chair",
+    "dogBrown": "Brown dog",
+    "dogBlack": "Black and tan dog",
+    "dogSpotted": "Spotted dog",
     "floorVoid": "No floor here"
   },
   "rooms": {
@@ -278,6 +281,7 @@
     "cancel": "Cancel"
   },
   "interact": {
+    "pet": "Pet the dog",
     "turn": "Turn 90°",
     "remove": "Remove this",
     "place": "Tap the floor where it should go",

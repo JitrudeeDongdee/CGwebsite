@@ -16,6 +16,7 @@ import { Counter, Island, Kitchen } from './Kitchen'
 import { DeckChair, Firewood, WallArt, WoodStove } from './Timber'
 import { Armchair, Bed, Closet, Desk, Nightstand, Shelf, Sofa, SofaL } from './Interior'
 import { FloorTable, ShoeCabinet, Tatami, Washer } from './Japanese'
+import { Dog, DOGS } from './Dogs'
 import { isSold } from '../catalog/forFixture'
 import { Flames } from './Flames'
 import { Screen } from './Screen'
@@ -364,6 +365,9 @@ const PRESSES: Partial<Record<DrawFixture['kind'], { open: string; shut: string;
   gardenLight: { open: 'turnOn', shut: 'turnOff', lamp: true },
   firePit: { open: 'turnOn', shut: 'turnOff', lamp: true },
   pool: { open: 'turnOn', shut: 'turnOff', lamp: true },
+  dogBrown: { open: 'pet', shut: 'pet' },
+  dogBlack: { open: 'pet', shut: 'pet' },
+  dogSpotted: { open: 'pet', shut: 'pet' },
 }
 
 function Piece({
@@ -472,6 +476,10 @@ function Piece({
       return <OvalTub w={w} d={d} p={p} />
     case 'officeChair':
       return <OfficeChair w={w} d={d} p={p} />
+    case 'dogBrown':
+    case 'dogBlack':
+    case 'dogSpotted':
+      return <Dog look={DOGS[fixture.kind] ?? 'brown'} d={d} on={on} />
     case 'campChair':
       return <CampChair w={w} d={d} p={p} />
     case 'firePit':

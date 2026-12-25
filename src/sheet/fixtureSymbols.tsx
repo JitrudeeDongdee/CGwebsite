@@ -829,6 +829,22 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
         </>
       )
 
+    // Seen from above: haunches, chest, head with its ears, and the tail.
+    case 'dogBrown':
+    case 'dogBlack':
+    case 'dogSpotted':
+      return (
+        <>
+          <path d={`M 0 ${y + d * 0.2} q ${w * 0.05} ${-d * 0.1} ${w * 0.22} ${-d * 0.17}`} {...thin} />
+          <ellipse cx={0} cy={y + d * 0.4} rx={w * 0.38} ry={d * 0.24} {...body} />
+          <ellipse cx={0} cy={y + d * 0.9} rx={w * 0.13} ry={d * 0.09} {...body} />
+          {[-1, 1].map((side) => (
+            <ellipse key={side} cx={side * w * 0.25} cy={y + d * 0.68} rx={w * 0.08} ry={d * 0.06} {...body} />
+          ))}
+          <ellipse cx={0} cy={y + d * 0.73} rx={w * 0.25} ry={d * 0.13} {...body} />
+        </>
+      )
+
     case 'officeChair':
       return (
         <>
