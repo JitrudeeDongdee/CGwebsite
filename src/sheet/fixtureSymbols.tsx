@@ -216,6 +216,7 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
       )
 
     case 'shelf':
+    case 'lowShelf':
       return (
         <>
           <rect x={x} y={y} width={w} height={d} {...body} />

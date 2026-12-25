@@ -89,9 +89,9 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'shoeCabinet', labelKey: 'fixtures.shoeCabinet', width: 1, depth: 0.38, solid: false, group: 'furniture' },
   { kind: 'washer', labelKey: 'fixtures.washer', width: 0.6, depth: 0.6, solid: false, group: 'electronics' },
   { kind: 'deckBench', labelKey: 'fixtures.deckBench', width: 2.4, depth: 1.2, solid: false, group: 'outdoor' },
-  // For the timber house with a loft.
   { kind: 'woodStove', labelKey: 'fixtures.woodStove', width: 0.9, depth: 0.9, solid: false, group: 'furniture' },
   { kind: 'firewood', labelKey: 'fixtures.firewood', width: 0.6, depth: 0.35, solid: false, group: 'furniture' },
+  { kind: 'lowShelf', labelKey: 'fixtures.lowShelf', width: 1.2, depth: 0.35, solid: false, group: 'furniture' },
   { kind: 'wallArt', labelKey: 'fixtures.wallArt', width: 1.2, depth: 0.1, solid: false, group: 'furniture' },
   { kind: 'deckChair', labelKey: 'fixtures.deckChair', width: 0.65, depth: 0.8, solid: false, group: 'outdoor' },
   // Set against the outside of a wall, on the storey they open off.

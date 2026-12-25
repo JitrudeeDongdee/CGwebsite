@@ -22,6 +22,7 @@ const WORDS: Partial<Record<FixtureKind, string[]>> = {
   armchair: ['เก้าอี้นวม', 'อาร์มแชร์'],
   desk: ['โต๊ะทำงาน'],
   shelf: ['ชั้นวาง', 'ชั้นหนังสือ'],
+  lowShelf: ['ชั้นหนังสือเตี้ย', 'ชั้นวางของเตี้ย'],
   bedDouble: ['เตียงนอน', 'เตียงคู่'],
   bedSingle: ['เตียงนอน', 'เตียงเดี่ยว'],
   wardrobe: ['ตู้เสื้อผ้า'],

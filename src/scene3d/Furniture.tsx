@@ -449,6 +449,8 @@ function Piece({
       return <Desk w={w} d={d} p={p} />
     case 'shelf':
       return <Shelf w={w} d={d} p={p} />
+    case 'lowShelf':
+      return <Shelf w={w} d={d} p={p} low />
     case 'closet':
       return <Closet w={w} d={d} p={p} />
     case 'tatami':
