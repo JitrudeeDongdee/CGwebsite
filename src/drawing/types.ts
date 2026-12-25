@@ -202,6 +202,10 @@ export type FixtureKind =
   | 'dogBrown'
   | 'dogBlack'
   | 'dogSpotted'
+  /** Its size is the loop it runs, not the dog. */
+  | 'dogRunning'
+  /** Down in front, tail up. */
+  | 'dogPlaying'
 
 /**
  * A free-standing item placed on the plan — a structural column or a piece

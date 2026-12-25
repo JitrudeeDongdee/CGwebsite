@@ -834,6 +834,21 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
     case 'dogBrown':
     case 'dogBlack':
     case 'dogSpotted':
+    case 'dogPlaying':
+    case 'dogRunning': {
+      // One running is drawn at its own size, on the loop it follows.
+      if (kind === 'dogRunning') {
+        return (
+          <>
+            <ellipse cx={0} cy={0} rx={w / 2 - 0.3} ry={d / 2 - 0.28} {...thin} strokeDasharray="4 4" />
+            <g transform={`translate(0 ${d / 2 - 0.28}) rotate(-90)`}>
+              <ellipse cx={0} cy={-0.08} rx={0.09} ry={0.24} {...body} />
+              <ellipse cx={0} cy={0.24} rx={0.08} ry={0.1} {...body} />
+              <path d="M 0 -0.32 q 0.03 -0.08 0.09 -0.1" {...thin} />
+            </g>
+          </>
+        )
+      }
       return (
         <>
           <path d={`M 0 ${y + d * 0.2} q ${w * 0.05} ${-d * 0.1} ${w * 0.22} ${-d * 0.17}`} {...thin} />
@@ -845,6 +860,7 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
           <ellipse cx={0} cy={y + d * 0.73} rx={w * 0.25} ry={d * 0.13} {...body} />
         </>
       )
+    }
 
     case 'officeChair':
       return (

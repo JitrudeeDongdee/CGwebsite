@@ -16,7 +16,7 @@ import { Counter, Island, Kitchen } from './Kitchen'
 import { DeckChair, Firewood, WallArt, WoodStove } from './Timber'
 import { Armchair, Bed, Closet, Desk, Nightstand, Shelf, Sofa, SofaL } from './Interior'
 import { FloorTable, ShoeCabinet, Tatami, Washer } from './Japanese'
-import { Dog, DOGS } from './Dogs'
+import { Dog, DOGS, PlayingDog } from './Dogs'
 import { isSold } from '../catalog/forFixture'
 import { Flames } from './Flames'
 import { Screen } from './Screen'
@@ -368,6 +368,8 @@ const PRESSES: Partial<Record<DrawFixture['kind'], { open: string; shut: string;
   dogBrown: { open: 'pet', shut: 'pet' },
   dogBlack: { open: 'pet', shut: 'pet' },
   dogSpotted: { open: 'pet', shut: 'pet' },
+  dogPlaying: { open: 'pet', shut: 'pet' },
+  dogRunning: { open: 'dogStop', shut: 'dogRun' },
 }
 
 function Piece({
@@ -377,6 +379,7 @@ function Piece({
   lit,
   flush,
   on,
+  still = true,
 }: {
   fixture: DrawFixture
   p: Palette
@@ -385,6 +388,8 @@ function Piece({
   flush: boolean
   /** Opened or switched on. */
   on: boolean
+  /** Being arranged: whatever moves by itself waits. */
+  still?: boolean
 }) {
   const w = Math.max(0.1, fixture.width)
   const d = Math.max(0.1, fixture.depth)
@@ -479,7 +484,10 @@ function Piece({
     case 'dogBrown':
     case 'dogBlack':
     case 'dogSpotted':
-      return <Dog look={DOGS[fixture.kind] ?? 'brown'} d={d} on={on} />
+      return <Dog look={DOGS[fixture.kind] ?? 'brown'} d={d} on={on} still={still} />
+    case 'dogRunning':
+    case 'dogPlaying':
+      return <PlayingDog look={DOGS[fixture.kind] ?? 'brown'} w={w} d={d} running={fixture.kind === 'dogRunning'} on={on} still={still} />
     case 'campChair':
       return <CampChair w={w} d={d} p={p} />
     case 'firePit':
@@ -736,7 +744,7 @@ export function FurnitureView({
                 : handlers?.onPointerOut
             }
           >
-            <Piece fixture={fixture} p={palette} open={open} on={states[id] ?? action?.initially ?? false} lit={look.night} flush={place?.up !== undefined && place.up.y < 0.999} />
+            <Piece fixture={fixture} p={palette} open={open} on={states[id] ?? action?.initially ?? false} lit={look.night} still={drag !== undefined} flush={place?.up !== undefined && place.up.y < 0.999} />
             {drag && pointed?.id === fixture.id && (
               <Brackets width={fixture.width} depth={fixture.depth} height={pointed.height} />
             )}

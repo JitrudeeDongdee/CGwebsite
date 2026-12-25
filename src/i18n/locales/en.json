@@ -255,6 +255,8 @@
     "dogBrown": "Brown dog",
     "dogBlack": "Black and tan dog",
     "dogSpotted": "Spotted dog",
+    "dogRunning": "Dog running about",
+    "dogPlaying": "Dog asking to play",
     "floorVoid": "No floor here"
   },
   "rooms": {
@@ -289,6 +291,8 @@
   },
   "interact": {
     "pet": "Pet the dog",
+    "dogStop": "Call it to stop",
+    "dogRun": "Let it run",
     "turn": "Turn 90°",
     "remove": "Remove this",
     "place": "Tap the floor where it should go",

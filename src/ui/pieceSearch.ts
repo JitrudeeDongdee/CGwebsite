@@ -117,6 +117,8 @@ const ALSO: Partial<Record<FixtureKind, string>> = {
   dogBrown: 'หมา สุนัข น้องหมา สัตว์เลี้ยง หมาไทย dog puppy pet',
   dogBlack: 'หมา สุนัข น้องหมา สัตว์เลี้ยง หมาไทย dog puppy pet',
   dogSpotted: 'หมา สุนัข น้องหมา สัตว์เลี้ยง หมาไทย dog puppy pet',
+  dogRunning: 'หมา สุนัข น้องหมา สัตว์เลี้ยง หมาไทย dog puppy pet วิ่ง run',
+  dogPlaying: 'หมา สุนัข น้องหมา สัตว์เลี้ยง หมาไทย dog puppy pet เล่น play',
   acUnit: 'แอร์ เครื่องปรับอากาศ คอมแอร์ คอยล์ร้อน air conditioner',
   solar: 'โซล่าเซลล์ โซล่า โซลาร์รูฟ solar cell',
   column: 'เสาบ้าน pillar post',

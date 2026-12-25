@@ -110,6 +110,8 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'dogBrown', labelKey: 'fixtures.dogBrown', width: 0.4, depth: 0.68, solid: false, group: 'outdoor' },
   { kind: 'dogBlack', labelKey: 'fixtures.dogBlack', width: 0.42, depth: 0.72, solid: false, group: 'outdoor' },
   { kind: 'dogSpotted', labelKey: 'fixtures.dogSpotted', width: 0.38, depth: 0.64, solid: false, group: 'outdoor' },
+  { kind: 'dogRunning', labelKey: 'fixtures.dogRunning', width: 3, depth: 2, solid: false, group: 'outdoor' },
+  { kind: 'dogPlaying', labelKey: 'fixtures.dogPlaying', width: 0.42, depth: 0.86, solid: false, group: 'outdoor' },
   // Set against the outside of a wall, on the storey they open off.
   { kind: 'balcony', labelKey: 'fixtures.balcony', width: 3, depth: 1.2, solid: false, group: 'structure' },
   { kind: 'balconyFrame', labelKey: 'fixtures.balconyFrame', width: 4, depth: 1.2, solid: false, group: 'structure' },
