@@ -977,9 +977,9 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { kind: 'canopy', x: 8.3, y: 11.65, rotation: Math.PI / 2, width: 3.7, depth: 0.8 },
           { kind: 'patio', x: 11.25, y: 14.4, width: 5.2, depth: 1.9 },
           { kind: 'patio', x: 8.05, y: 10.92, width: 1.1, depth: 2.4 },
-          // Three dogs, looking out at whoever comes.
-          { kind: 'dogBrown', x: 11.9, y: 17.4, rotation: -Math.PI / 5 },
-          { kind: 'dogSpotted', x: 11.7, y: 16, rotation: -Math.PI / 12 },
+          // Three dogs: one running round the lawn, one asking to join in, one watching.
+          { kind: 'dogRunning', x: 12.7, y: 18.35 },
+          { kind: 'dogPlaying', x: 11.6, y: 16.4, rotation: -Math.PI / 10 },
           { kind: 'dogBlack', x: 12.9, y: 15.8, rotation: -Math.PI / 3 },
           // Way in, and room for two cars.
           { kind: 'canopy', x: 7.6, y: -0.7, rotation: Math.PI, width: 2.4, depth: 1.2 },
