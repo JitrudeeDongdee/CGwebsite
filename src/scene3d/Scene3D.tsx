@@ -36,6 +36,7 @@ import {
   EAVES_OVERHANG,
   buildRoof,
   riseFor,
+  type RoofBounds,
   type EavesDepth,
   type RoofPitch,
   type RoofShape,
@@ -397,23 +398,24 @@ function roofMesh(
   pitch: RoofPitch,
   eaves: number,
   overhang: number,
-  extra?: Pick<NonNullable<Parameters<typeof buildRoof>[2]>, 'notch' | 'holes' | 'fascia'>,
+  extra?: Pick<NonNullable<Parameters<typeof buildRoof>[2]>, 'notch' | 'parts' | 'holes' | 'fascia'>,
 ) {
   // Rest it on the OUTER face of the walls. From their centreline, the
   // outer half of each wall came up through the slope as a pale stripe.
   const half = EXTERIOR_WALL_THICKNESS / 2
-  const outer = {
-    minX: bounds.minX - half,
-    maxX: bounds.maxX + half,
-    minZ: bounds.minZ - half,
-    maxZ: bounds.maxZ + half,
-  }
+  const grown = (one: RoofBounds) => ({
+    minX: one.minX - half,
+    maxX: one.maxX + half,
+    minZ: one.minZ - half,
+    maxZ: one.maxZ + half,
+  })
   // A flat one goes a hair above the wall tops, or it would share them.
-  return buildRoof(outer, shape, {
+  return buildRoof(grown(bounds), shape, {
     eaves: shape === 'flat' ? eaves + 0.01 : eaves,
     pitch,
     overhang: Math.max(0.02, overhang - half),
     ...extra,
+    parts: extra?.parts?.map(grown),
     notch: extra?.notch && {
       ...extra.notch,
       x: extra.notch.x + (extra.notch.side.x === 'max' ? half : -half),
@@ -449,13 +451,18 @@ function Roof({
   wall,
   wallColor,
   overhang,
+  eavesColor,
   notch,
+  parts,
   holes,
   loft,
 }: {
   /** Its end walls are drawn with the house, and its edges match the roofing. */
   loft: boolean
+  /** Timber under the eaves and along them, for a roof with no gables to put it on. */
+  eavesColor?: string
   notch: Building3D['notch']
+  parts: Building3D['parts']
   /** Windows cut out of the gables. */
   holes: [number, number, number][][]
   bounds: NonNullable<Building3D['bounds']>
@@ -470,7 +477,7 @@ function Roof({
 }) {
   const mesh = useMemo(
     () => {
-      const made = roofMesh(bounds, shape, pitch, eaves, overhang, { notch, holes, fascia: loft ? 0.3 : undefined })
+      const made = roofMesh(bounds, shape, pitch, eaves, overhang, { notch, parts, holes, fascia: loft ? 0.3 : undefined })
       const x = (bounds.minX + bounds.maxX) / 2
       const z = (bounds.minZ + bounds.maxZ) / 2
       return {
@@ -480,7 +487,7 @@ function Roof({
         ...faceOut('gables', 'gableUvs', made.gables, made.gableUvs, (n, at) => n.x * (at.x - x) + n.z * (at.z - z)),
       }
     },
-    [bounds, shape, pitch, eaves, overhang, notch, holes, loft],
+    [bounds, shape, pitch, eaves, overhang, notch, parts, holes, loft],
   )
 
   const roofPattern = ROOF_FINISH[material].pattern
@@ -494,15 +501,15 @@ function Roof({
 
   const roofing = useShared(roofPattern, color, THREE.DoubleSide)
   const gableSkin = useShared(wallPattern, wallColor, THREE.DoubleSide)
-  const trim = useSolid(loft ? { ...TRIM_SURFACE, color } : TRIM_SURFACE, { side: THREE.DoubleSide })
+  const trim = useSolid(loft || eavesColor ? { ...TRIM_SURFACE, color: loft ? color : eavesColor! } : TRIM_SURFACE, { side: THREE.DoubleSide })
   const pale = useSolid(TRIM_SURFACE, { side: THREE.DoubleSide })
-  const boards = useShared('woodUpright', '#C9A276', THREE.DoubleSide)
+  const boards = useShared(loft ? 'woodUpright' : 'woodLap', loft ? '#C9A276' : (eavesColor ?? '#C9A276'), THREE.DoubleSide)
 
   return (
     <>
       <mesh geometry={surface} material={roofing} castShadow receiveShadow />
       {/* Lined underneath: from below, bare tiles made the eaves a black hole. */}
-      {shape !== 'flat' && <mesh geometry={surface} material={loft ? boards : pale} position={[0, -0.03, 0]} />}
+      {shape !== 'flat' && <mesh geometry={surface} material={loft || eavesColor ? boards : pale} position={[0, -0.03, 0]} />}
       <mesh geometry={fascia} material={trim} castShadow receiveShadow />
       {!loft && mesh.gables.length > 0 && <mesh geometry={gables} material={gableSkin} castShadow />}
     </>
@@ -738,7 +745,7 @@ function HardFloors({
 }) {
   const tile = useShared('paving', '#DAD7D0')
   const geometry = useMemo(() => {
-    const wet = (floor?.state.fixtures ?? []).filter((f) => f.kind === 'toilet' || f.kind === 'shower' || f.kind === 'bathtub')
+    const wet = (floor?.state.fixtures ?? []).filter((f) => f.kind === 'toilet' || f.kind === 'shower' || f.kind === 'bathtub' || f.kind === 'ovalTub')
     const garages = level > 0 ? [] : openings
       .filter((unit) => unit.garage && unit.outward && unit.y < LEVEL_HEIGHT)
       .map((unit) => ({ x: unit.x - unit.outward!.x * 0.6, y: unit.z - unit.outward!.z * 0.6 }))
@@ -1393,7 +1400,7 @@ export function Scene3D({
   const slopes = useMemo(
     () =>
       building.roofBounds
-        ? roofMesh(building.roofBounds, options.roof, options.pitch, eaves, EAVES_OVERHANG[options.eaves], { notch: building.notch }).positions
+        ? roofMesh(building.roofBounds, options.roof, options.pitch, eaves, EAVES_OVERHANG[options.eaves], { notch: building.notch, parts: building.parts }).positions
         : [],
     [building, options.roof, options.pitch, eaves, options.eaves],
   )
@@ -1590,7 +1597,7 @@ export function Scene3D({
         {night && <RoomLamps floors={floors} inside={inside} />}
         {/* Lining the covered bay, under the roof, on the top storey —
             the only storey with the roof directly over it. */}
-        {options.showRoof && !(options.roof === 'crossGable' && building.notch) && (
+        {options.showRoof && !(options.roof === 'crossGable' && building.notch) && !building.parts && (
           <PorchSoffit
             bounds={building.roofBounds}
             rooms={floors[floors.length - 1]?.rooms ?? []}
@@ -1701,7 +1708,7 @@ export function Scene3D({
           />
         )}
         {/* Under an upper storey that reaches past the one below. */}
-        {floors.length > 1 && overhangs && (
+        {floors.length > 1 && overhangs && !building.parts && (
           <PorchSoffit
             bounds={building.footprints[1]}
             rooms={floors[0].rooms ?? []}
@@ -1716,11 +1723,13 @@ export function Scene3D({
             loft={loft}
             shape={options.roof}
             notch={building.notch}
+            parts={building.parts}
             holes={holes}
             pitch={options.pitch}
             eaves={eaves}
             material={options.roofMaterial}
             color={options.roofColor}
+            eavesColor={options.roof === 'hip' ? options.gableColor : undefined}
             wall={options.gableWall ?? options.wall}
             wallColor={options.gableColor ?? options.wallColor}
             overhang={EAVES_OVERHANG[options.eaves]}

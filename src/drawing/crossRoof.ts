@@ -26,9 +26,9 @@ export interface GablePart extends RoofBounds {
 
 /** A height that is linear over the plan: `c + x * dx + z * dz`. */
 type Plane = (x: number, z: number) => number
-type Flat = [number, number]
+export type Flat = [number, number]
 /** Inside where this is not negative. */
-type Side = (u: number, v: number) => number
+export type Side = (u: number, v: number) => number
 
 const NEAR = 0.05
 
@@ -242,7 +242,7 @@ export function crossRoof(
 }
 
 /** The stretches of a line outside a convex region. */
-function visible(a: Flat, b: Flat, region: Side[]): [Flat, Flat][] {
+export function visible(a: Flat, b: Flat, region: Side[]): [Flat, Flat][] {
   let [from, to] = [0, 1]
   for (const side of region) {
     const [da, db] = [side(...a), side(...b)]

@@ -1875,6 +1875,22 @@ The third sample house, after two pictures the owner sent (a front photo, and a 
 - **Live since 25 Dec** (PR #138), with its product page `timber-loft-7x9`: 2,099,790 THB "(ราคาประเมิน)" on the placeholder rates, six pictures of our own
   model, added by `scripts/add-timber-house.mjs`. The owner has not said they may use the reference photo, so it is not the cover.
 
+## Tropical house with a pool, our own design (2026-12-25)
+The fourth sample house. The owner sent three pictures of another company's plan and then said we have no right to it
+("ไม่มี ออกแบบเอง"), so only the general style was kept: hipped roof, deep eaves, cream render with timber, black frames, pool. Do not use those pictures, or build from them.
+- **`tropical-pool-14x13`**: 13.8 x 13.4 m, 132.8 + 108.4 m2, 4 bedrooms (one downstairs, for parents), 4 bathrooms (one is a WC in the washroom), 8 people.
+  A long house with its stairs in a bay beside the front door, a one-storey living room running out by the pool with an open terrace on its roof, and a roofed veranda in the bend.
+  The pool is on the private side; the way in and parking for two are on the other.
+  It uses eight of the new tropical pieces (palms, flowers, pendants, media wall, lit shelf, round tables, bench, dressing table) and the side table.
+  Three sitting dogs (`dogBrown`, `dogBlack`, `dogSpotted`) are in front of the living room, in this house only, by the owner's word. Running or playing ones are still wanted.
+- **Product page**: `scripts/add-tropical-house.mjs`, 4,570,610 THB "(ราคาประเมิน)" on the placeholder rates. The cover was generated from a picture of our model, so its text says the
+  real house may differ; it has no dogs in it. The other six pictures are the model.
+- **A `hip` roof now follows the outline** (`drawing/hipRoof.ts`) when the top storey is not a box: one hip per largest rectangle, each trimmed where another stands higher.
+  A balcony deeper than 1.2 m is roofed over, unless it stands on the storey below. A box is roofed as before; `gable`, `shed` and `flat` still ignore the outline.
+- With a hip, `gableColor` colours the eaves and their timber lining. New style `tropical`: a hip with black frames. New piece `balconyRail` (black railings, menu "house").
+- **Fixed for every house**: in the bend of an L or a U the outside of a wall is found from the outline (`outwardOf`), not from the middle of the plan. Two porch walls of the
+  Japanese house wore their timber on the inside.
+
 ## Bathroom pieces remodelled (2026-12-24)
 - Toilet, basin, vanity, bathtub and shower are in `scene3d/Bathroom.tsx`, in every plan, saved ones too. Sizes and plan symbols did not change.
 - China and the tub are curved: `Loft` skins a stack of outlines (`Ring`), up the outside, over the rim and down the inside. `eased` rounds a profile.
@@ -1907,6 +1923,23 @@ The third sample house, after two pictures the owner sent (a front photo, and a 
   Placing something for the garden or roof, or changing the roof, goes back outside.
 - Rooms are named by the plan's labels (`ui/houseRooms.ts`), so a new sample needs one on every room; without it the button reads "ห้อง 3".
 - Not built: standing in the room at eye level.
+
+## Pieces for the tropical house, and trees that can be moved again (2026-12-25)
+- Asked for with the two-storey tropical house, but in the menus of every house. Models in `scene3d/Tropical.tsx`; the two plants in `Foliage.tsx`.
+  `palm` (2.4 x 2.4, 5 m tall), `flowerClump` (0.9), `roundTables` (1.3 x 0.9), `sideTable` (0.45), `litShelf` (2.4 x 0.4, 2.4 high), `mediaWall` (3.2 x 0.4, 2.6 high),
+  `closetIsland` (1.2 x 0.6), `bench` (1.3 x 0.45), `pendant` (1.2 x 0.3), `dressingTable` (1.1 x 0.85), `ovalTub` (1.7 x 0.8), `officeChair` (0.65).
+- `pendant` hangs from 2.7 m with its globes at about 1.7 m: put it on the same spot as a table or an island. More globes when wider (`lampsAlong`). Dashed in the plan.
+- A press turns on `pendant`, `litShelf` and `mediaWall` (on by themselves at night) and opens a drawer of `closetIsland`.
+- `ovalTub` counts as a bath wherever `bathtub` does (`planFacts`, `houseRooms`, tiled floors). A new kind of bath has to be added in all three.
+- `roundTables` shows the shop's coffee table and `ovalTub` its bathtub; the others have no product, so their cards offer an enquiry.
+- **Fixed**: no tree, shrub or bed could be pressed or dragged in 3D. The block that catches the pointer was a hidden mesh, which `isBehind` takes for something cut away. It is now
+  a shown mesh with a hidden material.
+
+## Three sitting dogs (2026-12-25)
+- `dogBrown`, `dogBlack`, `dogSpotted`: one kind per coat, so saved plans and files keep which is which. Each has its own ears, tail, build and size (0.55 to 0.67 m tall with the ears).
+- In the "outdoor" part of the garden menu, so they stand on the ground, paving and balconies. Not `garden`: any piece of that group turns the house's automatic garden off.
+- Not for sale: no words in `forFixture.ts`, so no card. A press pets one: it tilts its head and wags for 2.6 s; with reduced motion only the head changes.
+- `scene3d/Dogs.tsx` melts rounded shapes into one skin (a distance field), the way to make anything alive. Built once per coat and shared.
 
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.

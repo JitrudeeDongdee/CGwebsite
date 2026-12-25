@@ -16,8 +16,11 @@ import { Counter, Island, Kitchen } from './Kitchen'
 import { DeckChair, Firewood, WallArt, WoodStove } from './Timber'
 import { Armchair, Bed, Closet, Desk, Nightstand, Shelf, Sofa, SofaL } from './Interior'
 import { FloorTable, ShoeCabinet, Tatami, Washer } from './Japanese'
+import { Dog, DOGS } from './Dogs'
 import { isSold } from '../catalog/forFixture'
 import { Flames } from './Flames'
+import { Screen } from './Screen'
+import { Bench, ClosetIsland, DressingTable, LitShelf, MediaWall, OfficeChair, OvalTub, Pendant, RoundTables, SideTable } from './Tropical'
 
 /**
  * The furniture from the plan, built in 3D.
@@ -56,6 +59,9 @@ export interface Palette {
   /** Stoves, racks and frames. */
   iron: THREE.Material
   bark: THREE.Material
+  brass: THREE.Material
+  /** Lamps and light strips that are on. */
+  lit: THREE.Material
 }
 
 function usePalette(): Palette {
@@ -78,6 +84,8 @@ function usePalette(): Palette {
       fruit: make('#DB9A3C', 0.55),
       iron: make('#26282A', 0.55, 0.3),
       bark: make('#6B5443', 0.95),
+      brass: make('#CDAB78', 0.42, 0.5),
+      lit: new THREE.MeshBasicMaterial({ color: '#FFE0AE', toneMapped: false }),
       worktop: make('#3C4042', 0.35),
       recess: make('#2E3134', 0.7),
       glass: new THREE.MeshStandardMaterial({
@@ -243,39 +251,6 @@ function Fridge({ w, d, p, on }: PieceProps & { on: boolean }) {
   )
 }
 
-/** A programme on: sky over hills, bright enough to read as a lit screen. */
-function Screen({ width, height, at }: { width: number; height: number; at: [number, number, number] }) {
-  const map = useMemo(() => {
-    const el = document.createElement('canvas')
-    el.width = 160
-    el.height = 90
-    const ctx = el.getContext('2d')!
-    const sky = ctx.createLinearGradient(0, 0, 0, 90)
-    sky.addColorStop(0, '#2B6FC2')
-    sky.addColorStop(0.6, '#F6C78B')
-    ctx.fillStyle = sky
-    ctx.fillRect(0, 0, 160, 90)
-    for (const [y, tone] of [[56, '#3D6E63'], [68, '#244A3F']] as const) {
-      ctx.fillStyle = tone
-      ctx.beginPath()
-      ctx.moveTo(0, 90)
-      for (let x = 0; x <= 160; x += 4) ctx.lineTo(x, y + Math.sin(x / 17 + y) * 8)
-      ctx.lineTo(160, 90)
-      ctx.fill()
-    }
-    const made = new THREE.CanvasTexture(el)
-    made.colorSpace = THREE.SRGBColorSpace
-    return made
-  }, [])
-  useEffect(() => () => map.dispose(), [map])
-  return (
-    <mesh position={at}>
-      <planeGeometry args={[width, height]} />
-      <meshBasicMaterial map={map} toneMapped={false} />
-    </mesh>
-  )
-}
-
 function Tv({ w, d, p, on }: PieceProps & { on: boolean }) {
   // A low unit with the screen standing on it: the stand is what gives the
   // piece its footprint on the plan, the screen is what names it.
@@ -381,11 +356,18 @@ const PRESSES: Partial<Record<DrawFixture['kind'], { open: string; shut: string;
   shoeCabinet: { open: 'openIt', shut: 'shutIt' },
   woodStove: { open: 'turnOn', shut: 'turnOff', lamp: true },
   washer: { open: 'openIt', shut: 'shutIt' },
+  closetIsland: { open: 'openIt', shut: 'shutIt' },
+  mediaWall: { open: 'turnOn', shut: 'turnOff', lamp: true },
+  litShelf: { open: 'turnOn', shut: 'turnOff', lamp: true },
+  pendant: { open: 'turnOn', shut: 'turnOff', lamp: true },
   tv: { open: 'turnOn', shut: 'turnOff' },
   floorLamp: { open: 'turnOn', shut: 'turnOff', lamp: true },
   gardenLight: { open: 'turnOn', shut: 'turnOff', lamp: true },
   firePit: { open: 'turnOn', shut: 'turnOff', lamp: true },
   pool: { open: 'turnOn', shut: 'turnOff', lamp: true },
+  dogBrown: { open: 'pet', shut: 'pet' },
+  dogBlack: { open: 'pet', shut: 'pet' },
+  dogSpotted: { open: 'pet', shut: 'pet' },
 }
 
 function Piece({
@@ -474,6 +456,30 @@ function Piece({
       return <WallArt w={w} d={d} p={p} />
     case 'deckChair':
       return <DeckChair w={w} d={d} p={p} />
+    case 'roundTables':
+      return <RoundTables w={w} d={d} p={p} />
+    case 'sideTable':
+      return <SideTable w={w} d={d} p={p} />
+    case 'litShelf':
+      return <LitShelf w={w} d={d} p={p} on={on} />
+    case 'mediaWall':
+      return <MediaWall w={w} d={d} p={p} on={on} />
+    case 'closetIsland':
+      return <ClosetIsland w={w} d={d} p={p} on={on} />
+    case 'bench':
+      return <Bench w={w} d={d} p={p} />
+    case 'pendant':
+      return <Pendant w={w} d={d} p={p} on={on} />
+    case 'dressingTable':
+      return <DressingTable w={w} d={d} p={p} />
+    case 'ovalTub':
+      return <OvalTub w={w} d={d} p={p} />
+    case 'officeChair':
+      return <OfficeChair w={w} d={d} p={p} />
+    case 'dogBrown':
+    case 'dogBlack':
+    case 'dogSpotted':
+      return <Dog look={DOGS[fixture.kind] ?? 'brown'} d={d} on={on} />
     case 'campChair':
       return <CampChair w={w} d={d} p={p} />
     case 'firePit':

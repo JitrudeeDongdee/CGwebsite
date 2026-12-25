@@ -17,6 +17,7 @@
     "modernTwoStorey": "Two-storey house",
     "japaneseTwoStorey": "Two-storey house",
     "timberLoft": "House with a loft",
+    "tropicalPool": "Two storeys with a pool",
     "title": "Starter plans",
     "hint": "Pick a layout to edit (replaces the current plan)"
   },
@@ -170,6 +171,7 @@
   "fixtures": {
     "balcony": "Glass-railed balcony",
     "balconyFrame": "Framed balcony",
+    "balconyRail": "Black-railed balcony",
     "balconyWood": "Timber-railed balcony",
     "canopy": "Front canopy",
     "veranda": "Covered timber veranda",
@@ -238,6 +240,21 @@
     "firewood": "Firewood rack",
     "wallArt": "Framed wall pictures",
     "deckChair": "Low deck chair",
+    "palm": "Palm tree",
+    "flowerClump": "Flowering clump",
+    "roundTables": "Pair of round coffee tables",
+    "sideTable": "Round side table",
+    "litShelf": "Lit bookcase",
+    "mediaWall": "TV wall with lit shelves",
+    "closetIsland": "Closet island",
+    "bench": "Bed bench",
+    "pendant": "Hanging lamps",
+    "dressingTable": "Dressing table",
+    "ovalTub": "Freestanding bathtub",
+    "officeChair": "Office chair",
+    "dogBrown": "Brown dog",
+    "dogBlack": "Black and tan dog",
+    "dogSpotted": "Spotted dog",
     "floorVoid": "No floor here"
   },
   "rooms": {
@@ -248,6 +265,11 @@
     "toilet": "WC",
     "garage": "Garage",
     "landing": "Landing",
+    "livingKitchen": "Living, dining and kitchen",
+    "master": "Master bedroom",
+    "masterBath": "Master bathroom",
+    "walkIn": "Walk-in closet",
+    "family": "Family lounge",
     "loft": "Loft bedroom",
     "studio": "Studio",
     "bedroom": "Bedroom",
@@ -266,6 +288,7 @@
     "cancel": "Cancel"
   },
   "interact": {
+    "pet": "Pet the dog",
     "turn": "Turn 90°",
     "remove": "Remove this",
     "place": "Tap the floor where it should go",
@@ -337,6 +360,7 @@
       "modernBox": "Modern box",
       "thaiContemporary": "Thai contemporary",
       "japanese": "Japanese modern",
+      "tropical": "Modern tropical",
       "cabin": "Timber cabin"
     },
     "roof": {
@@ -492,6 +516,7 @@
     "reset": "Reset view"
   },
   "houseStyle": {
+    "tropical": "Tropical",
     "japanese": "Japanese modern",
     "modern": "Modern",
     "nordic": "Nordic",

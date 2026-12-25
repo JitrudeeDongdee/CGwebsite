@@ -164,6 +164,43 @@ function TimberBalcony({ fixture, look }: { fixture: DrawFixture; look: ShellLoo
   )
 }
 
+/** A balcony with thin black railings: posts, a rail along the top and three below. */
+function RailedBalcony({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
+  const { width: w, depth: d } = fixture
+  const shell = useShared(look.pattern, look.color)
+  const lining = useShared('woodLap', look.soffit)
+  const floor = useShared('paving', '#D5D2CB')
+  const steel = useSolid({ color: '#26282B', roughness: 0.5, metalness: 0.4 })
+  const run = (length: number, key: string, at: [number, number, number], turn: number) => (
+    <group key={key} position={at} rotation={[0, turn, 0]}>
+      <Slab size={[length, 0.05, 0.06]} at={[0, RAIL, 0]} material={steel} />
+      {[0.12, 0.42, 0.72].map((y) => (
+        <Slab key={y} size={[length, 0.025, 0.025]} at={[0, y, 0]} material={steel} />
+      ))}
+      {spread(Math.max(2, Math.round(length / 1.1)), length).map((x) => (
+        <Slab key={x} size={[0.04, RAIL, 0.04]} at={[x, RAIL / 2, 0]} material={steel} />
+      ))}
+      {[-1, 1].map((side) => (
+        <Slab key={side} size={[0.05, RAIL, 0.05]} at={[side * (length / 2 - 0.025), RAIL / 2, 0]} material={steel} />
+      ))}
+    </group>
+  )
+  return (
+    <>
+      <Slab size={[w, SLAB, d]} at={[0, -SLAB / 2, 0]} material={shell} />
+      <Slab size={[w - 0.1, 0.02, d - 0.06]} at={[0, 0.005, 0]} material={floor} />
+      <Slab size={[w - 0.1, 0.02, d - 0.06]} at={[0, -SLAB - 0.01, 0.01]} material={lining} />
+      <Downlights
+        lamps={spread(Math.max(2, Math.round(w / 1.6)), w).map((x) => ({ x, y: -SLAB - 0.03, z: 0, wall: { x, z: -d / 2 + 0.03, turn: 0 } }))}
+        lit={look.night}
+      />
+      {run(w - 0.1, 'front', [0, 0, d / 2 - 0.08], 0)}
+      {run(d - 0.1, 'left', [-w / 2 + 0.05, 0, 0], -Math.PI / 2)}
+      {run(d - 0.1, 'right', [w / 2 - 0.05, 0, 0], Math.PI / 2)}
+    </>
+  )
+}
+
 /** A flat slab out over the ground floor, edged along the top in timber. */
 function Canopy({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
   const { width: w, depth: d } = fixture
@@ -235,6 +272,8 @@ export function Attached(props: { fixture: DrawFixture; covered: boolean; look: 
   switch (props.fixture.kind) {
     case 'balconyWood':
       return <TimberBalcony {...props} />
+    case 'balconyRail':
+      return <RailedBalcony {...props} />
     case 'canopy':
       // In the way of a look down into the rooms behind it.
       return props.look.roofed ? <Canopy {...props} /> : null

@@ -1,3 +1,4 @@
+import { hipRoof } from './hipRoof'
 import { crossRoof, sidesOf, without, type Notch } from './crossRoof'
 
 export const ROOF_SHAPES = ['gable', 'loft', 'crossGable', 'hip', 'shed', 'flat'] as const
@@ -74,6 +75,8 @@ export interface RoofOptions {
   overhang?: number
   /** The corner an L-shaped storey is missing, for `crossGable`. */
   notch?: Notch | null
+  /** For `hip`, over a storey that is not a box: the rectangles it is made of. */
+  parts?: RoofBounds[] | null
   /** Depth of the boards along its edges, where it is not the usual one. */
   fascia?: number
   /** Windows running up into a gable: each one's outline on the wall. */
@@ -228,6 +231,15 @@ export function buildRoof(bounds: RoofBounds, shape: RoofShape, options: RoofOpt
         along,
       )
     }
+    return { positions, uvs, fascia, fasciaUvs, gables, gableUvs, apex: made.apex }
+  }
+
+  if (shape === 'hip' && options.parts) {
+    const made = hipRoof(options.parts, { eaves, slope: riseFor(pitch, 1), overhang })
+    for (const { along, points } of made.slopes) {
+      emitPolygon(positions, uvs, points, along === 'x' ? (p) => [p[0], p[2]] : (p) => [p[2], p[0]])
+    }
+    for (const [a, b] of made.edges) band(a, b)
     return { positions, uvs, fascia, fasciaUvs, gables, gableUvs, apex: made.apex }
   }
 

@@ -10,7 +10,7 @@ import type {
   WallFinish,
 } from './types'
 import { fixtureSpec } from './fixtures'
-import { JAPANESE, TIMBER_LOFT, type HouseFinish } from './houseStyle'
+import { JAPANESE, TIMBER_LOFT, TROPICAL, type HouseFinish } from './houseStyle'
 import { distanceToSegment } from './geometry'
 
 export interface PlanTemplate {
@@ -64,6 +64,8 @@ interface OpeningSpec {
   raked?: boolean
   /** A timber leaf, whatever the frames are. */
   timber?: boolean
+  /** A hole with nothing in it. */
+  open?: boolean
 }
 
 interface Spec {
@@ -259,6 +261,7 @@ function buildFromSpec({
       ...(spec.sill !== undefined ? { sill: spec.sill } : {}),
       ...(spec.raked ? { raked: true } : {}),
       ...(spec.timber ? { timber: true } : {}),
+      ...(spec.open ? { open: true } : {}),
     })
   })
 
@@ -869,6 +872,253 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { kind: 'plantPot', x: 2, y: 4.9, width: 0.45, depth: 0.45 },
         ],
         labels: [{ x: 3.75, y: 4.4, nameKey: 'rooms.loft' }],
+      }),
+  },
+  {
+    id: 'tropical-pool-14x13',
+    nameKey: 'templates.tropicalPool',
+    width: 13.8,
+    depth: 13.4,
+    expectedRooms: 4,
+    expectedOpenings: 33,
+    finish: { ...TROPICAL, raise: 'none', curtains: true, yard: 'lawn' },
+    build: () =>
+      buildFromSpec({
+        width: 13.8,
+        depth: 13.4,
+        // A long house with its stairs in a bay by the way in, and a living
+        // room of one storey running out beside the pool.
+        outline: [
+          [0, 1.8, 5, 1.8],
+          [5, 1.8, 5, 0],
+          [5, 0, 8.2, 0],
+          [8.2, 0, 8.2, 1.8],
+          [8.2, 1.8, 13.8, 1.8],
+          [13.8, 1.8, 13.8, 13.4],
+          [13.8, 13.4, 8.7, 13.4],
+          [8.7, 13.4, 8.7, 9.6],
+          [8.7, 9.6, 0, 9.6],
+          [0, 9.6, 0, 1.8],
+        ],
+        partitions: [
+          [4.6, 1.8, 4.6, 9.6],
+          [0, 4.4, 4.6, 4.4],
+          [2.6, 1.8, 2.6, 4.4],
+        ],
+        openings: [
+          { x: 7.6, y: 0, width: 0.95, kind: 'door', height: 2.4, timber: true }, // front door, beside the stairs
+          { x: 6.05, y: 0, width: 1.2, kind: 'window', sill: 1.4, height: 2.4 },
+          { x: 10.3, y: 1.8, width: 1.8, kind: 'window', sill: 1.05 },
+          { x: 12.9, y: 1.8, width: 0.8, kind: 'door' }, // kitchen to the cars
+          { x: 13.8, y: 6.6, width: 1.6, kind: 'window', sill: 0.6 },
+          { x: 13.8, y: 12.75, width: 0.7, kind: 'window', tall: true },
+          { x: 6.6, y: 9.6, width: 3.4, kind: 'door', sliding: true, tall: true, height: 2.4 },
+          { x: 8.7, y: 11.6, width: 3, kind: 'door', sliding: true, tall: true, height: 2.4 },
+          { x: 11.25, y: 13.4, width: 4, kind: 'door', sliding: true, tall: true, height: 2.4 },
+          { x: 2.3, y: 9.6, width: 2.4, kind: 'door', sliding: true, tall: true, height: 2.4 },
+          { x: 4.6, y: 5.5, width: 0.9, kind: 'door' }, // bedroom
+          { x: 1.3, y: 4.4, width: 0.8, kind: 'door' }, // its bathroom
+          { x: 4.6, y: 3.4, width: 0.8, kind: 'door' }, // washroom
+          { x: 1.6, y: 1.8, width: 0.6, kind: 'window', sill: 1.4 },
+          { x: 3.1, y: 1.8, width: 0.5, kind: 'window', sill: 1.4 },
+          { x: 0, y: 8.8, width: 0.7, kind: 'window' },
+        ],
+        finishes: [
+          { x: 6, y: 0, finish: { material: 'wood', color: '#A9774C' } },
+          { x: 5, y: 1, finish: { material: 'wood', color: '#A9774C' } },
+          { x: 8.2, y: 1, finish: { material: 'wood', color: '#A9774C' } },
+          { x: 10, y: 13.4, finish: { material: 'wood', color: '#A9774C' } },
+        ],
+        furniture: [
+          // Hall, dining and kitchen, one room with the living room.
+          { kind: 'stairU', x: 6.05, y: 1.4 },
+          { kind: 'shoeCabinet', x: 4.86, y: 4.35, rotation: -Math.PI / 2, width: 0.8 },
+          { kind: 'diningSet', x: 6.8, y: 7.3, width: 2.4 },
+          { kind: 'pendant', x: 6.8, y: 7.3, width: 1.8 },
+          { kind: 'pendant', x: 10.9, y: 4.5, width: 1.6 },
+          { kind: 'litShelf', x: 4.87, y: 7.5, rotation: -Math.PI / 2 },
+          { kind: 'plantPot', x: 5.05, y: 9.2 },
+          { kind: 'plantPot', x: 8.3, y: 9.2 },
+          { kind: 'fridge', x: 8.75, y: 2.25 },
+          { kind: 'counter', x: 10.3, y: 2.2, width: 2.4 },
+          { kind: 'kitchen', x: 13.45, y: 4.2, rotation: Math.PI / 2, width: 2.4 },
+          { kind: 'island', x: 10.9, y: 4.5, width: 2.2, depth: 1.1 },
+          // Living.
+          { kind: 'rug', x: 11.6, y: 10.9, rotation: Math.PI / 2, width: 3.4, depth: 2.6 },
+          { kind: 'sofaL', x: 10.3, y: 10.9, rotation: -Math.PI / 2 },
+          { kind: 'roundTables', x: 11.8, y: 10.9, rotation: Math.PI / 2 },
+          { kind: 'mediaWall', x: 13.48, y: 10.7, rotation: Math.PI / 2 },
+          { kind: 'armchair', x: 11.7, y: 8.7 },
+          { kind: 'floorLamp', x: 9.3, y: 9.95 },
+          { kind: 'plantPot', x: 13.3, y: 13 },
+          // Bedroom downstairs, with its bathroom, and the washroom.
+          { kind: 'rug', x: 2, y: 6.95, width: 2.8, depth: 2.6 },
+          { kind: 'bedDouble', x: 1.15, y: 6.95, rotation: -Math.PI / 2 },
+          { kind: 'nightstand', x: 0.35, y: 5.8, rotation: -Math.PI / 2 },
+          { kind: 'nightstand', x: 0.35, y: 8.1, rotation: -Math.PI / 2 },
+          { kind: 'wardrobe', x: 3.1, y: 4.76, width: 1.8 },
+          { kind: 'tv', x: 4.28, y: 7.4, rotation: Math.PI / 2, width: 1.4 },
+          { kind: 'shower', x: 0.6, y: 2.4 },
+          { kind: 'toilet', x: 1.6, y: 2.25 },
+          { kind: 'vanity', x: 2.3, y: 3.2, rotation: Math.PI / 2, width: 0.9 },
+          { kind: 'toilet', x: 3.1, y: 2.25 },
+          { kind: 'vanity', x: 4, y: 2.1, width: 0.8 },
+          { kind: 'washer', x: 2.98, y: 3.95, rotation: -Math.PI / 2 },
+          // Veranda, deck and pool, in the bend.
+          { kind: 'veranda', x: 3.9, y: 10.92, width: 7.2, depth: 2.4 },
+          { kind: 'outdoorSofa', x: 2.2, y: 10.4 },
+          { kind: 'outdoorTable', x: 2.2, y: 11.3 },
+          { kind: 'outdoorDining', x: 5.7, y: 10.95 },
+          { kind: 'deck', x: 4.2, y: 14.95, width: 8.8, depth: 5.6 },
+          { kind: 'pool', x: 4.1, y: 15.75, width: 7.4, depth: 3.4 },
+          { kind: 'lounger', x: 2.6, y: 13.05, rotation: Math.PI / 2 },
+          { kind: 'lounger', x: 5.2, y: 13.05, rotation: Math.PI / 2 },
+          { kind: 'canopy', x: 11.05, y: 13.9, width: 6.3, depth: 0.8 },
+          { kind: 'canopy', x: 8.3, y: 11.65, rotation: Math.PI / 2, width: 3.7, depth: 0.8 },
+          { kind: 'patio', x: 11.25, y: 14.4, width: 5.2, depth: 1.9 },
+          { kind: 'patio', x: 8.05, y: 10.92, width: 1.1, depth: 2.4 },
+          // Three dogs, looking out at whoever comes.
+          { kind: 'dogBrown', x: 11.9, y: 17.4, rotation: -Math.PI / 5 },
+          { kind: 'dogSpotted', x: 11.7, y: 16, rotation: -Math.PI / 12 },
+          { kind: 'dogBlack', x: 12.9, y: 15.8, rotation: -Math.PI / 3 },
+          // Way in, and room for two cars.
+          { kind: 'canopy', x: 7.6, y: -0.7, rotation: Math.PI, width: 2.4, depth: 1.2 },
+          { kind: 'patio', x: 7.6, y: -0.9, width: 2, depth: 1.6 },
+          { kind: 'steppingStones', x: 7.6, y: -3.5, width: 1.3, depth: 3.4 },
+          { kind: 'patio', x: 11.6, y: -2.3, width: 5.2, depth: 5.4 },
+          // The garden.
+          { kind: 'hedge', x: -1.9, y: 6, rotation: Math.PI / 2, width: 22 },
+          { kind: 'hedge', x: 15.9, y: 6, rotation: Math.PI / 2, width: 22 },
+          { kind: 'hedge', x: 2.2, y: -5.2, width: 8 },
+          { kind: 'planterBed', x: 3, y: 1.2, width: 3.2, depth: 0.8 },
+          { kind: 'planterBed', x: 9.95, y: 16.2, width: 1.9 },
+          { kind: 'patio', x: 12.4, y: 16.05, width: 2.9, depth: 1.4 },
+          { kind: 'shrub', x: 9.4, y: 17.4 },
+          { kind: 'shrub', x: 8.6, y: 18.4 },
+          { kind: 'grassClump', x: 9.2, y: 15.6 },
+          { kind: 'grassClump', x: 14.3, y: 14.6 },
+          { kind: 'grassClump', x: 10.4, y: 17.5 },
+          { kind: 'tree', x: 1.6, y: -3.2, width: 2.4, depth: 2.4 },
+          { kind: 'palm', x: -0.9, y: 13.2 },
+          { kind: 'palm', x: -0.8, y: 18.4 },
+          { kind: 'palm', x: 5.4, y: 19 },
+          { kind: 'palm', x: 5, y: -2.4 },
+          { kind: 'flowerClump', x: 10.6, y: 17.1 },
+          { kind: 'flowerClump', x: 9.3, y: 16.9 },
+          { kind: 'flowerClump', x: 0.7, y: 0.6 },
+          { kind: 'flowerClump', x: 5.7, y: -0.7 },
+          { kind: 'acUnit', x: 14.15, y: 7.8, rotation: -Math.PI / 2 },
+          { kind: 'gardenLight', x: 6.7, y: -2.6 },
+          { kind: 'gardenLight', x: 8.5, y: -4.4 },
+          { kind: 'gardenLight', x: 9, y: 14.9 },
+          { kind: 'gardenLight', x: 14.4, y: 15.9 },
+        ],
+        labels: [
+          { x: 9.8, y: 6.6, nameKey: 'rooms.livingKitchen' },
+          { x: 2.6, y: 6, nameKey: 'rooms.bedroom1' },
+          { x: 1.3, y: 3, nameKey: 'rooms.bathroom' },
+          { x: 3.6, y: 3, nameKey: 'rooms.washroom' },
+        ],
+      }),
+    buildUpper: () =>
+      buildFromSpec({
+        width: 13.8,
+        depth: 13.4,
+        outline: [
+          [0, 1.8, 5, 1.8],
+          [5, 1.8, 5, 0],
+          [5, 0, 8.2, 0],
+          [8.2, 0, 8.2, 1.8],
+          [8.2, 1.8, 13.8, 1.8],
+          [13.8, 1.8, 13.8, 9.6],
+          [13.8, 9.6, 0, 9.6],
+          [0, 9.6, 0, 1.8],
+        ],
+        partitions: [
+          [4.6, 1.8, 4.6, 9.6],
+          [0, 4.9, 4.6, 4.9],
+          [0, 6.5, 4.6, 6.5],
+          [8.7, 1.8, 8.7, 9.6],
+          [8.7, 5, 13.8, 5],
+          [10.9, 1.8, 10.9, 5],
+        ],
+        openings: [
+          { x: 6.05, y: 0, width: 1.4, kind: 'window', sill: 0.5, height: 2.4 },
+          { x: 7.6, y: 0, width: 0.6, kind: 'window', sill: 0.5, height: 2.4 },
+          { x: 6.65, y: 9.6, width: 3, kind: 'window', sill: 0.4, height: 2.4 },
+          { x: 8.7, y: 5.6, width: 0.9, kind: 'door' }, // main bedroom
+          { x: 9.9, y: 5, width: 0.8, kind: 'door' }, // its closet
+          { x: 10.9, y: 3.5, width: 0.8, kind: 'door' }, // its bathroom
+          { x: 11.25, y: 9.6, width: 3.4, kind: 'door', sliding: true, tall: true, height: 2.4 }, // terrace
+          { x: 13.8, y: 5.5, width: 0.5, kind: 'window' },
+          { x: 9.8, y: 1.8, width: 0.6, kind: 'window', sill: 1.4 },
+          { x: 12.75, y: 1.8, width: 1, kind: 'window', sill: 1.2 },
+          { x: 13.8, y: 3.2, width: 0.5, kind: 'window', sill: 1.4 },
+          { x: 4.6, y: 4.2, width: 0.85, kind: 'door' }, // bedroom 2
+          { x: 4.6, y: 5.8, width: 0.75, kind: 'door' }, // bathroom
+          { x: 4.6, y: 7.1, width: 0.85, kind: 'door' }, // bedroom 3
+          { x: 2.1, y: 1.8, width: 1.6, kind: 'window' },
+          { x: 2.3, y: 9.6, width: 2.2, kind: 'window', sill: 0.4, height: 2.4 },
+          { x: 0, y: 5.7, width: 0.6, kind: 'window', sill: 1.4 },
+        ],
+        finishes: [
+          { x: 6, y: 0, finish: { material: 'wood', color: '#A9774C' } },
+          { x: 5, y: 1, finish: { material: 'wood', color: '#A9774C' } },
+          { x: 8.2, y: 1, finish: { material: 'wood', color: '#A9774C' } },
+          { x: 6.65, y: 9.6, finish: { material: 'wood', color: '#A9774C' } },
+        ],
+        furniture: [
+          // Open terrace on the roof of the living room.
+          { kind: 'balconyRail', x: 11.25, y: 11.55, width: 5.3, depth: 3.9 },
+          // Family lounge.
+          { kind: 'rug', x: 6.4, y: 7.1, rotation: Math.PI / 2, width: 2.8, depth: 2.2 },
+          { kind: 'sofa', x: 5.15, y: 7.1, rotation: -Math.PI / 2 },
+          { kind: 'coffeeTable', x: 6.5, y: 7.1, rotation: Math.PI / 2, width: 1, depth: 0.6 },
+          { kind: 'tv', x: 8.38, y: 7.2, rotation: Math.PI / 2, width: 1.6 },
+          { kind: 'plantPot', x: 5.1, y: 9.05, width: 0.45, depth: 0.45 },
+          { kind: 'plantPot', x: 8.2, y: 9.05, width: 0.45, depth: 0.45 },
+          { kind: 'desk', x: 8.15, y: 3.4, rotation: Math.PI / 2 },
+          { kind: 'sideTable', x: 5.05, y: 8.4 },
+          // Main bedroom, its closet and bathroom.
+          { kind: 'rug', x: 11.8, y: 7.4, width: 2.8, depth: 2.8 },
+          { kind: 'bedDouble', x: 12.65, y: 7.4, rotation: Math.PI / 2, width: 1.8 },
+          { kind: 'nightstand', x: 13.45, y: 6.2, rotation: Math.PI / 2 },
+          { kind: 'nightstand', x: 13.45, y: 8.6, rotation: Math.PI / 2 },
+          { kind: 'tv', x: 9.08, y: 7.6, rotation: -Math.PI / 2, width: 1.6 },
+          { kind: 'bench', x: 11.35, y: 7.4, rotation: Math.PI / 2 },
+          { kind: 'dressingTable', x: 12.1, y: 5.5 },
+          { kind: 'plantPot', x: 9.25, y: 9.05, width: 0.45, depth: 0.45 },
+          { kind: 'closet', x: 9.04, y: 3.4, rotation: -Math.PI / 2, width: 2.8 },
+          { kind: 'toilet', x: 11.3, y: 2.25 },
+          { kind: 'bathtub', x: 12.75, y: 2.3, width: 1.7 },
+          { kind: 'shower', x: 13.25, y: 4.45, rotation: Math.PI / 2 },
+          { kind: 'vanity', x: 11.9, y: 4.68, rotation: Math.PI, width: 1.2 },
+          // Bedrooms 2 and 3 and the bathroom between them.
+          { kind: 'rug', x: 2, y: 3.35, width: 2.6, depth: 2.2 },
+          { kind: 'bedDouble', x: 1.15, y: 3.35, rotation: -Math.PI / 2 },
+          { kind: 'nightstand', x: 0.35, y: 2.25, rotation: -Math.PI / 2 },
+          { kind: 'nightstand', x: 0.35, y: 4.45, rotation: -Math.PI / 2 },
+          { kind: 'wardrobe', x: 2.9, y: 4.55, rotation: Math.PI, width: 1.4 },
+          { kind: 'desk', x: 3.8, y: 2.4, width: 1.2 },
+          { kind: 'rug', x: 2, y: 8.05, width: 2.6, depth: 2.2 },
+          { kind: 'bedDouble', x: 1.15, y: 8.05, rotation: -Math.PI / 2 },
+          { kind: 'nightstand', x: 0.35, y: 6.95, rotation: -Math.PI / 2 },
+          { kind: 'nightstand', x: 0.35, y: 9.15, rotation: -Math.PI / 2 },
+          { kind: 'wardrobe', x: 2.9, y: 6.86, width: 1.4 },
+          { kind: 'desk', x: 4, y: 8.75, rotation: Math.PI / 2, width: 1.2 },
+          { kind: 'bathtub', x: 0.5, y: 5.7, rotation: -Math.PI / 2, width: 1.45 },
+          { kind: 'toilet', x: 1.8, y: 5.35 },
+          { kind: 'vanity', x: 2.9, y: 5.2, width: 1 },
+        ],
+        labels: [
+          { x: 6.6, y: 5, nameKey: 'rooms.family' },
+          { x: 10.6, y: 6, nameKey: 'rooms.master' },
+          { x: 9.9, y: 3.4, nameKey: 'rooms.walkIn' },
+          { x: 12.3, y: 3.4, nameKey: 'rooms.masterBath' },
+          { x: 2.8, y: 3.4, nameKey: 'rooms.bedroom2' },
+          { x: 2.8, y: 8, nameKey: 'rooms.bedroom3' },
+          { x: 3, y: 6, nameKey: 'rooms.bathroom' },
+        ],
       }),
   },
 ]

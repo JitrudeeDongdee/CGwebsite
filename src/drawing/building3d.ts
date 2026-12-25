@@ -1,6 +1,8 @@
 import type { DrawingState, OpeningKind, Point, WallFinish } from './types'
+import { hipParts } from './hipRoof'
 import { notchOf, outlineOf, type Notch } from './crossRoof'
 import { distance, distanceToSegment } from './geometry'
+import { pointInPolygon } from './rooms'
 import { resolveOpening } from './openings'
 import { KNEE_HEIGHT, gableRise, ridgeRunsAlongX, type RoofPitch, type RoofShape } from './roof'
 import { EXTERIOR_WALL_THICKNESS, INTERIOR_WALL_THICKNESS } from './wallOutline'
@@ -106,6 +108,8 @@ export interface Building3D {
   outlines: (Point[] | null)[]
   /** The corner the top storey is missing, if it is an L. */
   notch: Notch | null
+  /** What the top storey is made of, if it is not a box. */
+  parts: Bounds[] | null
   /** Top of the topmost wall — where the roof sits. */
   eaves: number
   /** The top storey is inside the roof. */
@@ -135,12 +139,23 @@ export function middleOfPlan({ nodes }: DrawingState): { x: number; z: number } 
 }
 
 /** The side of a wall that counts as its outside, also for one between rooms. */
-export function outwardOf(centre: { x: number; z: number }, a: Point, b: Point): { x: number; z: number } {
+export function outwardOf(
+  centre: { x: number; z: number },
+  a: Point,
+  b: Point,
+  /** The storey's outer walls. In the bend of an L or a U, away from the middle is indoors. */
+  outline?: Point[] | null,
+): { x: number; z: number } {
   const length = distance(a, b) || 1
   const dirX = (b.x - a.x) / length
   const dirZ = (b.y - a.y) / length
   const away = ((a.x + b.x) / 2 - centre.x) * dirZ - ((a.y + b.y) / 2 - centre.z) * dirX
-  const sign = away >= 0 ? 1 : -1
+  let sign = away >= 0 ? 1 : -1
+  if (outline) {
+    const inside = (side: number) =>
+      pointInPolygon({ x: (a.x + b.x) / 2 + dirZ * side * 0.15, y: (a.y + b.y) / 2 - dirX * side * 0.15 }, outline)
+    if (inside(sign) && !inside(-sign)) sign = -sign
+  }
   return { x: dirZ * sign, z: -dirX * sign }
 }
 
@@ -211,7 +226,7 @@ export function buildBuilding3D(
       const midZ = (a.y + b.y) / 2
 
       // Perpendicular to the wall, flipped to point away from the centre.
-      const outward = outwardOf(centre, a, b)
+      const outward = outwardOf(centre, a, b, outlines[level])
 
       // In a loft the outer walls stop at the foot of the roof, and the roof
       // brings its own gables; a wall between rooms goes up to the slope.
@@ -520,7 +535,10 @@ export function buildBuilding3D(
       ? notchOf(floors[top].state, floors[top].exteriorWallIds, roofBounds)
       : null
 
-  return { walls, openings, trim, columns, bounds, roofBounds, footprints, outlines, notch, eaves, loft }
+  const parts =
+    roofBounds && footprints[top] === roofBounds ? hipParts(outlines[top], floors[top].state.fixtures, outlines[top - 1]) : null
+
+  return { walls, openings, trim, columns, bounds, roofBounds, footprints, outlines, notch, parts, eaves, loft }
 }
 
 /** Whether the top storey fits inside a roof: one open room, a plain rectangle, over another floor. */

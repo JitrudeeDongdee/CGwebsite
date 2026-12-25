@@ -54,11 +54,12 @@ export const DEFAULT_FINISH = {
  * somebody saved or dropped in gets one too, and it cannot disagree with the
  * house that opens.
  */
-export function styleOf(finish?: HouseFinish): 'modern' | 'nordic' | 'thai' | 'cabin' | 'japanese' {
+export function styleOf(finish?: HouseFinish): 'modern' | 'nordic' | 'thai' | 'cabin' | 'japanese' | 'tropical' {
   const look = { ...DEFAULT_FINISH, ...finish }
   if (look.roof === 'flat' || look.roof === 'shed') return 'modern'
   if (look.roof === 'crossGable') return 'japanese'
-  if (look.roof === 'hip') return 'thai'
+  // Hipped under dark frames; with pale ones it is the ordinary Thai house.
+  if (look.roof === 'hip') return look.frame === 'black' ? 'tropical' : 'thai'
   if (look.roof === 'loft' || look.eaves === 'flush') return 'nordic'
   if (look.wall === 'wood' || look.wall === 'woodUpright') return 'cabin'
   // A gable under tiles is the ordinary Thai house; under metal, a modern one.
@@ -89,6 +90,20 @@ export const TIMBER_LOFT: HouseFinish = {
   wallColor: '#C9A27A',
   gableWall: undefined,
   gableColor: undefined,
+  frame: 'black',
+}
+
+/** Low dark hips far out over cream walls, timber underneath, thin black frames. */
+export const TROPICAL: HouseFinish = {
+  roof: 'hip',
+  pitch: 'medium',
+  eaves: 'deep',
+  roofMaterial: 'shingle',
+  roofColor: '#5A5E63',
+  wall: 'plaster',
+  wallColor: '#EFE3CD',
+  gableWall: 'wood',
+  gableColor: '#5E432F',
   frame: 'black',
 }
 
@@ -181,6 +196,11 @@ export const HOUSE_STYLES: HouseStyle[] = [
     id: 'japanese',
     labelKey: 'building3d.styles.japanese',
     finish: JAPANESE,
+  },
+  {
+    id: 'tropical',
+    labelKey: 'building3d.styles.tropical',
+    finish: TROPICAL,
   },
   {
     id: 'cabin',
