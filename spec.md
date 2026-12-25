@@ -1863,6 +1863,12 @@ The second sample house, after two pictures the owner sent (a front photo, and a
 - A press lifts the toilet lid and opens the shower door. New shared finishes in `Palette`: `chrome`, `stone`, `bath`; the mirror is paler, as it mirrored the lawn.
 - Costs 82 more draw calls in the modern house (1,231 to 1,313); the frame rate measured the same.
 
+## Kitchen pieces remodelled (2026-12-25)
+- Kitchen run, sink counter and island are in `scene3d/Kitchen.tsx`, in every plan, saved ones too. Sizes did not change. The run now has a gas hob,
+  an oven (a press drops its door), a hood, tiles, wall units and a real sink bowl.
+- `kitchenRun` in `drawing/fixtures.ts` says where hob, drawers and sink stand, for 2D and 3D alike.
+- `Boxes` merges a row of doors, tiles or bars into one mesh. Costs 108 more draw calls in the modern house (1,247 to 1,355); still 60 fps.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.

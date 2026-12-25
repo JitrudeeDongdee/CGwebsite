@@ -118,6 +118,22 @@ export function spread(count: number, length: number): number[] {
   return Array.from({ length: count }, (_, i) => ((i + 0.5) / count - 0.5) * length)
 }
 
+/** Where things stand along a kitchen run, about its middle: one answer for the plan and the 3D. */
+export function kitchenRun(width: number) {
+  const oven = Math.min(0.6, width * 0.4)
+  const hob = -width * 0.24
+  const from = hob + oven / 2
+  const fronts = Math.max(2, Math.round((width / 2 - from) / 0.5))
+  const front = (width / 2 - from) / fronts
+  // Drawers stand next to the oven, the sink over the doors after them.
+  const doors = from + front
+  const sink = { x: (doors + width / 2) / 2, w: Math.min(0.56, width / 2 - doors - 0.08) }
+  return { oven, hob, from, front, doors, doorCount: fronts - 1, sink }
+}
+
+/** The bowl in a counter with nothing else on it. */
+export const counterSink = (width: number) => Math.min(0.56, width * 0.5)
+
 /** Posts along the front of a veranda, one at each end. */
 export const verandaPosts = (width: number) => Math.max(2, Math.round(width / 3) + 1)
 

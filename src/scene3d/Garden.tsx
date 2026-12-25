@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { DrawFixture } from '../drawing/types'
-import { solarGrid, stoneRun, seatsAlong, spread, stoolsAlong } from '../drawing/fixtures'
+import { solarGrid, stoneRun, seatsAlong, spread } from '../drawing/fixtures'
 import { GrassClumps, Hedges, Shrubs, Trees, type Plant } from './Foliage'
 import { useSolid } from './Surfaces'
 import { Hinged } from './Moving'
@@ -629,29 +629,6 @@ function Condenser({ w, d }: { w: number; d: number }) {
   )
 }
 
-function Island({ w, d, wood }: { w: number; d: number; wood: THREE.Material }) {
-  const body = useSolid({ color: '#EDEAE3', roughness: 0.6, metalness: 0 })
-  const stone = useSolid({ color: '#F4F2EE', roughness: 0.2, metalness: 0 })
-  const steel = useSolid({ color: '#2E3134', roughness: 0.5, metalness: 0.4 })
-  const deep = d * 0.65
-  const back = -d / 2 + deep / 2
-  return (
-    <>
-      <Box size={[w - 0.1, 0.86, deep - 0.18]} at={[0, 0.43, back - 0.06]} material={body} />
-      <Box size={[w, 0.05, deep]} at={[0, 0.9, back]} material={stone} />
-      {[-1, 1].map((side) => (
-        <Box key={side} size={[0.05, 0.9, deep]} at={[side * (w / 2 - 0.025), 0.45, back]} material={stone} />
-      ))}
-      {spread(stoolsAlong(w), w * 0.94).map((x) => (
-        <group key={x} position={[x, 0, d / 2 - 0.2]}>
-          <Legs w={0.34} d={0.34} h={0.64} thick={0.025} material={steel} />
-          <Box size={[0.38, 0.05, 0.36]} at={[0, 0.66, 0]} material={wood} soft={0.02} />
-        </group>
-      ))}
-    </>
-  )
-}
-
 function Rug({ w, d }: { w: number; d: number }) {
   const pile = useSolid({ color: '#D9D2C5', roughness: 1, metalness: 0 })
   const edge = useSolid({ color: '#A79C8B', roughness: 1, metalness: 0 })
@@ -765,8 +742,6 @@ export function GardenPiece({
     case 'acUnit':
       // Nearly as deep as it is wide: the kind that stands on a roof.
       return d > w * 0.6 ? <RooftopUnit w={w} d={d} /> : <Condenser w={w} d={d} />
-    case 'island':
-      return <Island w={w} d={d} wood={wood} />
     case 'rug':
       return <Rug w={w} d={d} />
     case 'plantPot':

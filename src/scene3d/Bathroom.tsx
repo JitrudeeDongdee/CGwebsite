@@ -20,7 +20,7 @@ interface PieceProps {
 type At = [number, number, number]
 
 /** One outline: how far it reaches each way from the loft's own middle. */
-interface Ring {
+export interface Ring {
   y: number
   /** Half the width. */
   w: number
@@ -82,7 +82,7 @@ function eased(rings: Ring[], steps = 5): Ring[] {
   return [...out, all[all.length - 1]]
 }
 
-function Loft({ rings, at = [0, 0, 0], material, capped = true, cast = true }: { rings: Ring[]; at?: At; material: THREE.Material; capped?: boolean; cast?: boolean }) {
+export function Loft({ rings, at = [0, 0, 0], material, capped = true, cast = true }: { rings: Ring[]; at?: At; material: THREE.Material; capped?: boolean; cast?: boolean }) {
   const key = JSON.stringify(rings)
   const geometry = useMemo(() => loft(JSON.parse(key) as Ring[], capped), [key, capped])
   useEffect(() => () => geometry.dispose(), [geometry])
@@ -100,7 +100,7 @@ function Pipe({ through, r, material }: { through: At[]; r: number; material: TH
   return <mesh geometry={geometry} material={material} castShadow />
 }
 
-function Rod({ at, r, h, material, turn, cast = true }: { at: At; r: number | [number, number]; h: number; material: THREE.Material; turn?: At; cast?: boolean }) {
+export function Rod({ at, r, h, material, turn, cast = true }: { at: At; r: number | [number, number]; h: number; material: THREE.Material; turn?: At; cast?: boolean }) {
   const [top, foot] = typeof r === 'number' ? [r, r] : r
   return (
     <mesh position={at} rotation={turn} material={material} castShadow={cast}>
@@ -110,7 +110,7 @@ function Rod({ at, r, h, material, turn, cast = true }: { at: At; r: number | [n
 }
 
 /** A mixer tap standing on something, its spout reaching towards +z. */
-function Tap({ at, h, reach, p }: { at: At; h: number; reach: number; p: Palette }) {
+export function Tap({ at, h, reach, p }: { at: At; h: number; reach: number; p: Palette }) {
   return (
     <group position={at}>
       <Rod at={[0, 0.006, 0]} r={0.026} h={0.012} material={p.chrome} />

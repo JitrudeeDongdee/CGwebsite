@@ -11,7 +11,8 @@ import { GardenPiece } from './Garden'
 import { InteractionContext, isBehind, usePress, type Action } from './interact'
 import { Hinged } from './Moving'
 import { Bathtub, Shower, Sink, Toilet, Vanity } from './Bathroom'
-import { Armchair, Bed, Closet, Counter, Desk, Nightstand, Shelf, Sofa, SofaL } from './Interior'
+import { Counter, Island, Kitchen } from './Kitchen'
+import { Armchair, Bed, Closet, Desk, Nightstand, Shelf, Sofa, SofaL } from './Interior'
 import { FloorTable, ShoeCabinet, Tatami, Washer } from './Japanese'
 import { isSold } from '../catalog/forFixture'
 import { Flames } from './Flames'
@@ -49,6 +50,7 @@ export interface Palette {
   bath: THREE.Material
   chrome: THREE.Material
   stone: THREE.Material
+  fruit: THREE.Material
 }
 
 function usePalette(): Palette {
@@ -68,6 +70,7 @@ function usePalette(): Palette {
       bath: new THREE.MeshStandardMaterial({ color: '#A9D6E2', roughness: 0.05, transparent: true, opacity: 0.55 }),
       chrome: make('#E2E6E9', 0.16, 0.82),
       stone: make('#DAD6CF', 0.4),
+      fruit: make('#DB9A3C', 0.55),
       worktop: make('#3C4042', 0.35),
       recess: make('#2E3134', 0.7),
       glass: new THREE.MeshStandardMaterial({
@@ -130,37 +133,6 @@ function Table({ w, d, p }: PieceProps) {
           />
         )),
       )}
-    </>
-  )
-}
-
-function Kitchen({ w, d, p }: PieceProps) {
-  return (
-    <>
-      {/* Base units, worktop, splashback, wall units: a real run. */}
-      <Box size={[w, 0.84, d]} at={[0, 0.42, 0]} material={p.linen} />
-      <Box size={[w, 0.04, d + 0.03]} at={[0, 0.86, 0.015]} material={p.worktop} />
-      {/* Tiled splashback, not more worktop: a dark band this tall reads as a
-          black slab from the dollhouse view, which is how it is mostly seen. */}
-      <Box size={[w, 0.5, 0.03]} at={[0, 1.13, -(d / 2 - 0.015)]} material={p.linen} />
-      <Box
-        size={[w, 0.6, d * 0.55]}
-        at={[0, 1.78, -(d / 2 - (d * 0.55) / 2)]}
-        material={p.linen}
-      />
-      {/* Sink and tap. */}
-      <Box size={[Math.min(0.5, w * 0.35), 0.04, d * 0.6]} at={[-w * 0.22, 0.885, 0.02]} material={p.recess} />
-      <Box size={[0.04, 0.26, 0.04]} at={[-w * 0.22, 1.01, -(d / 2 - 0.08)]} material={p.metal} />
-      {/* Handles. */}
-      {[-1, 0, 1].map((slot) => (
-        <Box
-          key={slot}
-          size={[w * 0.22, 0.025, 0.03]}
-          at={[slot * w * 0.3, 0.74, d / 2 + 0.015]}
-          material={p.metal}
-          cast={false}
-        />
-      ))}
     </>
   )
 }
@@ -396,6 +368,7 @@ const PRESSES: Partial<Record<DrawFixture['kind'], { open: string; shut: string;
   wardrobe: { open: 'openIt', shut: 'shutIt' },
   fridge: { open: 'openIt', shut: 'shutIt' },
   bbq: { open: 'openIt', shut: 'shutIt' },
+  kitchen: { open: 'openIt', shut: 'shutIt' },
   toilet: { open: 'openIt', shut: 'shutIt' },
   shower: { open: 'openIt', shut: 'shutIt' },
   shoeCabinet: { open: 'openIt', shut: 'shutIt' },
@@ -436,7 +409,7 @@ function Piece({
     case 'table':
       return <Table w={w} d={d} p={p} />
     case 'kitchen':
-      return <Kitchen w={w} d={d} p={p} />
+      return <Kitchen w={w} d={d} p={p} on={on} />
     case 'toilet':
       return <Toilet w={w} d={d} p={p} on={on} />
     case 'sink':
@@ -457,6 +430,8 @@ function Piece({
       return <Nightstand w={w} d={d} p={p} />
     case 'armchair':
       return <Armchair w={w} d={d} p={p} />
+    case 'island':
+      return <Island w={w} d={d} p={p} />
     case 'counter':
       return <Counter w={w} d={d} p={p} />
     case 'vanity':

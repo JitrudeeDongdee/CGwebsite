@@ -1,5 +1,5 @@
 import type { FixtureKind } from '../drawing/types'
-import { cushionsAlong, seatsAlong, solarGrid, spread, stoneRun, stoolsAlong, tatamiMats, verandaPosts } from '../drawing/fixtures'
+import { counterSink, cushionsAlong, kitchenRun, seatsAlong, solarGrid, spread, stoneRun, stoolsAlong, tatamiMats, verandaPosts } from '../drawing/fixtures'
 import { stairPlan } from '../drawing/stairs'
 
 /**
@@ -146,7 +146,8 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
     }
 
     case 'kitchen': {
-      const hob = Math.min(w, d) * 0.1
+      const run = kitchenRun(w)
+      const hob = Math.min(run.oven, d) * 0.2
       return (
         <>
           <rect x={x} y={y} width={w} height={d} {...body} />
@@ -160,16 +161,16 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
           ].map(([sx, sy], i) => (
             <circle
               key={i}
-              cx={x + w * 0.26 + sx * hob}
+              cx={run.hob + sx * hob}
               cy={y + d * 0.42 + sy * hob}
-              r={hob * 0.7}
+              r={hob * 0.75}
               {...thin}
             />
           ))}
           <rect
-            x={x + w * 0.58}
+            x={run.sink.x - run.sink.w / 2}
             y={y + d * 0.22}
-            width={w * 0.3}
+            width={run.sink.w}
             height={d * 0.45}
             rx={d * 0.08}
             {...thin}
@@ -246,7 +247,7 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
       return (
         <>
           <rect x={x} y={y} width={w} height={d} {...body} />
-          <rect x={-Math.min(0.28, w * 0.25)} y={y + d * 0.25} width={Math.min(0.56, w * 0.5)} height={d * 0.55} rx={0.04} {...thin} />
+          <rect x={-counterSink(w) / 2} y={y + d * 0.25} width={counterSink(w)} height={d * 0.55} rx={0.04} {...thin} />
         </>
       )
 
