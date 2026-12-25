@@ -8,7 +8,7 @@ import {
   TRIM_SURFACE,
   type FrameMaterial,
 } from '../drawing/materials'
-import { useSolid } from './Surfaces'
+import { cutTag, useSolid } from './Surfaces'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { InteractionContext, isBehind, useGlide, usePress, type Action } from './interact'
 import { Hinged, Sliding } from './Moving'
@@ -58,7 +58,7 @@ function useUnit(unit: OpeningUnit, curtains = false) {
   const handlers = {
     ...press(actions),
     onPointerDown: (event: ThreeEvent<PointerEvent>) => {
-      if (lifts && !isBehind(scene, raycaster, event.distance)) grab?.(event)
+      if (lifts && !isBehind(scene, raycaster, event)) grab?.(event)
     },
   }
   return { open: states[unit.id] === true, drawn: states[cloth], handlers }
@@ -139,7 +139,7 @@ function WindowUnit({
       position={[unit.x, unit.y, unit.z]}
       rotation={[0, -unit.angle, 0]}
       {...handlers}
-      userData={unit.exterior && unit.outward ? { outward: unit.outward } : undefined}
+      userData={cutTag(unit)}
     >
       {/* Jambs. */}
       {[-1, 1].map((side) => (
@@ -251,7 +251,7 @@ function GableGlazing({ unit, mats, head }: { unit: OpeningUnit; mats: UnitMater
       position={[unit.x, unit.y, unit.z]}
       rotation={[0, -unit.angle, 0]}
       {...(editOpening ? press(editOpening(unit)) : {})}
-      userData={unit.exterior && unit.outward ? { outward: unit.outward } : undefined}
+      userData={cutTag(unit)}
     >
       <mesh geometry={pane} material={mats.glass} />
       {bar('left', [l, foot], line[0])}
@@ -312,7 +312,7 @@ function RakedWindow({ unit, mats, head }: { unit: OpeningUnit; mats: UnitMateri
       position={[unit.x, unit.y, unit.z]}
       rotation={[0, -unit.angle, 0]}
       {...handlers}
-      userData={unit.exterior && unit.outward ? { outward: unit.outward } : undefined}
+      userData={cutTag(unit)}
     >
       {bar('left', [l, foot], line[0])}
       {bar('right', [r, foot], line[line.length - 1])}
@@ -407,7 +407,7 @@ function SlidingDoorUnit({
       position={[unit.x, unit.y, unit.z]}
       rotation={[0, -unit.angle, 0]}
       {...handlers}
-      userData={unit.exterior && unit.outward ? { outward: unit.outward } : undefined}
+      userData={cutTag(unit)}
     >
       {/* Outer frame: jambs, head, and the track at the foot. */}
       {[-1, 1].map((side) => (
@@ -488,7 +488,7 @@ function GarageDoorUnit({ unit, mats }: { unit: OpeningUnit; mats: UnitMaterials
       position={[unit.x, unit.y, unit.z]}
       rotation={[0, -unit.angle, 0]}
       {...handlers}
-      userData={unit.exterior && unit.outward ? { outward: unit.outward } : undefined}
+      userData={cutTag(unit)}
     >
       {[-1, 1].map((side) => (
         <mesh key={side} position={[side * (width / 2 - MEMBER / 2), 0, 0]} material={mats.frame}>
@@ -534,7 +534,7 @@ function DoorUnit({ unit, mats }: { unit: OpeningUnit; mats: UnitMaterials }) {
       position={[unit.x, unit.y, unit.z]}
       rotation={[0, -unit.angle, 0]}
       {...handlers}
-      userData={unit.exterior && unit.outward ? { outward: unit.outward } : undefined}
+      userData={cutTag(unit)}
     >
       {[-1, 1].map((side) => (
         <mesh

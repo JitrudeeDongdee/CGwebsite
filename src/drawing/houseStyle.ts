@@ -78,6 +78,20 @@ export const JAPANESE: HouseFinish = {
   frame: 'aluminium',
 }
 
+/** After the owner's pictures: upright timber under a steep black roof. */
+export const TIMBER_LOFT: HouseFinish = {
+  roof: 'loft',
+  pitch: 'alpine',
+  eaves: 'normal',
+  roofMaterial: 'metal',
+  roofColor: '#4A5055',
+  wall: 'woodUpright',
+  wallColor: '#C9A27A',
+  gableWall: undefined,
+  gableColor: undefined,
+  frame: 'black',
+}
+
 export interface HouseStyle {
   id: string
   /** i18n key: `building3d.styles.<id>`. */
@@ -94,20 +108,6 @@ export interface HouseStyle {
  * choice including `flush`. Without those, "Nordic" could only ever be the
  * default roof in darker paint — which is what it was.
  */
-/** After the owner's pictures: upright timber under a steep black roof. */
-export const TIMBER_LOFT: HouseFinish = {
-  roof: 'loft',
-  pitch: 'alpine',
-  eaves: 'normal',
-  roofMaterial: 'metal',
-  roofColor: '#4A5055',
-  wall: 'woodUpright',
-  wallColor: '#C9A27A',
-  gableWall: undefined,
-  gableColor: undefined,
-  frame: 'black',
-}
-
 export const HOUSE_STYLES: HouseStyle[] = [
   {
     // The archetype: a steep gable stopping dead at the wall face, black

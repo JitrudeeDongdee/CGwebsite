@@ -587,6 +587,7 @@ const UP = new THREE.Vector3(0, 1, 0)
 export function FurnitureView({
   state,
   floor,
+  level,
   drag,
   below,
   open = false,
@@ -599,6 +600,7 @@ export function FurnitureView({
   shown?: string
   state: DrawingState
   floor: number
+  level: number
   /** The storey underneath, whose stairs come up through this one. */
   below?: DrawingState
   /** There is a storey above for stairs to come out on. */
@@ -637,7 +639,7 @@ export function FurnitureView({
   }
 
   /** Only furniture listens to the pointer, so a wall has to be looked for. */
-  const hidden = (event: ThreeEvent<PointerEvent>) => isBehind(scene, raycaster, event.distance)
+  const hidden = (event: ThreeEvent<PointerEvent>) => isBehind(scene, raycaster, event)
 
   // Leaving 3D or edit mode with a piece under the cursor.
   const live = drag !== undefined
@@ -687,6 +689,7 @@ export function FurnitureView({
           return (
           <group
             key={fixture.id}
+            userData={{ piece: fixture, level }}
             onClick={handlers?.onClick}
             onPointerOver={drag ? undefined : handlers?.onPointerOver}
             position={[fixture.x, place?.y ?? floor, fixture.y]}

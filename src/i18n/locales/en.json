@@ -446,6 +446,8 @@
   },
   "paint": {
     "scope": "Paint",
+    "room": "This room",
+    "roomColor": "This room's wall colour",
     "house": "Whole house",
     "wall": "One wall",
     "outsideColor": "Outside colour",
@@ -470,6 +472,14 @@
     "localOnly": "Saved on this computer only; the link opens in this browser alone.",
     "notFound": "No such plan on this computer — a saved plan opens only in the browser that saved it",
     "mine": "Saved plans"
+  },
+  "inside": {
+    "title": "Look from",
+    "outside": "Outside",
+    "inside": "Inside",
+    "pick": "Choose a room",
+    "room": "Room {{n}}",
+    "paint": "Click the wall to paint"
   },
   "view": {
     "title": "View",

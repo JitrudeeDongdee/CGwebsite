@@ -14,10 +14,19 @@ import { DockSection, SwatchGrid } from './Swatch'
  * The furniture and garden tabs: a search over every piece there is, and the
  * rooms to go by for anyone who would rather press than type.
  */
-export function PieceMenu({ garden, swatch }: { garden: boolean; swatch: (spec: FixtureSpec) => ReactNode }) {
+export function PieceMenu({
+  garden,
+  start = null,
+  swatch,
+}: {
+  garden: boolean
+  /** The room whose pieces it opens on. */
+  start?: Place | null
+  swatch: (spec: FixtureSpec) => ReactNode
+}) {
   const { t, i18n } = useTranslation()
   const [text, setText] = useState('')
-  const [place, setPlace] = useState<Place | null>(null)
+  const [place, setPlace] = useState<Place | null>(start)
   const searching = text.trim() !== ''
 
   const places: readonly Place[] = garden ? GARDEN_PLACES : ROOMS

@@ -1828,6 +1828,8 @@ of the other samples, the two drop-in plans, and "all five published houses".
 The full SOP is a Claude doc of the owner's (link in Claude's project memory). In short:
 - Every sample house has a product page, and every piece of furniture or appliance in it has a product. Never an invented price or photo.
 - Every house states its style, storeys, bedrooms, bathrooms and how many people it suits.
+- Every new model also goes to the private repo `JitrudeeDongdee/model-library` (`.glb`, name, size in metres, picture), and is looked for there first.
+  The website cannot load from it yet (tuna CG-26), so its code stays in `src/scene3d` too.
 - Every new piece goes in the decorate menu (model picture, Thai and English names, search words) and can be placed, moved, turned and removed.
 - **Gallery cards** show bedrooms, bathrooms, storeys, people and size, and typed search finds them ("2 ห้องน้ำ"). `planFacts` counts a bathroom per storey as the
   larger of rooms with a bath or shower and rooms with a toilet, so a bath beside its own WC is one. No bathroom or storey pickers yet.
@@ -1891,6 +1893,18 @@ The third sample house, after two pictures the owner sent (a front photo, and a 
 - **Pictures hang themselves** (`drawing/hanging.ts`): within 0.75 m of a wall one goes flat against its face, 1.55 m up; turning it sends it to the wall
   it looks at. `wallArt` is the only kind that does this. Set by hand in a sample, it needs its own position and rotation.
 - None has a product in the shop yet, so their cards offer an enquiry.
+
+## Looking inside, room by room (2026-12-25)
+- **"ภายนอก / ภายใน"** in the 3D view card. Inside lists every room by storey; pressing one flies the camera there, looking down at about 50 degrees from
+  the side its furniture faces. The storey buttons go to the first room of that storey, and "ภายนอก" goes back to the view it was entered from.
+- **Nothing is written to the plan or the finishes**: the roof is off and the storeys above are left out only while inside (`insideAt` in
+  `DesignerPage`). It is kept as a spot in the room, so moving a wall does not lose the room.
+- **What hides the room is taken away as the view turns** (`scene3d/inside.ts`): its own walls, walls between rooms, and furniture of the next room, each
+  when it covers more than 6% of the floor. A thing cut away no longer takes presses.
+- **"ตกแต่ง" starts from the room**: furniture opens on its pieces and "ผนัง/สี" gains "ทั้งห้องนี้", which paints that room's side only.
+  Placing something for the garden or roof, or changing the roof, goes back outside.
+- Rooms are named by the plan's labels (`ui/houseRooms.ts`), so a new sample needs one on every room; without it the button reads "ห้อง 3".
+- Not built: standing in the room at eye level.
 
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.

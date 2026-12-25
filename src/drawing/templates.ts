@@ -862,7 +862,7 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { kind: 'bedDouble', x: 3.75, y: 1.12 },
           { kind: 'nightstand', x: 2.6, y: 0.32 },
           { kind: 'nightstand', x: 4.9, y: 0.32 },
-          { kind: 'shoeCabinet', x: 1.05, y: 1.4, rotation: -Math.PI / 2, width: 2.2 },
+          { kind: 'lowShelf', x: 0.95, y: 1.4, rotation: -Math.PI / 2, width: 2.2 },
           { kind: 'wallArt', x: 3.75, y: 0.15, width: 1.1 },
           { kind: 'desk', x: 6.05, y: 2.2, rotation: Math.PI / 2 },
           { kind: 'armchair', x: 5.6, y: 4.5, rotation: Math.PI * 0.75 },

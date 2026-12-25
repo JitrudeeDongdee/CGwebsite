@@ -69,8 +69,7 @@ export function WallsView({
   const [over, setOver] = useState<{ wallId: string; level: number; face: WallHit['face'] } | null>(null)
 
   const hitOf = (box: WallBox, event: ThreeEvent<MouseEvent>): WallHit | null => {
-    // A wall cut away is still hit by the ray, and must let it through.
-    if (!event.object.visible || isBehind(scene, raycaster, event.distance)) return null
+    if (isBehind(scene, raycaster, event)) return null
     const { x, z } = event.camera.position
     const out = box.outward ?? { x: 0, z: 1 }
     return {
