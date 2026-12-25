@@ -4,6 +4,7 @@ import type { DrawingState, FixtureKind, OpeningKind, Point, WallFinish } from '
 import type { ToolMode } from '../drawing/tools'
 import type { Room } from '../drawing/rooms'
 import { useInteraction } from '../scene/useInteraction'
+import { hung } from '../drawing/hanging'
 import { snapToGrid, findWallAt } from '../drawing/geometry'
 import { offsetAlongWall } from '../drawing/openings'
 import { fixtureSpec } from '../drawing/fixtures'
@@ -383,9 +384,9 @@ function Ghost({
 
   if (tool.type === 'fixture') {
     const spec = fixtureSpec(tool.kind)
-    const at = snapToGrid(cursor)
+    const at = hung(state, { id: 'ghost', ...spec, ...snapToGrid(cursor), rotation: 0 })
     return (
-      <g transform={`translate(${at.x} ${at.y})`}>
+      <g transform={`translate(${at.x} ${at.y}) rotate(${(at.rotation * 180) / Math.PI})`}>
         <rect
           x={-spec.width / 2}
           y={-spec.depth / 2}

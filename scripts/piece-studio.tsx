@@ -56,6 +56,8 @@ function Studio() {
       const box = new THREE.Box3().setFromObject(piece.current)
       // The basin is under the ground.
       if (kind === 'pool') box.min.y = 0
+      // The stove, not the length of its flue or the reach of its light.
+      if (kind === 'woodStove') box.set(new THREE.Vector3(-0.45, 0, -0.45), new THREE.Vector3(0.45, 1.25, 0.45))
       const cam = camera as THREE.OrthographicCamera
       const up = THREE.MathUtils.degToRad(FLAT.includes(kind) ? 42 : 24)
       const round = TURN[kind] ?? 0.6
@@ -115,7 +117,7 @@ function Studio() {
             <meshStandardMaterial color="#C9C6BF" roughness={0.9} />
           </mesh>
         ) : (
-          <PieceModel fixture={fixture} on={kind === 'floorLamp' || kind === 'firePit' || kind === 'tv'} />
+          <PieceModel fixture={fixture} on={kind === 'floorLamp' || kind === 'woodStove' || kind === 'firePit' || kind === 'tv'} />
         )}
       </group>
     </>
