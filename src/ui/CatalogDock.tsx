@@ -56,6 +56,7 @@ import type { MaterialGrade, PriceEstimate } from '../pricing/types'
 import { FixturePreview, OpeningPreview, WallTypePreview } from './ItemPreview'
 import { MaterialPreview } from './MaterialPreview'
 import { PieceMenu } from './PieceMenu'
+import type { Place } from './pieceSearch'
 import { RoofShapePreview } from './RoofPreview'
 import { DockSection, Swatch, SwatchGrid, SWATCH_SMALL } from './Swatch'
 import { AreaSummary } from './AreaSummary'
@@ -181,6 +182,8 @@ interface CatalogDockProps {
   onPaintHouse: (face: 'outside' | 'inside', patch: Partial<WallLook>) => void
   /** Changes when a wall was pressed to be painted: shows the colours for one wall. */
   paintToken: number
+  /** 3D: the room being looked into, which the menus then start from. */
+  room?: { key: string; place: Place | null; color: string | null; onPaint: (hex: string) => void } | null
   /** 3D: the house's finishes. */
   options: Building3DOptions
   onOptionsChange: (options: Building3DOptions) => void
@@ -292,6 +295,7 @@ export function CatalogDock({
   onResetPaint,
   onPaintHouse,
   paintToken,
+  room,
   options,
   onOptionsChange,
   area,
@@ -312,12 +316,21 @@ export function CatalogDock({
   // A colour alone keeps the wall the material it already is.
   const paintMaterial = pickedMaterial ?? options.wall
   /** 3D: whether a colour goes on the whole house or on the wall pressed. */
-  const [scope, setScope] = useState<'house' | 'wall'>('house')
+  const [scope, setScope] = useState<'house' | 'room' | 'wall'>('house')
   const [asked, setAsked] = useState(paintToken)
   if (asked !== paintToken) {
     setAsked(paintToken)
     setTab('surfaces')
     setScope('wall')
+  }
+  const [wasIn, setWasIn] = useState(room?.key)
+  if (wasIn !== room?.key) {
+    setWasIn(room?.key)
+    if (room) {
+      setScope('room')
+      // Somebody already busy in a menu keeps it.
+      if (!open) setTab('furniture')
+    } else if (scope === 'room') setScope('house')
   }
   /** Expanded: a full-height column down the side instead of a corner box. */
   const [big, setBigState] = useState<boolean>(() => remembered(BIG_KEY, false))
@@ -663,7 +676,12 @@ export function CatalogDock({
             )}
 
             {(active === 'furniture' || active === 'garden') && (
-              <PieceMenu garden={active === 'garden'} swatch={fixtureSwatch} />
+              <PieceMenu
+                key={active === 'garden' ? 'garden' : (room?.key ?? 'house')}
+                garden={active === 'garden'}
+                start={active === 'garden' ? null : room?.place}
+                swatch={fixtureSwatch}
+              />
             )}
 
             {active === 'paint' && (
@@ -864,13 +882,22 @@ export function CatalogDock({
                 <PillRow
                   label={t('paint.scope')}
                   value={scope}
-                  values={['house', 'wall'] as const}
+                  values={room ? (['room', 'wall', 'house'] as const) : (['house', 'wall'] as const)}
                   render={(item) => t(`paint.${item}`)}
                   onChange={(next) => {
                     setScope(next)
                     if (tool.type === 'paint') onSelectPaint(null)
                   }}
                 />
+
+                {scope === 'room' && room && (
+                  <ColorRow
+                    label={t('paint.roomColor')}
+                    value={room.color ?? ''}
+                    colors={WALL_COLORS}
+                    onChange={room.onPaint}
+                  />
+                )}
 
                 {scope === 'wall' && (
                   <>
