@@ -19,6 +19,7 @@ import { extend, useFrame, useThree, type ThreeElement } from '@react-three/fibe
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import type { DrawFixture } from '../drawing/types'
 import { fixtureSpec, isOnRoof } from '../drawing/fixtures'
+import { hung } from '../drawing/hanging'
 import type { SurfacePattern } from '../drawing/materials'
 import {
   LEVEL_HEIGHT,
@@ -34,6 +35,7 @@ import {
 import {
   EAVES_OVERHANG,
   buildRoof,
+  riseFor,
   type EavesDepth,
   type RoofPitch,
   type RoofShape,
@@ -64,6 +66,7 @@ import { OpeningsView, type Rake } from './Openings'
 import { FurnitureView, type Resting } from './Furniture'
 import { useGroundMaterial } from './Garden'
 import { SteppedRoof } from './FlatRoof'
+import { LoftBeams, LoftFlues, LoftGables, LoftRails } from './Loft'
 import { floorHoles, holeOutline } from '../drawing/stairs'
 import type { ShellLook } from './Balcony'
 import { useFixtureDrag } from './useFixtureDrag'
@@ -394,7 +397,7 @@ function roofMesh(
   pitch: RoofPitch,
   eaves: number,
   overhang: number,
-  extra?: Pick<NonNullable<Parameters<typeof buildRoof>[2]>, 'notch' | 'holes'>,
+  extra?: Pick<NonNullable<Parameters<typeof buildRoof>[2]>, 'notch' | 'holes' | 'fascia'>,
 ) {
   // Rest it on the OUTER face of the walls. From their centreline, the
   // outer half of each wall came up through the slope as a pale stripe.
@@ -448,7 +451,10 @@ function Roof({
   overhang,
   notch,
   holes,
+  loft,
 }: {
+  /** Its end walls are drawn with the house, and its edges match the roofing. */
+  loft: boolean
   notch: Building3D['notch']
   /** Windows cut out of the gables. */
   holes: [number, number, number][][]
@@ -464,7 +470,7 @@ function Roof({
 }) {
   const mesh = useMemo(
     () => {
-      const made = roofMesh(bounds, shape, pitch, eaves, overhang, { notch, holes })
+      const made = roofMesh(bounds, shape, pitch, eaves, overhang, { notch, holes, fascia: loft ? 0.3 : undefined })
       const x = (bounds.minX + bounds.maxX) / 2
       const z = (bounds.minZ + bounds.maxZ) / 2
       return {
@@ -474,7 +480,7 @@ function Roof({
         ...faceOut('gables', 'gableUvs', made.gables, made.gableUvs, (n, at) => n.x * (at.x - x) + n.z * (at.z - z)),
       }
     },
-    [bounds, shape, pitch, eaves, overhang, notch, holes],
+    [bounds, shape, pitch, eaves, overhang, notch, holes, loft],
   )
 
   const roofPattern = ROOF_FINISH[material].pattern
@@ -488,15 +494,17 @@ function Roof({
 
   const roofing = useShared(roofPattern, color, THREE.DoubleSide)
   const gableSkin = useShared(wallPattern, wallColor, THREE.DoubleSide)
-  const trim = useSolid(TRIM_SURFACE, { side: THREE.DoubleSide })
+  const trim = useSolid(loft ? { ...TRIM_SURFACE, color } : TRIM_SURFACE, { side: THREE.DoubleSide })
+  const pale = useSolid(TRIM_SURFACE, { side: THREE.DoubleSide })
+  const boards = useShared('woodUpright', '#C9A276', THREE.DoubleSide)
 
   return (
     <>
       <mesh geometry={surface} material={roofing} castShadow receiveShadow />
       {/* Lined underneath: from below, bare tiles made the eaves a black hole. */}
-      {shape !== 'flat' && <mesh geometry={surface} material={trim} position={[0, -0.03, 0]} />}
+      {shape !== 'flat' && <mesh geometry={surface} material={loft ? boards : pale} position={[0, -0.03, 0]} />}
       <mesh geometry={fascia} material={trim} castShadow receiveShadow />
-      {mesh.gables.length > 0 && <mesh geometry={gables} material={gableSkin} castShadow />}
+      {!loft && mesh.gables.length > 0 && <mesh geometry={gables} material={gableSkin} castShadow />}
     </>
   )
 }
@@ -1276,7 +1284,10 @@ export function Scene3D({
     [states, toggle, placing, edit, held, floors],
   )
   const orbitRef = useRef<OrbitControls>(null)
-  const building = useMemo(() => buildBuilding3D(floors), [floors])
+  const building = useMemo(
+    () => buildBuilding3D(floors, { shape: options.roof, pitch: options.pitch }),
+    [floors, options.roof, options.pitch],
+  )
 
   const pressWall = (hit: WallHit, at: { x: number; y: number }) => {
     const state = floors[hit.level]?.state
@@ -1325,7 +1336,14 @@ export function Scene3D({
   const centre = anchor?.centre ?? middle
   const span = anchor?.span ?? reach
 
-  const { eaves } = building
+  const { eaves, loft } = building
+  /** How tall the house looks: most of a loft is above its eaves. */
+  const tall = loft && building.roofBounds
+    ? eaves + riseFor(options.pitch, Math.min(
+        building.roofBounds.maxX - building.roofBounds.minX,
+        building.roofBounds.maxZ - building.roofBounds.minZ,
+      ) / 4)
+    : eaves
   const { night } = options
   const dusk = night && options.dusk === true
   const lawn = options.yard === 'lawn'
@@ -1346,7 +1364,7 @@ export function Scene3D({
   const covered = useMemo(
     () =>
       (site ?? [])
-        .filter((f) => ['pool', 'patio', 'steppingStones', 'hedge', 'planterBed', 'veranda'].includes(f.kind))
+        .filter((f) => ['pool', 'patio', 'deck', 'steppingStones', 'hedge', 'planterBed', 'veranda'].includes(f.kind))
         .map((f) => {
           const c = Math.abs(Math.cos(f.rotation))
           const s = Math.abs(Math.sin(f.rotation))
@@ -1385,12 +1403,20 @@ export function Scene3D({
     const holes: [number, number, number][][] = []
     for (const unit of building.openings) {
       const base = unit.y + unit.height / 2
-      if (!unit.raked || !options.showRoof || Math.abs(base - eaves) > 0.02) continue
       const [c, s] = [Math.cos(unit.angle), Math.sin(unit.angle)]
       const half = unit.width / 2
+      // An ordinary window or door in the end of a loft.
+      if (unit.loft && !unit.raked) {
+        const foot = Math.max(eaves - 0.01, unit.y - unit.height / 2)
+        holes.push(
+          [[-half, foot], [-half, base], [half, base], [half, foot]].map(([u, y]) => [unit.x + c * u, y, unit.z + s * u]),
+        )
+        continue
+      }
+      if (!unit.raked || !(options.showRoof || loft) || Math.abs(base - eaves) > 0.02) continue
       // Close enough together to catch a ridge crossing the window.
       const samples = Array.from({ length: 25 }, (_, i) => (i / 24 - 0.5) * unit.width).map(
-        (u) => [u, (roofOver(slopes, unit.x + c * u, unit.z + s * u)?.y ?? 0) - eaves - 0.2] as [number, number],
+        (u) => [u, (roofOver(slopes, unit.x + c * u, unit.z + s * u)?.y ?? 0) - eaves - (unit.loft ? 0.42 : 0.2)] as [number, number],
       )
       if (samples.every(([, y]) => y < 0.15)) continue
       const peak = samples.reduce((best, one) => (one[1] > best[1] ? one : best))
@@ -1402,7 +1428,11 @@ export function Scene3D({
       )
     }
     return { rakes, holes }
-  }, [building, slopes, eaves, options.showRoof])
+  }, [building, slopes, eaves, loft, options.showRoof])
+  const gables = useMemo(() => {
+    if (!loft || !building.roofBounds) return null
+    return roofMesh(building.roofBounds, options.roof, options.pitch, eaves, EAVES_OVERHANG[options.eaves], { holes })
+  }, [building, loft, holes, options.roof, options.pitch, eaves, options.eaves])
   /**
    * Where a piece stands: panels on the roof, and an air-con unit too if the
    * roof is flat; anything beyond the ground floor's slab on the ground,
@@ -1415,7 +1445,8 @@ export function Scene3D({
         (one) => Math.abs(x - one.x) <= one.length / 2 && Math.abs(z - one.z) <= one.thickness / 2,
       )
       const top = stepped ? (box ? { y: stepped.deck } : null) : roofOver(slopes, x, z)
-      if (top) return options.showRoof ? top : null
+      // A chimney stands straight up, whatever the slope.
+      if (top) return !options.showRoof ? null : kind === 'chimney' ? { y: top.y } : top
     }
     const slab = building.footprints[0]
     if (level > 0 || !slab) return undefined
@@ -1423,7 +1454,7 @@ export function Scene3D({
     if (inside) return undefined
     // On the paving, if it stands on some.
     const paved = covered.some((r) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ)
-    const ground = ['pool', 'patio', 'steppingStones', 'hedge', 'planterBed'].includes(kind)
+    const ground = ['pool', 'patio', 'deck', 'steppingStones', 'hedge', 'planterBed'].includes(kind)
     return { y: (paved && !ground ? 0.03 : 0) - raise }
   }
   const shownFixture = shown && floors[shown.level]?.state.fixtures.find((one) => one.id === shown.id)
@@ -1465,7 +1496,7 @@ export function Scene3D({
       gl={{ antialias: true, toneMapping: THREE.NeutralToneMapping, stencil: true }}
       camera={{
         // Far enough back that the whole house plus its roof fits.
-        position: cameraFor(span, eaves, !options.showRoof),
+        position: cameraFor(span, tall, !options.showRoof),
         fov: 45,
         near: 0.1,
         far: 500,
@@ -1520,9 +1551,9 @@ export function Scene3D({
       <Orbit
         // Aimed above the middle of the walls, which drops the house in the
         // frame and lets the sky in behind it.
-        target={[0, eaves * 0.75, 0]}
+        target={[0, tall * 0.75, 0]}
         span={span}
-        eaves={eaves}
+        eaves={tall}
         cutaway={!options.showRoof}
         resetToken={resetToken}
         close={close}
@@ -1594,6 +1625,18 @@ export function Scene3D({
             night={night}
             rakes={rakes}
           />
+          {gables && building.roofBounds && (
+            <LoftGables
+              bounds={building.roofBounds}
+              triangles={gables.gables}
+              uvs={gables.gableUvs}
+              outside={{
+                pattern: WALL_FINISH[options.gableWall ?? options.wall].pattern,
+                color: options.gableColor ?? options.wallColor,
+              }}
+              inside={options.insideColor}
+            />
+          )}
           {options.wallLights && (
             <WallLights units={building.openings} night={night} />
           )}
@@ -1606,6 +1649,7 @@ export function Scene3D({
             soffit: options.gableColor ?? '#B08152',
             roofed: options.showRoof,
             capped: stepped?.capped,
+            loft,
             roofing: { pattern: ROOF_FINISH[options.roofMaterial].pattern, color: options.roofColor },
             night,
           }}
@@ -1619,6 +1663,17 @@ export function Scene3D({
           onRemove={onFixtureRemove}
         />
         </Cutaway>
+        {loft && building.roofBounds && (
+          <>
+            <LoftRails floor={floors[floors.length - 1]} below={floors[floors.length - 2]} bounds={building.roofBounds} pitch={options.pitch} />
+            {options.showRoof && (
+              <>
+                <LoftBeams bounds={building.roofBounds} pitch={options.pitch} eaves={eaves} />
+                <LoftFlues floor={floors[floors.length - 1]} bounds={building.roofBounds} pitch={options.pitch} eaves={eaves} />
+              </>
+            )}
+          </>
+        )}
         {placing && (
           <Placer
             kind={placing}
@@ -1628,6 +1683,7 @@ export function Scene3D({
             footprints={building.footprints}
             rest={rest}
             controls={orbitRef}
+            settle={(fixture, level) => (floors[level] ? hung(floors[level].state, fixture) : fixture)}
             onPlace={place}
           />
         )}
@@ -1657,6 +1713,7 @@ export function Scene3D({
         {options.showRoof && !stepped && building.roofBounds && (
           <Roof
             bounds={building.roofBounds}
+            loft={loft}
             shape={options.roof}
             notch={building.notch}
             holes={holes}

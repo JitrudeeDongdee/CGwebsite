@@ -31,6 +31,7 @@ export function Placer({
   footprints,
   rest,
   controls,
+  settle,
   onPlace,
 }: {
   kind: FixtureKind
@@ -41,6 +42,8 @@ export function Placer({
   footprints: (Bounds | null)[]
   rest: (fixture: DrawFixture, level: number) => Resting | null | undefined
   controls: React.RefObject<OrbitControls | null>
+  /** Where it would end up if set down there. */
+  settle: (fixture: DrawFixture, level: number) => DrawFixture
   onPlace: (kind: FixtureKind, at: Point, level: number) => void
 }) {
   const { camera, gl } = useThree()
@@ -145,7 +148,7 @@ export function Placer({
 
   if (!spot) return null
   const { width, depth } = fixtureSpec(kind)
-  const ghost: DrawFixture = { id: 'ghost', kind, ...spot.at, rotation: 0, width, depth }
+  const ghost = settle({ id: 'ghost', kind, ...spot.at, rotation: 0, width, depth }, spot.level)
   const place = rest(ghost, spot.level)
   return <GhostPiece fixture={ghost} y={place?.y ?? spot.level * LEVEL_HEIGHT + 0.03} up={place?.up} />
 }

@@ -54,6 +54,7 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   // What stands round the owner's reference photos of a modern house.
   { kind: 'pool', labelKey: 'fixtures.pool', width: 8, depth: 4, solid: false, group: 'garden' },
   { kind: 'patio', labelKey: 'fixtures.patio', width: 4, depth: 3, solid: false, group: 'garden' },
+  { kind: 'deck', labelKey: 'fixtures.deck', width: 4, depth: 2.4, solid: false, group: 'garden' },
   { kind: 'steppingStones', labelKey: 'fixtures.steppingStones', width: 1.1, depth: 4, solid: false, group: 'garden' },
   { kind: 'hedge', labelKey: 'fixtures.hedge', width: 3, depth: 0.7, solid: false, group: 'garden' },
   { kind: 'shrub', labelKey: 'fixtures.shrub', width: 0.8, depth: 0.8, solid: false, group: 'garden' },
@@ -89,6 +90,11 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'shoeCabinet', labelKey: 'fixtures.shoeCabinet', width: 1, depth: 0.38, solid: false, group: 'furniture' },
   { kind: 'washer', labelKey: 'fixtures.washer', width: 0.6, depth: 0.6, solid: false, group: 'electronics' },
   { kind: 'deckBench', labelKey: 'fixtures.deckBench', width: 2.4, depth: 1.2, solid: false, group: 'outdoor' },
+  { kind: 'woodStove', labelKey: 'fixtures.woodStove', width: 0.9, depth: 0.9, solid: false, group: 'furniture' },
+  { kind: 'firewood', labelKey: 'fixtures.firewood', width: 0.6, depth: 0.35, solid: false, group: 'furniture' },
+  { kind: 'lowShelf', labelKey: 'fixtures.lowShelf', width: 1.2, depth: 0.35, solid: false, group: 'furniture' },
+  { kind: 'wallArt', labelKey: 'fixtures.wallArt', width: 1.2, depth: 0.1, solid: false, group: 'furniture' },
+  { kind: 'deckChair', labelKey: 'fixtures.deckChair', width: 0.65, depth: 0.8, solid: false, group: 'outdoor' },
   // Set against the outside of a wall, on the storey they open off.
   { kind: 'balcony', labelKey: 'fixtures.balcony', width: 3, depth: 1.2, solid: false, group: 'structure' },
   { kind: 'balconyFrame', labelKey: 'fixtures.balconyFrame', width: 4, depth: 1.2, solid: false, group: 'structure' },
@@ -96,6 +102,7 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'canopy', labelKey: 'fixtures.canopy', width: 4, depth: 0.8, solid: false, group: 'structure' },
   { kind: 'veranda', labelKey: 'fixtures.veranda', width: 5, depth: 2.6, solid: false, group: 'structure' },
   { kind: 'skylight', labelKey: 'fixtures.skylight', width: 0.8, depth: 0.7, solid: false, group: 'structure' },
+  { kind: 'chimney', labelKey: 'fixtures.chimney', width: 0.55, depth: 0.55, solid: false, group: 'structure' },
   // 0.9 m wide with a 25 cm going, 16 risers to the next floor.
   { kind: 'stairStraight', labelKey: 'stairs.straight', width: 0.9, depth: 3.75, solid: false, group: 'stairs', retired: true },
   { kind: 'stairL', labelKey: 'stairs.l', width: 2.65, depth: 2.65, solid: false, group: 'stairs', retired: true },
@@ -133,6 +140,26 @@ export function kitchenRun(width: number) {
 
 /** The bowl in a counter with nothing else on it. */
 export const counterSink = (width: number) => Math.min(0.56, width * 0.5)
+
+/** Framed prints side by side on a stretch of wall. */
+export const framesAlong = (width: number) => Math.max(1, Math.round(width / 0.65))
+
+/** Logs heaped in a rack of this width: middles and radii seen from the front. */
+export function firewoodStack(width: number) {
+  const r = 0.05
+  const inside = width - 0.06
+  const across = Math.max(1, Math.floor(inside / (r * 2)))
+  const step = inside / across
+  const rows = 6
+  const logs = Array.from({ length: rows }, (_, row) =>
+    spread(across - (row % 2), inside - (row % 2) * step).map((x, i) => {
+      // No two alike, and the same every time.
+      const odd = Math.abs(Math.sin(row * 12.9 + i * 78.2)) % 1
+      return { x, y: r + row * r * 1.76, r: r * (0.84 + odd * 0.16), out: (odd - 0.5) * 0.03 }
+    }),
+  ).flat()
+  return { high: 0.72, logs }
+}
 
 /** Posts along the front of a veranda, one at each end. */
 export const verandaPosts = (width: number) => Math.max(2, Math.round(width / 3) + 1)
@@ -196,7 +223,7 @@ export function solarGrid(width: number, depth: number): { across: number; down:
  * Solar panels too: they are on the roof, over the rooms of the storey below.
  */
 export function isGroundCover(kind: FixtureKind): boolean {
-  return kind === 'patio' || kind === 'rug' || kind === 'tatami' || kind === 'steppingStones' || kind === 'solar'
+  return kind === 'patio' || kind === 'deck' || kind === 'rug' || kind === 'tatami' || kind === 'steppingStones' || kind === 'solar'
 }
 
 export function fixtureSpec(kind: FixtureKind): FixtureSpec {
@@ -233,5 +260,5 @@ export function findFixtureAt(fixtures: DrawFixture[], point: Point): DrawFixtur
 
 /** Panels stand on the roof, and so does an air-con unit on the top storey if the roof is flat. */
 export function isOnRoof(kind: FixtureKind, topStorey: boolean, flat: boolean): boolean {
-  return kind === 'solar' || (kind === 'skylight' && topStorey) || (kind === 'acUnit' && flat && topStorey)
+  return kind === 'solar' || ((kind === 'skylight' || kind === 'chimney') && topStorey) || (kind === 'acUnit' && flat && topStorey)
 }

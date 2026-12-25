@@ -1861,6 +1861,19 @@ The second sample house, after two pictures the owner sent (a front photo, and a
 - **Product page (24 Dec, live data)**: same slug, added by `scripts/add-japanese-house.mjs`. 3,061,210 THB "(ราคาประเมิน)", the designer's standard-grade
   total on the placeholder rates, at the owner's request. Six pictures of our own 3D model. The page shows only the cover, like every product.
 
+## Timber house with a loft, and the `loft` roof (2026-12-25)
+The third sample house, after two pictures the owner sent (a front photo, and a sheet with the back, a side and both floors).
+- **`timber-loft-7x9`**: 7.5 x 9.5 m, 71.3 m2 down + 39.4 m2 on the loft (at floor level, including under the slope), 1 bedroom, 1 bathroom, 2 people. No
+  size was given, so it is scaled off the back door. The sheet's rear view is the mirror of its own floor plan; the plan was followed.
+- **Roof `loft`**: a gable with the top storey inside it. Outer walls upstairs stop at `KNEE_HEIGHT` (0.3 m); the end walls are drawn by `LoftGables`, with
+  windows cut out of them; windows in the low side walls are left out. With one storey it is a plain gable. `buildBuilding3D` therefore takes the roof.
+- Its style reads นอร์ดิก: `styleOf` gives `nordic` for the `loft` roof (the owner's choice). "กระท่อมไม้" stays in the 3D style menu.
+- `scene3d/Loft.tsx`: end walls, beams, rail round the open part and the stairs, stove pipe, chimney. The rail and beams are derived, never stored.
+- The menu offers `loft` only where it works (`takesLoft`: two storeys, the top one a single rectangular room), always with a steep pitch.
+- **New**: wall finish `woodUpright` (the lap photo turned a quarter), pieces `deck` (garden) and `chimney` (house). A stove's flue lines up when the chimney
+  is 0.13 m behind the stove's middle.
+- **Not published yet**: `scripts/add-timber-house.mjs` adds its product page (estimated price, pictures of our own model). The photo is not ours, so not a cover.
+
 ## Bathroom pieces remodelled (2026-12-24)
 - Toilet, basin, vanity, bathtub and shower are in `scene3d/Bathroom.tsx`, in every plan, saved ones too. Sizes and plan symbols did not change.
 - China and the tub are curved: `Loft` skins a stack of outlines (`Ring`), up the outside, over the rim and down the inside. `eased` rounds a profile.
@@ -1872,6 +1885,15 @@ The second sample house, after two pictures the owner sent (a front photo, and a
   an oven (a press drops its door), a hood, tiles, wall units and a real sink bowl.
 - `kitchenRun` in `drawing/fixtures.ts` says where hob, drawers and sink stand, for 2D and 3D alike.
 - `Boxes` merges a row of doors, tiles or bars into one mesh. Costs 108 more draw calls in the modern house (1,247 to 1,355); still 60 fps.
+
+## Stove, logs, pictures, deck chair, low bookcase (2026-12-25)
+- Asked for with the timber loft house, but they are in the menus of every house: `woodStove` (0.9 x 0.9, a press lights it, on at night), `firewood` (0.6 x 0.35, more logs when wider), `wallArt`
+  (1.2 x 0.1, more frames when wider) `deckChair` (0.65 x 0.8, garden) and `lowShelf` (1.2 x 0.35, 0.96 high). Models in `scene3d/Timber.tsx`, the bookcase is `Shelf` with `low`.
+- New models also go to the private repo `model-library` as .glb (the owner's rule); the website still draws its own from code.
+- The stove's flue stops at the ceiling, 2.7 m above its floor. A house with a loft or an open roof has to carry it on from there.
+- **Pictures hang themselves** (`drawing/hanging.ts`): within 0.75 m of a wall one goes flat against its face, 1.55 m up; turning it sends it to the wall
+  it looks at. `wallArt` is the only kind that does this. Set by hand in a sample, it needs its own position and rotation.
+- None has a product in the shop yet, so their cards offer an enquiry.
 
 ## Looking inside, room by room (2026-12-25)
 - **"ภายนอก / ภายใน"** in the 3D view card. Inside lists every room by storey; pressing one flies the camera there, looking down at about 50 degrees from

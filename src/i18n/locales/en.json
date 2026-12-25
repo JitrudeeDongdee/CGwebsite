@@ -16,6 +16,7 @@
   "templates": {
     "modernTwoStorey": "Two-storey house",
     "japaneseTwoStorey": "Two-storey house",
+    "timberLoft": "House with a loft",
     "title": "Starter plans",
     "hint": "Pick a layout to edit (replaces the current plan)"
   },
@@ -173,6 +174,7 @@
     "canopy": "Front canopy",
     "veranda": "Covered timber veranda",
     "skylight": "Skylight",
+    "chimney": "Chimney",
     "title": "Columns / furniture",
     "column": "Column",
     "bedDouble": "Double bed",
@@ -197,6 +199,7 @@
     "firePit": "Fire pit",
     "pool": "Swimming pool",
     "patio": "Paved patio",
+    "deck": "Timber deck",
     "steppingStones": "Stepping stones",
     "hedge": "Hedge",
     "shrub": "Round shrub",
@@ -224,12 +227,17 @@
     "bathtub": "Bathtub",
     "desk": "Desk",
     "shelf": "Shelves",
+    "lowShelf": "Low bookcase",
     "closet": "Open closet",
     "tatami": "Tatami mats",
     "floorTable": "Low table with floor cushions",
     "shoeCabinet": "Shoe cabinet",
     "washer": "Washing machine",
     "deckBench": "Timber deck with slatted back",
+    "woodStove": "Wood stove",
+    "firewood": "Firewood rack",
+    "wallArt": "Framed wall pictures",
+    "deckChair": "Low deck chair",
     "floorVoid": "No floor here"
   },
   "rooms": {
@@ -240,6 +248,7 @@
     "toilet": "WC",
     "garage": "Garage",
     "landing": "Landing",
+    "loft": "Loft bedroom",
     "studio": "Studio",
     "bedroom": "Bedroom",
     "bedroom1": "Bedroom 1",
@@ -333,6 +342,7 @@
     "roof": {
       "gable": "Gable",
       "crossGable": "Cross gable",
+      "loft": "Gable with a loft",
       "hip": "Hip",
       "shed": "Shed",
       "flat": "Flat"
@@ -355,6 +365,7 @@
       "paint": "Painted",
       "brick": "Brick",
       "wood": "Timber lap",
+      "woodUpright": "Upright boards",
       "fibre": "Fibre cement",
       "stone": "Stone",
       "concrete": "Bare concrete"

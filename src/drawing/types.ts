@@ -106,6 +106,8 @@ export type FixtureKind =
   | 'veranda'
   /** Let into the roof. */
   | 'skylight'
+  /** Stands up through the roof. */
+  | 'chimney'
   | 'column'
   | 'bedDouble'
   | 'bedSingle'
@@ -127,6 +129,8 @@ export type FixtureKind =
   | 'firePit'
   | 'pool'
   | 'patio'
+  /** Timber boards laid flat, to put a table and chairs on. */
+  | 'deck'
   | 'steppingStones'
   | 'hedge'
   | 'shrub'
@@ -154,6 +158,8 @@ export type FixtureKind =
   | 'bathtub'
   | 'desk'
   | 'shelf'
+  /** Waist high: under a window or a sloping roof. */
+  | 'lowShelf'
   | 'closet'
   /** Straw mats over a floor. */
   | 'tatami'
@@ -163,6 +169,13 @@ export type FixtureKind =
   | 'washer'
   /** A low timber platform in the garden with a slatted back. */
   | 'deckBench'
+  /** An iron stove on its hearth, with a flue up to the ceiling. */
+  | 'woodStove'
+  | 'firewood'
+  /** Framed prints, hung on the wall behind them. */
+  | 'wallArt'
+  /** A low chair for a deck. */
+  | 'deckChair'
 
 /**
  * A free-standing item placed on the plan — a structural column or a piece

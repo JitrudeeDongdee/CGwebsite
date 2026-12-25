@@ -1,6 +1,6 @@
 import { crossRoof, sidesOf, without, type Notch } from './crossRoof'
 
-export const ROOF_SHAPES = ['gable', 'crossGable', 'hip', 'shed', 'flat'] as const
+export const ROOF_SHAPES = ['gable', 'loft', 'crossGable', 'hip', 'shed', 'flat'] as const
 export type RoofShape = (typeof ROOF_SHAPES)[number]
 
 /** Overhang past the walls, and the default rise of the ridge, in metres. */
@@ -9,6 +9,12 @@ export const ROOF_RISE = 1.3
 
 /** Depth of the fascia / barge board that trims every roof edge. */
 export const FASCIA_DEPTH = 0.2
+
+/**
+ * `loft` is a gable with the top storey inside it: the roof comes down to this
+ * far above that storey's floor, and the end walls follow the slope.
+ */
+export const KNEE_HEIGHT = 0.3
 
 export const ROOF_PITCHES = ['low', 'medium', 'steep', 'alpine'] as const
 export type RoofPitch = (typeof ROOF_PITCHES)[number]
@@ -68,8 +74,22 @@ export interface RoofOptions {
   overhang?: number
   /** The corner an L-shaped storey is missing, for `crossGable`. */
   notch?: Notch | null
+  /** Depth of the boards along its edges, where it is not the usual one. */
+  fascia?: number
   /** Windows running up into a gable: each one's outline on the wall. */
   holes?: V3[][]
+}
+
+/** How high a gable roof over these walls is at a point, above its eaves. */
+export function gableRise(bounds: RoofBounds, pitch: RoofPitch, x: number, z: number): number {
+  const alongX = ridgeRunsAlongX(bounds)
+  const [lo, hi, at] = alongX ? [bounds.minZ, bounds.maxZ, z] : [bounds.minX, bounds.maxX, x]
+  return riseFor(pitch, (hi - lo) / 2 - Math.abs(at - (lo + hi) / 2))
+}
+
+/** The slopes fall down the shorter span, as a simple roof is set out. */
+export function ridgeRunsAlongX({ minX, maxX, minZ, maxZ }: RoofBounds): boolean {
+  return maxX - minX >= maxZ - minZ
 }
 
 /** A triangulated roof, ready to hand to BufferGeometries. */
@@ -160,8 +180,7 @@ export function buildRoof(bounds: RoofBounds, shape: RoofShape, options: RoofOpt
 
   const width = maxX - minX
   const depth = maxZ - minZ
-  /** The slopes fall down the shorter span, as a simple roof is set out. */
-  const ridgeAlongX = width >= depth
+  const ridgeAlongX = ridgeRunsAlongX(bounds)
 
   // V down the slope: for a ridge along X the slope runs in Z, and vice versa.
   const uv: UV = ridgeAlongX ? (p) => [p[0], p[2]] : (p) => [p[2], p[0]]
@@ -170,7 +189,7 @@ export function buildRoof(bounds: RoofBounds, shape: RoofShape, options: RoofOpt
   // trim, and a band hanging off the wall face is exactly what the style is
   // defined by not having.
   const band = (a: V3, b: V3) => {
-    if (trimmed) emitBand(fascia, fasciaUvs, a, b, FASCIA_DEPTH)
+    if (trimmed) emitBand(fascia, fasciaUvs, a, b, options.fascia ?? FASCIA_DEPTH)
   }
 
   /** A piece of wall closing the gap between the wall top and the roof. */
@@ -303,7 +322,7 @@ export function buildRoof(bounds: RoofBounds, shape: RoofShape, options: RoofOpt
   const midX = (minX + maxX) / 2
   const midZ = (minZ + maxZ) / 2
 
-  if (shape === 'gable') {
+  if (shape === 'gable' || shape === 'loft') {
     if (ridgeAlongX) {
       const slope = halfWallZ > 0 ? rise / halfWallZ : 0
       const eaveY = eaves - overhang * slope

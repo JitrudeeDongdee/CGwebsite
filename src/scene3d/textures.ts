@@ -475,6 +475,7 @@ const DRAW: Record<SurfacePattern, () => HTMLCanvasElement> = {
   paving,
   gravel,
   cobble,
+  woodUpright: woodLap,
   floorWood: woodLap,
 }
 
@@ -526,6 +527,9 @@ export function patternTextures(pattern: SurfacePattern): PatternTextures {
 
   const made: PatternTextures = { map, bump }
   if (PHOTO_SURFACES[pattern]) made.normal = flatNormal()
+  if (PHOTO_SURFACES[pattern]?.turned) {
+    for (const texture of [map, bump, made.normal]) if (texture) texture.rotation = Math.PI / 2
+  }
   cache.set(pattern, made)
   return made
 }
@@ -546,7 +550,7 @@ function loadPhoto(pattern: SurfacePattern): void {
   const spec = PATTERN_SPEC[pattern]
   const { map, normal } = patternTextures(pattern)
   if (!normal) return
-  const base = `${import.meta.env.BASE_URL}textures/${pattern}`
+  const base = `${import.meta.env.BASE_URL}textures/${photo.turned ?? pattern}`
   const loader = new THREE.ImageLoader()
   Promise.all([loader.loadAsync(`${base}.webp`), loader.loadAsync(`${base}-normal.webp`)])
     .then(([colour, relief]) => {
@@ -555,7 +559,8 @@ function loadPhoto(pattern: SurfacePattern): void {
         texture.dispose()
         texture.image = image
         // The UVs count tiles of the DRAWING, which may cover a different area.
-        texture.repeat.set(spec.tileU / photo.size, spec.tileV / photo.size)
+        const [u, v] = [spec.tileU / photo.size, spec.tileV / photo.size]
+        texture.repeat.set(...(photo.turned ? ([v, u] as const) : ([u, v] as const)))
         texture.needsUpdate = true
       }
       map.anisotropy = 8

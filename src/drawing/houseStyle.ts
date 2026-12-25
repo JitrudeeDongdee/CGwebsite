@@ -59,8 +59,8 @@ export function styleOf(finish?: HouseFinish): 'modern' | 'nordic' | 'thai' | 'c
   if (look.roof === 'flat' || look.roof === 'shed') return 'modern'
   if (look.roof === 'crossGable') return 'japanese'
   if (look.roof === 'hip') return 'thai'
-  if (look.eaves === 'flush') return 'nordic'
-  if (look.wall === 'wood') return 'cabin'
+  if (look.roof === 'loft' || look.eaves === 'flush') return 'nordic'
+  if (look.wall === 'wood' || look.wall === 'woodUpright') return 'cabin'
   // A gable under tiles is the ordinary Thai house; under metal, a modern one.
   return look.roofMaterial === 'metal' ? 'modern' : 'thai'
 }
@@ -76,6 +76,20 @@ export const JAPANESE: HouseFinish = {
   gableWall: undefined,
   gableColor: undefined,
   frame: 'aluminium',
+}
+
+/** After the owner's pictures: upright timber under a steep black roof. */
+export const TIMBER_LOFT: HouseFinish = {
+  roof: 'loft',
+  pitch: 'alpine',
+  eaves: 'normal',
+  roofMaterial: 'metal',
+  roofColor: '#4A5055',
+  wall: 'woodUpright',
+  wallColor: '#C9A27A',
+  gableWall: undefined,
+  gableColor: undefined,
+  frame: 'black',
 }
 
 export interface HouseStyle {

@@ -214,6 +214,7 @@ export function MaterialPreview({
       <rect width={S} height={S} fill={color} />
       {pattern === 'brick' && <Brick color={color} />}
       {pattern === 'woodLap' && <Lap color={color} />}
+      {pattern === 'woodUpright' && <Lap color={color} vertical />}
       {pattern === 'fibre' && <Lap color={color} vertical />}
       {pattern === 'stone' && <Stone color={color} />}
       {pattern === 'roofTile' && <RoofTile color={color} />}

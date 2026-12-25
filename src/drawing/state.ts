@@ -11,6 +11,7 @@ import type {
   Point,
   WallFinish,
 } from './types'
+import { hung, hungAcross } from './hanging'
 import { fixtureSpec } from './fixtures'
 import { GRID_SIZE, distance, findSnapTarget, snapToGrid } from './geometry'
 
@@ -415,28 +416,23 @@ export function addFixture(state: DrawingState, kind: FixtureKind, point: Point)
     width: spec.width,
     depth: spec.depth,
   }
-  return { ...state, fixtures: [...state.fixtures, fixture] }
+  return { ...state, fixtures: [...state.fixtures, hung(state, fixture)] }
 }
 
 export function moveFixture(state: DrawingState, fixtureId: string, point: Point): DrawingState {
   return {
     ...state,
     fixtures: state.fixtures.map((fixture) =>
-      fixture.id === fixtureId ? { ...fixture, x: point.x, y: point.y } : fixture,
+      fixture.id === fixtureId ? hung(state, { ...fixture, x: point.x, y: point.y }) : fixture,
     ),
   }
 }
 
-/** Quarter turns keep furniture aligned to the walls it sits against. */
+/** Quarter turns keep furniture aligned to the walls it sits against; a picture on a wall goes to the wall across. */
 export function rotateFixture(state: DrawingState, fixtureId: string): DrawingState {
-  return {
-    ...state,
-    fixtures: state.fixtures.map((fixture) =>
-      fixture.id === fixtureId
-        ? { ...fixture, rotation: (fixture.rotation + Math.PI / 2) % (Math.PI * 2) }
-        : fixture,
-    ),
-  }
+  const turned = (fixture: DrawFixture) =>
+    hungAcross(state, fixture) ?? { ...fixture, rotation: (fixture.rotation + Math.PI / 2) % (Math.PI * 2) }
+  return { ...state, fixtures: state.fixtures.map((fixture) => (fixture.id === fixtureId ? turned(fixture) : fixture)) }
 }
 
 export function deleteFixture(state: DrawingState, fixtureId: string): DrawingState {

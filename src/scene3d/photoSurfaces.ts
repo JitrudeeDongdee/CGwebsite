@@ -11,13 +11,15 @@ import type { SurfacePattern } from '../drawing/materials'
  *
  * `size` is how much real surface one photo covers, in metres; `relief` is how
  * strongly its bumps catch the light, 1 being as photographed.
+ * `turned` borrows another pattern's photo, a quarter turn round.
  */
-export const PHOTO_SURFACES: Partial<Record<SurfacePattern, { size: number; relief: number }>> = {
+export const PHOTO_SURFACES: Partial<Record<SurfacePattern, { size: number; relief: number; turned?: SurfacePattern }>> = {
   paint: { size: 2.4, relief: 0.5 },
   plaster: { size: 2, relief: 0.9 },
   concrete: { size: 3, relief: 1 },
   brick: { size: 1.35, relief: 1.2 },
   woodLap: { size: 2, relief: 1.2 },
+  woodUpright: { size: 2, relief: 1.2, turned: 'woodLap' },
   stone: { size: 2, relief: 1.2 },
   roofTile: { size: 2.4, relief: 1.2 },
   roofShingle: { size: 2.2, relief: 1.2 },

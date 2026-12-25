@@ -9,6 +9,8 @@ import { Downlights, type Downlight } from './Downlights'
 
 /** What the house is finished in, for the parts of it that are balcony. */
 export interface ShellLook {
+  /** The top storey is inside the roof and has a rail of its own. */
+  loft?: boolean
   color: string
   pattern: SurfacePattern
   /** Lining under a framed balcony's roof. */

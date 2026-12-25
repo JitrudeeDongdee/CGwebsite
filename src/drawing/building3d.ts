@@ -2,6 +2,7 @@ import type { DrawingState, OpeningKind, Point, WallFinish } from './types'
 import { notchOf, outlineOf, type Notch } from './crossRoof'
 import { distance, distanceToSegment } from './geometry'
 import { resolveOpening } from './openings'
+import { KNEE_HEIGHT, gableRise, ridgeRunsAlongX, type RoofPitch, type RoofShape } from './roof'
 import { EXTERIOR_WALL_THICKNESS, INTERIOR_WALL_THICKNESS } from './wallOutline'
 
 /** Storey and opening heights in metres, typical for a house built here. */
@@ -72,6 +73,8 @@ export interface OpeningUnit {
   garage?: boolean
   /** Runs on up into the gable, past `height`. */
   raked?: boolean
+  /** In the end wall of a loft, which is gable from just above the floor. */
+  loft?: boolean
   timber?: boolean
   outward?: { x: number; z: number }
   exterior?: boolean
@@ -105,6 +108,8 @@ export interface Building3D {
   notch: Notch | null
   /** Top of the topmost wall — where the roof sits. */
   eaves: number
+  /** The top storey is inside the roof. */
+  loft: boolean
 }
 
 /** One storey: its own plan, and which of its walls are the shell. */
@@ -159,20 +164,27 @@ interface Span {
  * only one plan to work from, so an upper floor can only be the same plan —
  * the UI says so rather than pretending otherwise.
  */
-export function buildBuilding3D(floors: FloorPlan[]): Building3D {
+export function buildBuilding3D(
+  floors: FloorPlan[],
+  roof?: { shape: RoofShape; pitch: RoofPitch },
+): Building3D {
   const storeys = Math.max(1, floors.length)
   const walls: WallBox[] = []
   const openings: OpeningUnit[] = []
   const trim: WallBox[] = []
   const columns: WallBox[] = []
-  const eaves = (storeys - 1) * LEVEL_HEIGHT + WALL_HEIGHT
+  const loft = roof?.shape === 'loft' && storeys > 1
+  const eaves = (storeys - 1) * LEVEL_HEIGHT + (loft ? KNEE_HEIGHT : WALL_HEIGHT)
   const footprints: (Bounds | null)[] = []
   const outlines = floors.map(({ state, exteriorWallIds }) => outlineOf(state, exteriorWallIds))
 
   for (let level = 0; level < storeys; level++) {
     const { state, exteriorWallIds } = floors[level]
     const base = level * LEVEL_HEIGHT
-    const top = base + WALL_HEIGHT
+    const storeyTop = base + WALL_HEIGHT
+    const inRoof = loft && level === storeys - 1 ? shellOf(state, exteriorWallIds) : null
+    /** Room under the slope at a point, above this storey's floor. */
+    const headroom = (x: number, z: number) => KNEE_HEIGHT + gableRise(inRoof!, roof!.pitch, x, z)
 
     // Which way is "out" is decided against the middle of THIS storey: an
     // upper floor can be set back or shaped differently, so the ground
@@ -201,6 +213,15 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
       // Perpendicular to the wall, flipped to point away from the centre.
       const outward = outwardOf(centre, a, b)
 
+      // In a loft the outer walls stop at the foot of the roof, and the roof
+      // brings its own gables; a wall between rooms goes up to the slope.
+      const top = !inRoof
+        ? storeyTop
+        : exterior
+          ? base + KNEE_HEIGHT
+          : base + Math.min(WALL_HEIGHT, headroom(a.x, a.y), headroom(b.x, b.y))
+      const isGableEnd = inRoof !== null && exterior && Math.abs(ridgeRunsAlongX(inRoof) ? dirZ : dirX) > 0.99
+
       /** Places a span of this wall as a box in world space. */
       const boxFor = (id: string, span: Span): WallBox | null => {
         const spanLength = span.to - span.from
@@ -226,7 +247,8 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
       }
 
       const wallOpenings = state.openings
-        .filter((opening) => opening.wallId === wall.id)
+        // Nothing fits in the low wall under the foot of the roof.
+        .filter((opening) => opening.wallId === wall.id && (!inRoof || !exterior || isGableEnd))
         .map((opening) => {
           // A wall-to-wall bay is resolved against THIS wall, so stretching
           // the wall widens the glass instead of leaving a blank stripe.
@@ -260,10 +282,11 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
         // A full-height window is glazed from the floor to the door head,
         // which is what keeps a run of them lining up with the doors beside
         // them in an elevation.
-        const sill = opening.sill ?? (opening.tall ? 0 : WINDOW_SILL)
+        const wantedSill = opening.sill ?? (opening.tall ? 0 : WINDOW_SILL)
+        const sill = isGableEnd && opening.raked ? Math.min(wantedSill, KNEE_HEIGHT / 2) : wantedSill
         const doorTop = Math.min(opening.height ?? DOOR_HEIGHT, WALL_HEIGHT - 0.05)
         const glazedTop = opening.raked
-          ? WALL_HEIGHT
+          ? inRoof ? KNEE_HEIGHT : WALL_HEIGHT
           : opening.tall || opening.sill !== undefined
             ? Math.max(doorTop, sill + 0.3)
             : WINDOW_SILL + WINDOW_HEIGHT
@@ -284,7 +307,7 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
             from: opening.start,
             to: opening.end,
             bottom: base,
-            top: base + sill,
+            top: Math.min(top, base + sill),
           })
         }
 
@@ -312,6 +335,7 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
             sliding: opening.sliding,
             garage: opening.garage,
             raked: opening.raked,
+            loft: isGableEnd || undefined,
             timber: opening.timber,
             x: hole.x,
             y: hole.y,
@@ -361,14 +385,16 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
       // what makes a two-storey house read as two storeys. It is drawn from
       // the wall BELOW, so a set-back upper floor still shows its slab edge.
       if (level < storeys - 1) {
-        trim.push({
+        // Under a loft the cladding runs on up past it instead.
+        const clad = loft && exterior && level === storeys - 2
+        ;(clad ? walls : trim).push({
           id: `${wall.id}-band-L${level}`,
           x: midX,
-          y: top + SLAB_THICKNESS / 2,
+          y: storeyTop + SLAB_THICKNESS / 2,
           z: midZ,
           length,
           height: SLAB_THICKNESS,
-          thickness: thickness + (exterior ? 0.08 : 0),
+          thickness: thickness + (exterior && !clad ? 0.08 : 0),
           angle,
           outward,
           exterior,
@@ -411,14 +437,16 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
       const reach = Math.hypot(x, z)
       // Walls running straight through leave no notch.
       if (reach < 0.1) continue
+      // Up past the floor band where that is cladding too.
+      const cornerHeight = inRoof ? KNEE_HEIGHT : loft && level === storeys - 2 ? LEVEL_HEIGHT : WALL_HEIGHT
       const side = (meeting[0].thickness ?? EXTERIOR_WALL_THICKNESS) - 0.004
       walls.push({
         id: `corner-${node.id}-L${level}`,
         x: node.x,
-        y: base + WALL_HEIGHT / 2,
+        y: base + cornerHeight / 2,
         z: node.y,
         length: side,
-        height: WALL_HEIGHT,
+        height: cornerHeight,
         thickness: side,
         angle: Math.atan2(away[0].z, away[0].x),
         outward: { x: x / reach, z: z / reach },
@@ -492,7 +520,38 @@ export function buildBuilding3D(floors: FloorPlan[]): Building3D {
       ? notchOf(floors[top].state, floors[top].exteriorWallIds, roofBounds)
       : null
 
-  return { walls, openings, trim, columns, bounds, roofBounds, footprints, outlines, notch, eaves }
+  return { walls, openings, trim, columns, bounds, roofBounds, footprints, outlines, notch, eaves, loft }
+}
+
+/** Whether the top storey fits inside a roof: one open room, a plain rectangle, over another floor. */
+export function takesLoft(floors: FloorPlan[]): boolean {
+  const top = floors[floors.length - 1]
+  if (floors.length < 2 || !top.state.walls.every((wall) => top.exteriorWallIds.has(wall.id))) return false
+  const shell = shellOf(top.state, top.exteriorWallIds)
+  const half = EXTERIOR_WALL_THICKNESS / 2
+  return (
+    shell !== null &&
+    Object.values(top.state.nodes).every(
+      ({ x, y }) =>
+        Math.min(x - half - shell.minX, shell.maxX - half - x) < 0.01 || Math.min(y - half - shell.minZ, shell.maxZ - half - y) < 0.01,
+    )
+  )
+}
+
+/** The extent of a storey's outer walls, to their outer faces. */
+function shellOf(state: DrawingState, exteriorWallIds: ReadonlySet<string>): Bounds | null {
+  const ends = state.walls
+    .filter((wall) => exteriorWallIds.has(wall.id))
+    .flatMap((wall) => [state.nodes[wall.a], state.nodes[wall.b]])
+    .filter((node) => node !== undefined)
+  if (ends.length === 0) return null
+  const half = EXTERIOR_WALL_THICKNESS / 2
+  return {
+    minX: Math.min(...ends.map((n) => n.x)) - half,
+    maxX: Math.max(...ends.map((n) => n.x)) + half,
+    minZ: Math.min(...ends.map((n) => n.y)) - half,
+    maxZ: Math.max(...ends.map((n) => n.y)) + half,
+  }
 }
 
 /**

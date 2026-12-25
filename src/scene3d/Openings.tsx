@@ -207,6 +207,68 @@ function WindowUnit({
 export type Rake = [number, number][]
 
 /**
+ * The glazed end of a loft: one tall sheet in bays, its head following the
+ * roof, over a dark band that hides the floor edge behind it. It does not open.
+ */
+function GableGlazing({ unit, mats, head }: { unit: OpeningUnit; mats: UnitMaterials; head?: Rake }) {
+  const { width, height, wallThickness } = unit
+  const depth = wallThickness * 0.8
+  const foot = -height / 2
+  const press = usePress()
+  const { editOpening } = useContext(InteractionContext)
+  const [l, r] = [-width / 2 + MEMBER / 2, width / 2 - MEMBER / 2]
+  const line = useMemo<Rake>(
+    () => (head ?? [[-width / 2, 0], [width / 2, 0]]).map(([u, y]) => [Math.max(l, Math.min(r, u)), height / 2 + y - MEMBER / 2]),
+    [head, width, height, l, r],
+  )
+  const pane = useMemo(() => {
+    const shape = new THREE.Shape([[l, foot], ...line, [r, foot]].map(([x, y]) => new THREE.Vector2(x, y)))
+    return new THREE.ExtrudeGeometry(shape, { depth: 0.018, bevelEnabled: false })
+  }, [line, foot, l, r])
+  useEffect(() => () => pane.dispose(), [pane])
+  const headAt = (x: number) => {
+    const i = Math.max(0, line.findIndex(([u], n) => n > 0 && u >= x) - 1)
+    const [[u, y], [v, z]] = [line[i], line[i + 1]]
+    return v > u ? y + ((z - y) * (x - u)) / (v - u) : y
+  }
+  const bar = (key: string, a: [number, number], b: [number, number], thick = MEMBER) => (
+    <mesh
+      key={key}
+      position={[(a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 0]}
+      rotation={[0, 0, Math.atan2(b[1] - a[1], b[0] - a[0])]}
+      material={mats.frame}
+      castShadow
+    >
+      <boxGeometry args={[Math.hypot(b[0] - a[0], b[1] - a[1]) + thick, thick, depth]} />
+    </mesh>
+  )
+  const bays = Math.max(2, Math.round(width / 1.5))
+  const posts = Array.from({ length: bays - 1 }, (_, i) => l + ((r - l) * (i + 1)) / bays)
+  // One bar across each outer bay, where the glass is lowest.
+  const bandTop = foot + (Math.min(line[0][1], line[line.length - 1][1]) - foot) * 0.72
+  return (
+    <group
+      position={[unit.x, unit.y, unit.z]}
+      rotation={[0, -unit.angle, 0]}
+      {...(editOpening ? press(editOpening(unit)) : {})}
+      userData={cutTag(unit)}
+    >
+      <mesh geometry={pane} material={mats.glass} />
+      {bar('left', [l, foot], line[0])}
+      {bar('right', [r, foot], line[line.length - 1])}
+      {bar('foot', [l, foot + MEMBER / 2], [r, foot + MEMBER / 2])}
+      {line.slice(1).map((to, i) => bar(`head${i}`, line[i], to))}
+      {posts.map((x, i) => bar(`post${i}`, [x, foot], [x, headAt(x)]))}
+      {bays > 2 && bar('low', [l, bandTop], [posts[0], bandTop], MULLION)}
+      {bays > 2 && bar('low2', [posts[posts.length - 1], bandTop], [r, bandTop], MULLION)}
+      <mesh position={[0, foot - 0.27, 0]} material={mats.frame} castShadow receiveShadow>
+        <boxGeometry args={[width + 0.02, 0.56, wallThickness + 0.05]} />
+      </mesh>
+    </group>
+  )
+}
+
+/**
  * A tall window whose head follows the roof: two rows of panes, one of which
  * opens, and one large light above them running up into the gable.
  */
@@ -550,7 +612,8 @@ export function OpeningsView({
   const mats: UnitMaterials = {
     frame: useSolid(FRAME_SURFACE[frame]),
     leaf: useSolid(DOOR_SURFACE[frame]),
-    trim: useSolid(TRIM_SURFACE),
+    // Pale sills belong to a rendered wall, not to upright boards.
+    trim: useSolid(units.some((unit) => unit.loft) ? FRAME_SURFACE[frame] : TRIM_SURFACE),
     // Sheer: lit from both sides and seen against the glass, so it needs
     // some transparency or it reads as a painted board.
     curtain: useSolid(
@@ -585,6 +648,7 @@ export function OpeningsView({
   return (
     <>
       {units.map((unit) => {
+        if (unit.raked && unit.loft) return <GableGlazing key={unit.id} unit={unit} mats={mats} head={rakes?.get(unit.id)} />
         if (unit.raked) return <RakedWindow key={unit.id} unit={unit} mats={mats} head={rakes?.get(unit.id)} />
         if (unit.kind === 'window') {
           return <WindowUnit key={unit.id} unit={unit} mats={mats} curtains={curtains} />

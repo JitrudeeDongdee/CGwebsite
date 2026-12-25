@@ -157,6 +157,8 @@ export interface OpeningTool {
 }
 
 interface CatalogDockProps {
+  /** The top storey would fit inside the roof. */
+  loftable: boolean
   /** The canvas toolbar, laid out against the dock's left edge. */
   toolbar?: ReactNode
   /** Set when there is room for the dock to be a movable panel of its own. */
@@ -308,6 +310,7 @@ export function CatalogDock({
   estimate,
   onSubmitLead,
   usingPlaceholderRates,
+  loftable,
 }: CatalogDockProps) {
   const { t } = useTranslation()
   const [tab, setTab] = useState<TabId>('walls')
@@ -806,13 +809,13 @@ export function CatalogDock({
               <>
                 <DockSection label={t('building3d.roofShape')}>
                   <SwatchGrid>
-                    {ROOF_SHAPES.map((shape) => (
+                    {ROOF_SHAPES.filter((shape) => shape !== 'loft' || loftable || options.roof === 'loft').map((shape) => (
                       <Swatch
                         key={shape}
                         label={t(`building3d.roof.${shape}`)}
                         caption={t(`building3d.roof.${shape}`)}
                         selected={options.roof === shape}
-                        onClick={() => set({ roof: shape })}
+                        onClick={() => set(shape === 'loft' ? { roof: shape, pitch: 'alpine' } : { roof: shape })}
                       >
                         <RoofShapePreview shape={shape} />
                       </Swatch>
@@ -824,7 +827,8 @@ export function CatalogDock({
                   <PillRow<RoofPitch>
                     label={t('building3d.pitch')}
                     value={options.pitch}
-                    values={ROOF_PITCHES}
+                    // A low one leaves no room to stand in under it.
+                    values={options.roof === 'loft' ? ROOF_PITCHES.filter((p) => p === 'steep' || p === 'alpine') : ROOF_PITCHES}
                     render={(item) => t(`building3d.pitches.${item}`)}
                     onChange={(pitch) => set({ pitch })}
                   />

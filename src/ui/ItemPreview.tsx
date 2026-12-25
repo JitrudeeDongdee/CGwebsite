@@ -100,7 +100,9 @@ export function IsoThumbnail({
   }
 
   // Wall height in plan units; kept modest so small footprints don't look like towers.
-  const H = 2.6 * storeys
+  const shape = finish?.roof ?? 'gable'
+  const loft = shape === 'loft' && storeys > 1
+  const H = loft ? 2.6 * (storeys - 1) + 0.3 : 2.6 * storeys
   const COS = 0.866
   const SIN = 0.5
   const project = (x: number, y: number, z: number) => ({
@@ -118,10 +120,9 @@ export function IsoThumbnail({
   const x1 = Math.max(...ends.map((n) => n.x)) + O
   const y0 = Math.min(...ends.map((n) => n.y)) - O
   const y1 = Math.max(...ends.map((n) => n.y)) + O
-  const shape = finish?.roof ?? 'gable'
   // Enough rise to read as a pitch at 80px, without turning a small plan
   // into a spire.
-  const rise = shape === 'flat' ? 0 : Math.min(1.8, Math.min(x1 - x0, y1 - y0) * 0.26)
+  const rise = shape === 'flat' ? 0 : loft ? Math.min(x1 - x0, y1 - y0) * 0.5 : Math.min(1.8, Math.min(x1 - x0, y1 - y0) * 0.26)
   const ridgeAlongX = x1 - x0 >= y1 - y0
   const xm = (x0 + x1) / 2
   const ym = (y0 + y1) / 2

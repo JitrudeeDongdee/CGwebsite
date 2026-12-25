@@ -19,7 +19,7 @@ interface PieceProps {
 }
 
 /** Width, height, depth, then the middle. */
-type Slab = [number, number, number, number, number, number]
+export type Slab = [number, number, number, number, number, number]
 
 const TOP = 0.9
 const THICK = 0.035
@@ -27,7 +27,7 @@ const KICK = 0.1
 /** Below this a cabinet is solid; above it there may be a bowl. */
 const DEEP = 0.68
 
-function Boxes({ all, material, cast = true }: { all: Slab[]; material: THREE.Material; cast?: boolean }) {
+export function Boxes({ all, material, cast = true }: { all: Slab[]; material: THREE.Material; cast?: boolean }) {
   const key = JSON.stringify(all)
   const geometry = useMemo(() => {
     const parts = (JSON.parse(key) as Slab[]).map(([w, h, d, x, y, z]) => new THREE.BoxGeometry(w, h, d).translate(x, y, z))
