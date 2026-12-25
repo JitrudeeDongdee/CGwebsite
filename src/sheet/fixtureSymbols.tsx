@@ -412,6 +412,7 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
 
     case 'balcony':
     case 'balconyWood':
+    case 'balconyRail':
     case 'balconyFrame': {
       // The guard is the double line round the three open sides.
       const e = kind === 'balconyFrame' ? 0.25 : 0.08

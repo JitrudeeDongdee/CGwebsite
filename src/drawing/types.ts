@@ -100,6 +100,7 @@ export type FixtureKind =
   | 'balconyFrame'
   /** A balcony with a timber rail in place of the glass. */
   | 'balconyWood'
+  | 'balconyRail'
   /** A flat slab standing out over the ground floor, at its ceiling. */
   | 'canopy'
   /** A timber deck under a lean-to roof on posts, against a wall. */

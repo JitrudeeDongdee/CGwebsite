@@ -1,4 +1,5 @@
 import type { DrawingState, DrawOpening, DrawWall, WallFinish } from './types'
+import { outlineOf } from './crossRoof'
 import { distance } from './geometry'
 import { resolveOpening } from './openings'
 import { syncStructuralColumns } from './state'
@@ -173,8 +174,9 @@ export function clearFace(
 }
 
 /** Each wall of a room with the side of it that is in the room. */
-function roomSides(state: DrawingState, corners: readonly string[]) {
+function roomSides(state: DrawingState, corners: readonly string[], exterior: ReadonlySet<string>) {
   const centre = middleOfPlan(state)
+  const outline = outlineOf(state, exterior)
   return corners.flatMap((from, i) => {
     const to = corners[(i + 1) % corners.length]
     const wall = state.walls.find((w) => (w.a === from && w.b === to) || (w.a === to && w.b === from))
@@ -182,7 +184,7 @@ function roomSides(state: DrawingState, corners: readonly string[]) {
     const b = state.nodes[to]
     if (!wall || !a || !b) return []
     // Rooms are traced with their floor on the left.
-    const out = outwardOf(centre, a, b)
+    const out = outwardOf(centre, a, b, outline)
     const face: 'outside' | 'inside' = -(b.y - a.y) * out.x + (b.x - a.x) * out.z > 0 ? 'outside' : 'inside'
     return [{ id: wall.id, face }]
   })
@@ -198,7 +200,7 @@ export function paintRoom(
   plain: string,
 ): DrawingState {
   const walls = new Map(state.walls.map((wall) => [wall.id, wall]))
-  for (const { id, face } of roomSides(state, corners)) {
+  for (const { id, face } of roomSides(state, corners, exterior)) {
     const wall = walls.get(id)
     if (!wall) continue
     const now = wall.finish
@@ -220,7 +222,7 @@ export function roomColour(
   exterior: ReadonlySet<string>,
   plain: string,
 ): string | null {
-  const shown = roomSides(state, corners).map(({ id, face }) => {
+  const shown = roomSides(state, corners, exterior).map(({ id, face }) => {
     const finish = state.walls.find((wall) => wall.id === id)?.finish
     const inner = finish?.insideColor ?? plain
     return (!exterior.has(id) && face === 'outside' ? (finish?.color ?? inner) : inner).toLowerCase()

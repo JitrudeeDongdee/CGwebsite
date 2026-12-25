@@ -97,6 +97,7 @@ const ALSO: Partial<Record<FixtureKind, string>> = {
   column: 'เสาบ้าน pillar post',
   balcony: 'ราวกันตก เฉลียง',
   balconyFrame: 'เฉลียง',
+  balconyRail: 'ระเบียงเหล็ก ราวเหล็กดำ เฉลียง steel iron railing',
   balconyWood: 'ระเบียงไม้ ระแนงไม้ เฉลียง slatted deck',
   canopy: 'กันสาด ชายคา หลังคายื่น awning',
   veranda: 'ระเบียงไม้ ชานบ้าน ศาลา terrace deck porch',

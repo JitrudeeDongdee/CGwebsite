@@ -31,6 +31,11 @@ const BY_NAME: Record<string, Place> = {
   'rooms.washroom': 'bathroom',
   'rooms.entrance': 'house',
   'rooms.landing': 'house',
+  'rooms.family': 'living',
+  'rooms.livingKitchen': 'living',
+  'rooms.master': 'bedroom',
+  'rooms.walkIn': 'bedroom',
+  'rooms.masterBath': 'bathroom',
 }
 
 /** What gives a room away when its name does not, most telling first. */

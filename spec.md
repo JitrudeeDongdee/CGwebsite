@@ -1875,6 +1875,18 @@ The third sample house, after two pictures the owner sent (a front photo, and a 
 - **Live since 25 Dec** (PR #138), with its product page `timber-loft-7x9`: 2,099,790 THB "(ราคาประเมิน)" on the placeholder rates, six pictures of our own
   model, added by `scripts/add-timber-house.mjs`. The owner has not said they may use the reference photo, so it is not the cover.
 
+## Tropical house with a pool, our own design (2026-12-25)
+The fourth sample house. **Local only until the owner says to publish.** The owner sent three pictures of another company's plan and then said we have no right to it
+("ไม่มี ออกแบบเอง"), so only the general style was kept: hipped roof, deep eaves, cream render with timber, black frames, pool. Do not use those pictures, or build from them.
+- **`tropical-pool-14x13`**: 13.8 x 13.4 m, 132.8 + 108.4 m2, 4 bedrooms (one downstairs, for parents), 4 bathrooms (one is a WC in the washroom), 8 people.
+  A long house with its stairs in a bay beside the front door, a one-storey living room running out by the pool with an open terrace on its roof, and a roofed veranda in the bend.
+  The pool is on the private side; the way in and parking for two are on the other.
+- **A `hip` roof now follows the outline** (`drawing/hipRoof.ts`) when the top storey is not a box: one hip per largest rectangle, each trimmed where another stands higher.
+  A balcony deeper than 1.2 m is roofed over, unless it stands on the storey below. A box is roofed as before; `gable`, `shed` and `flat` still ignore the outline.
+- With a hip, `gableColor` colours the eaves and their timber lining. New style `tropical`: a hip with black frames. New piece `balconyRail` (black railings, menu "house").
+- **Fixed for every house**: in the bend of an L or a U the outside of a wall is found from the outline (`outwardOf`), not from the middle of the plan. Two porch walls of the
+  Japanese house wore their timber on the inside.
+
 ## Bathroom pieces remodelled (2026-12-24)
 - Toilet, basin, vanity, bathtub and shower are in `scene3d/Bathroom.tsx`, in every plan, saved ones too. Sizes and plan symbols did not change.
 - China and the tub are curved: `Loft` skins a stack of outlines (`Ring`), up the outside, over the rim and down the inside. `eased` rounds a profile.

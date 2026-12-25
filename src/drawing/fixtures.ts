@@ -99,6 +99,7 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'balcony', labelKey: 'fixtures.balcony', width: 3, depth: 1.2, solid: false, group: 'structure' },
   { kind: 'balconyFrame', labelKey: 'fixtures.balconyFrame', width: 4, depth: 1.2, solid: false, group: 'structure' },
   { kind: 'balconyWood', labelKey: 'fixtures.balconyWood', width: 3, depth: 1.5, solid: false, group: 'structure' },
+  { kind: 'balconyRail', labelKey: 'fixtures.balconyRail', width: 3, depth: 1.5, solid: false, group: 'structure' },
   { kind: 'canopy', labelKey: 'fixtures.canopy', width: 4, depth: 0.8, solid: false, group: 'structure' },
   { kind: 'veranda', labelKey: 'fixtures.veranda', width: 5, depth: 2.6, solid: false, group: 'structure' },
   { kind: 'skylight', labelKey: 'fixtures.skylight', width: 0.8, depth: 0.7, solid: false, group: 'structure' },
@@ -113,7 +114,7 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
 
 /** Part of the house rather than something standing in it. */
 export function isBalcony(kind: FixtureKind): boolean {
-  return ['balcony', 'balconyFrame', 'balconyWood', 'canopy', 'veranda'].includes(kind)
+  return ['balcony', 'balconyFrame', 'balconyWood', 'balconyRail', 'canopy', 'veranda'].includes(kind)
 }
 
 /** Chairs down each side of a dining table, and stools at an island. */
