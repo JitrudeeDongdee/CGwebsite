@@ -19,7 +19,7 @@ const TURN: Partial<Record<FixtureKind, number>> = { steppingStones: 0.75, stair
 const FLAT: FixtureKind[] = ['pool', 'patio', 'steppingStones', 'rug', 'tatami', 'solar']
 
 /** Leaves and firelight measure bigger than they look. */
-const CLOSER: Partial<Record<FixtureKind, number>> = { firePit: 1.9, tree: 1.6, shrub: 1.6, grassClump: 1.25, plantPot: 1.4, planterBed: 1.2 }
+const CLOSER: Partial<Record<FixtureKind, number>> = { firePit: 1.9, tree: 1.6, shrub: 1.6, grassClump: 1.25, plantPot: 1.4, planterBed: 1.2, palm: 1.35, flowerClump: 1.3 }
 
 function Ground() {
   return (
@@ -58,6 +58,8 @@ function Studio() {
       if (kind === 'pool') box.min.y = 0
       // The stove, not the length of its flue or the reach of its light.
       if (kind === 'woodStove') box.set(new THREE.Vector3(-0.45, 0, -0.45), new THREE.Vector3(0.45, 1.25, 0.45))
+      // The lamps, not the drop from the ceiling.
+      if (kind === 'pendant') box.max.y = 2.15
       const cam = camera as THREE.OrthographicCamera
       const up = THREE.MathUtils.degToRad(FLAT.includes(kind) ? 42 : 24)
       const round = TURN[kind] ?? 0.6
@@ -117,7 +119,7 @@ function Studio() {
             <meshStandardMaterial color="#C9C6BF" roughness={0.9} />
           </mesh>
         ) : (
-          <PieceModel fixture={fixture} on={kind === 'floorLamp' || kind === 'woodStove' || kind === 'firePit' || kind === 'tv'} />
+          <PieceModel fixture={fixture} on={kind === 'floorLamp' || kind === 'woodStove' || kind === 'firePit' || kind === 'tv' || kind === 'mediaWall' || kind === 'litShelf' || kind === 'pendant' || kind === 'closetIsland'} />
         )}
       </group>
     </>

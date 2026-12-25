@@ -177,6 +177,27 @@ export type FixtureKind =
   | 'wallArt'
   /** A low chair for a deck. */
   | 'deckChair'
+  | 'palm'
+  /** Broad leaves with red flower spikes. */
+  | 'flowerClump'
+  /** Two round coffee tables, the lower one tucked under the other. */
+  | 'roundTables'
+  | 'sideTable'
+  /** A tall bookcase with a light under each shelf. */
+  | 'litShelf'
+  /** A timber wall with the TV on it, between lit shelves. */
+  | 'mediaWall'
+  /** Drawers in the middle of a walk-in closet. */
+  | 'closetIsland'
+  /** For the foot of a bed. */
+  | 'bench'
+  /** Lamps hanging from the ceiling, over a table or an island. */
+  | 'pendant'
+  /** With its mirror and stool. */
+  | 'dressingTable'
+  /** Standing free of the walls. */
+  | 'ovalTub'
+  | 'officeChair'
 
 /**
  * A free-standing item placed on the plan — a structural column or a piece

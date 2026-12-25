@@ -240,6 +240,18 @@
     "firewood": "Firewood rack",
     "wallArt": "Framed wall pictures",
     "deckChair": "Low deck chair",
+    "palm": "Palm tree",
+    "flowerClump": "Flowering clump",
+    "roundTables": "Pair of round coffee tables",
+    "sideTable": "Round side table",
+    "litShelf": "Lit bookcase",
+    "mediaWall": "TV wall with lit shelves",
+    "closetIsland": "Closet island",
+    "bench": "Bed bench",
+    "pendant": "Hanging lamps",
+    "dressingTable": "Dressing table",
+    "ovalTub": "Freestanding bathtub",
+    "officeChair": "Office chair",
     "floorVoid": "No floor here"
   },
   "rooms": {
