@@ -1881,6 +1881,7 @@ The fourth sample house. **Local only until the owner says to publish.** The own
 - **`tropical-pool-14x13`**: 13.8 x 13.4 m, 132.8 + 108.4 m2, 4 bedrooms (one downstairs, for parents), 4 bathrooms (one is a WC in the washroom), 8 people.
   A long house with its stairs in a bay beside the front door, a one-storey living room running out by the pool with an open terrace on its roof, and a roofed veranda in the bend.
   The pool is on the private side; the way in and parking for two are on the other.
+  It uses eight of the new tropical pieces (palms, flowers, pendants, media wall, lit shelf, round tables, bench, dressing table) and the side table.
 - **A `hip` roof now follows the outline** (`drawing/hipRoof.ts`) when the top storey is not a box: one hip per largest rectangle, each trimmed where another stands higher.
   A balcony deeper than 1.2 m is roofed over, unless it stands on the storey below. A box is roofed as before; `gable`, `shed` and `flat` still ignore the outline.
 - With a hip, `gableColor` colours the eaves and their timber lining. New style `tropical`: a hip with black frames. New piece `balconyRail` (black railings, menu "house").
