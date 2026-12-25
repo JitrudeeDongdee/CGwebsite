@@ -119,25 +119,6 @@ export function Nightstand({ w, d, p }: PieceProps) {
   )
 }
 
-/** A kitchen run with nothing on the wall, so it can stand under a window. */
-export function Counter({ w, d, p }: PieceProps) {
-  const doors = Math.max(1, Math.round(w / 0.6))
-  const basin = Math.min(0.56, w * 0.5)
-  return (
-    <>
-      <Box size={[w, 0.76, d - 0.02]} at={[0, 0.48, -0.01]} material={p.linen} />
-      <Box size={[w, 0.1, d - 0.08]} at={[0, 0.05, -0.04]} material={p.recess} />
-      <Box size={[w, 0.04, d + 0.02]} at={[0, 0.88, 0.01]} material={p.ceramic} />
-      {Array.from({ length: doors }, (_, i) => (
-        <Box key={i} size={[(w / doors) * 0.5, 0.02, 0.025]} at={[-w / 2 + (w / doors) * (i + 0.5), 0.78, d / 2 + 0.01]} material={p.metal} cast={false} />
-      ))}
-      <Box size={[basin, 0.012, d * 0.6]} at={[0, 0.902, 0.03]} material={p.recess} cast={false} />
-      <Box size={[0.03, 0.26, 0.03]} at={[0, 1.03, -d / 2 + 0.07]} material={p.metal} />
-      <Box size={[0.025, 0.025, 0.18]} at={[0, 1.15, -d / 2 + 0.15]} material={p.metal} />
-    </>
-  )
-}
-
 /** Desk and its chair as one piece: the back 55 cm is the top. */
 export function Desk({ w, d, p }: PieceProps) {
   const top = Math.min(0.55, d * 0.6)
