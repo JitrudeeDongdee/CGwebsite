@@ -1876,12 +1876,15 @@ The third sample house, after two pictures the owner sent (a front photo, and a 
   model, added by `scripts/add-timber-house.mjs`. The owner has not said they may use the reference photo, so it is not the cover.
 
 ## Tropical house with a pool, our own design (2026-12-25)
-The fourth sample house. **Local only until the owner says to publish.** The owner sent three pictures of another company's plan and then said we have no right to it
+The fourth sample house. The owner sent three pictures of another company's plan and then said we have no right to it
 ("ไม่มี ออกแบบเอง"), so only the general style was kept: hipped roof, deep eaves, cream render with timber, black frames, pool. Do not use those pictures, or build from them.
 - **`tropical-pool-14x13`**: 13.8 x 13.4 m, 132.8 + 108.4 m2, 4 bedrooms (one downstairs, for parents), 4 bathrooms (one is a WC in the washroom), 8 people.
   A long house with its stairs in a bay beside the front door, a one-storey living room running out by the pool with an open terrace on its roof, and a roofed veranda in the bend.
   The pool is on the private side; the way in and parking for two are on the other.
   It uses eight of the new tropical pieces (palms, flowers, pendants, media wall, lit shelf, round tables, bench, dressing table) and the side table.
+  Three sitting dogs (`dogBrown`, `dogBlack`, `dogSpotted`) are in front of the living room, in this house only, by the owner's word. Running or playing ones are still wanted.
+- **Product page**: `scripts/add-tropical-house.mjs`, 4,570,610 THB "(ราคาประเมิน)" on the placeholder rates. The cover was generated from a picture of our model, so its text says the
+  real house may differ; it has no dogs in it. The other six pictures are the model.
 - **A `hip` roof now follows the outline** (`drawing/hipRoof.ts`) when the top storey is not a box: one hip per largest rectangle, each trimmed where another stands higher.
   A balcony deeper than 1.2 m is roofed over, unless it stands on the storey below. A box is roofed as before; `gable`, `shed` and `flat` still ignore the outline.
 - With a hip, `gableColor` colours the eaves and their timber lining. New style `tropical`: a hip with black frames. New piece `balconyRail` (black railings, menu "house").
