@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useFrame } from '@react-three/fiber'
 import type { FixtureKind } from '../drawing/types'
 
 /**
- * Dogs sitting up, looking towards +z. A dog has no flat side, so the body is
+ * Dogs, sitting or at play, looking towards +z. A dog has no flat side, so the body is
  * a handful of rounded shapes melted into each other (a distance field) and
  * skinned once; the ears and tail are skinned along a line. Drawn at the size
  * below and scaled to the fixture.
@@ -14,7 +14,7 @@ const LENGTH = 0.72
 type V = [number, number, number]
 type Look = 'brown' | 'black' | 'spotted'
 
-export const DOGS: Partial<Record<FixtureKind, Look>> = { dogBrown: 'brown', dogBlack: 'black', dogSpotted: 'spotted' }
+export const DOGS: Partial<Record<FixtureKind, Look>> = { dogBrown: 'brown', dogBlack: 'black', dogSpotted: 'spotted', dogRunning: 'brown', dogPlaying: 'spotted' }
 
 /** Distance to a ball stretched each way. */
 const ball = (at: V, r: V) => (x: number, y: number, z: number) => {
@@ -37,7 +37,7 @@ const limb = (from: V, to: V, r1: number, r2: number) => {
 type Part = [shape: (x: number, y: number, z: number) => number, melt: number]
 
 /** Everything is the same on both sides, so only the right-hand one is written. */
-const field = (parts: Part[]) => (x: number, y: number, z: number) => {
+const field = (parts: Part[], ground = true) => (x: number, y: number, z: number) => {
   const side = Math.abs(x)
   let d = Infinity
   for (const [shape, melt] of parts) {
@@ -46,7 +46,7 @@ const field = (parts: Part[]) => (x: number, y: number, z: number) => {
     d = d === Infinity ? e : Math.min(d, e) - (h * h * melt) / 4
   }
   // Flat where it meets the ground.
-  return Math.max(d, -y)
+  return ground ? Math.max(d, -y) : d
 }
 
 const body = (stout: number) =>
@@ -280,6 +280,63 @@ function dog(look: Look): Built {
   return made
 }
 
+/** On its feet: the trunk, and legs in two pieces each so they can run. */
+const TRUNK = field(
+  [
+    [ball([0, 0.36, 0.12], [0.078, 0.1, 0.11]), 0.05],
+    [limb([0, 0.372, 0.1], [0, 0.388, -0.16], 0.08, 0.062), 0.05],
+    [ball([0, 0.375, -0.195], [0.07, 0.078, 0.08]), 0.04],
+    [limb([0, 0.405, 0.15], [0, 0.5, 0.235], 0.068, 0.053), 0.05],
+    [ball([0.055, 0.325, 0.135], [0.042, 0.09, 0.06]), 0.045],
+    [ball([0.055, 0.335, -0.195], [0.05, 0.095, 0.078]), 0.045],
+  ],
+  false,
+)
+/** Each is drawn hanging from its own joint. */
+const LIMBS = {
+  arm: { d: field([[limb([0, 0.02, 0], [0, -0.135, -0.01], 0.036, 0.024), 0.02]], false), box: [[-0.05, -0.18, -0.06], [0.05, 0.07, 0.05]] },
+  forearm: { d: field([[limb([0, 0, 0], [0, -0.13, 0.008], 0.0235, 0.019), 0.02], [ball([0, -0.152, 0.024], [0.027, 0.02, 0.04]), 0.02]], false), box: [[-0.04, -0.19, -0.04], [0.04, 0.04, 0.08]] },
+  thigh: { d: field([[limb([0, 0, 0], [0, -0.14, 0.045], 0.052, 0.03), 0.02]], false), box: [[-0.07, -0.19, -0.07], [0.07, 0.07, 0.09]] },
+  shin: {
+    d: field([[limb([0, 0, 0], [0, -0.085, -0.08], 0.029, 0.02), 0.02], [limb([0, -0.085, -0.08], [0, -0.162, -0.072], 0.0195, 0.017), 0.015], [ball([0, -0.177, -0.05], [0.026, 0.02, 0.04]), 0.02]], false),
+    box: [[-0.045, -0.215, -0.12], [0.045, 0.045, 0.045]],
+  },
+} satisfies Record<string, { d: ReturnType<typeof field>; box: [V, V] }>
+type LimbName = keyof typeof LIMBS
+
+/** The coat again for a dog on its feet; its head keeps the one it had. */
+function standing(look: Look, part: 'trunk' | LimbName, side: number): Paint {
+  return (at, facing) => {
+    const low = part === 'forearm' || part === 'shin'
+    if (look === 'spotted') {
+      mix.copy(TONES.white)
+      const patch =
+        part === 'trunk'
+          ? Math.max(inside(at, [0.04, 0.44, -0.04], 0.085), inside(at, [-0.06, 0.4, -0.22], 0.08), inside(at, [0, 0.43, -0.25], 0.05))
+          : part === 'thigh' && side < 0
+            ? inside(at, [-0.02, 0, 0], 0.075)
+            : 0
+      return fur(mix.lerp(TONES.patch, patch), at)
+    }
+    mix.copy(look === 'black' ? TONES.black : TONES.brown)
+    const pale = look === 'black' ? TONES.tan : TONES.cream
+    if (part === 'trunk') mix.lerp(pale, Math.max(soft(-facing.y, 0.35, 0.9), soft(facing.z, 0.4, 0.95) * soft(at.z, 0.12, 0.18) * (1 - soft(at.y, 0.44, 0.5))) * 0.85)
+    if (low) mix.lerp(pale, soft(-at.y, 0.03, 0.11) * 0.8)
+    return fur(mix, at)
+  }
+}
+
+const upright = new Map<Look, Record<string, THREE.BufferGeometry>>()
+
+function onFeet(look: Look): Record<string, THREE.BufferGeometry> {
+  const have = upright.get(look)
+  if (have) return have
+  const made: Record<string, THREE.BufferGeometry> = { trunk: skin(TRUNK, [[-0.13, 0.22, -0.31], [0.13, 0.58, 0.31]], 0.0105, standing(look, 'trunk', 0)) }
+  for (const [name, { d, box }] of Object.entries(LIMBS)) for (const side of [-1, 1]) made[`${name}${side}`] = skin(d, box as [V, V], 0.0075, standing(look, name as LimbName, side))
+  upright.set(look, made)
+  return made
+}
+
 const COAT = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88 })
 const WET = new THREE.MeshStandardMaterial({ color: '#15110F', roughness: 0.22 })
 const GLINT = new THREE.MeshBasicMaterial({ color: '#FFFFFF' })
@@ -302,14 +359,157 @@ function Ball({ at, r, material }: { at: V; r: V; material: THREE.Material }) {
   )
 }
 
-/** A press makes it tilt its head and wag; the next press, the other way. */
-export function Dog({ look, d, on }: { look: Look; d: number; on: boolean }) {
-  const { body, head, ears, tail } = dog(look)
+/** Everything above the collar, about the neck. */
+function Head({ look }: { look: Look }) {
+  const { head, ears } = dog(look)
+  return (
+    <group position={[-NECK[0], -NECK[1], -NECK[2]]}>
+      <mesh geometry={head} material={COAT} castShadow receiveShadow />
+      {ears.map((one, i) => (
+        <mesh key={i} geometry={one} material={COAT} castShadow />
+      ))}
+      <Ball at={[0, 0.515, 0.262]} r={[0.0155, 0.0115, 0.0105]} material={WET} />
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <Ball at={[side * 0.0345, 0.5375, 0.1755]} r={[0.0115, 0.0125, 0.0095]} material={WET} />
+          <Ball at={[side * 0.0335, 0.543, 0.184]} r={[0.0025, 0.0025, 0.002]} material={GLINT} />
+        </group>
+      ))}
+    </group>
+  )
+}
+
+/** Asked every time, so a visitor who changes the setting is heard at once. */
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+const SPEED = 1.55
+/** Metres covered by one bound. */
+const BOUND = 0.62
+const RUN_SIZE = 0.94
+/** Where in its bound a still one is caught: legs reaching out both ways. */
+const CAUGHT = 0.16
+/** Front legs nearly together, then the back ones. */
+const LEGS = [
+  { front: true, side: 1, late: 0 },
+  { front: true, side: -1, late: 0.1 },
+  { front: false, side: 1, late: 0.52 },
+  { front: false, side: -1, late: 0.6 },
+]
+const BOW = 0.6
+
+/**
+ * A dog on its feet: `running` round the edge of its own footprint, which is
+ * what keeps it out of the pool, or down on its elbows asking for a game.
+ * `still` holds it where it is, for a piece being arranged or not set down.
+ */
+export function PlayingDog({ look, w, d, running, on, still }: { look: Look; w: number; d: number; running: boolean; on: boolean; still: boolean }) {
+  const parts = onFeet(look)
+  const { tail } = dog(look)
+  const whole = useRef<THREE.Group>(null)
+  const trunk = useRef<THREE.Group>(null)
+  const headRef = useRef<THREE.Group>(null)
+  const tailRef = useRef<THREE.Group>(null)
+  const upper = useRef<(THREE.Group | null)[]>([])
+  const lower = useRef<(THREE.Group | null)[]>([])
+  const now = useRef({ turn: Math.PI / 2, bound: CAUGHT, pace: on ? 0 : 1, clock: 0 })
+  // Room for the dog itself, which is longer than the line it runs on.
+  const [rx, rz] = [Math.max(0.05, w / 2 - 0.3), Math.max(0.05, d / 2 - 0.28)]
+
+  const pose = () => {
+    const { turn, bound, pace, clock } = now.current
+    const beat = bound * Math.PI * 2
+    if (running && whole.current && trunk.current) {
+      whole.current.position.set(Math.cos(turn) * rx, 0, Math.sin(turn) * rz)
+      whole.current.rotation.set(0, Math.atan2(Math.sin(turn) * rx, -Math.cos(turn) * rz), 0)
+      trunk.current.position.y = 0.01 + pace * (0.03 + 0.026 * Math.sin(beat + 0.5))
+      trunk.current.rotation.set(pace * 0.09 * Math.sin(beat - 1.1), 0, pace * 0.07)
+    }
+    LEGS.forEach(({ front, side, late }, i) => {
+      const [a, b] = [upper.current[i], lower.current[i]]
+      if (!a || !b) return
+      if (running) {
+        const at = beat - late * Math.PI * 2
+        a.rotation.x = -pace * ((front ? 0.75 : 0.68) * Math.sin(at) + (front ? 0.05 : -0.05))
+        // Folded on its way forward, straight while it pushes.
+        b.rotation.x = pace * (front ? 1.15 : 0.8) * Math.max(0, Math.cos(at)) ** 1.5
+      } else if (front) {
+        a.rotation.x = -0.72 - BOW - side * 0.05
+        b.rotation.x = -0.82 + side * 0.05
+      } else {
+        a.rotation.x = -BOW + 0.1
+        b.rotation.x = -0.06
+      }
+    })
+    if (headRef.current) {
+      headRef.current.rotation.x = running ? pace * (0.1 - 0.07 * Math.sin(beat - 1.1)) : -BOW - 0.12
+      headRef.current.rotation.z = running ? (1 - pace) * 0.2 : on ? -0.24 : 0.14
+    }
+    const wag = running ? (1 - pace) * Math.sin(clock * 17) * 0.45 + pace * Math.sin(beat) * 0.12 : Math.sin(clock * 15) * 0.5
+    if (tailRef.current) tailRef.current.rotation.set(running ? pace * 0.35 : -BOW + 0.1, 0, wag * 0.55)
+    if (!running && trunk.current) trunk.current.rotation.z = Math.sin(clock * 15 + 0.6) * 0.025
+  }
+
+  useLayoutEffect(pose)
+
+  useFrame((_, passed) => {
+    if (still || calm()) return
+    const step = Math.min(passed, 0.05)
+    const one = now.current
+    one.clock += step
+    if (running) {
+      one.pace = THREE.MathUtils.damp(one.pace, on ? 0 : 1, 4, step)
+      const gone = SPEED * one.pace * step
+      one.turn -= gone / Math.hypot(Math.sin(one.turn) * rx, Math.cos(one.turn) * rz)
+      one.bound += gone / (BOUND * RUN_SIZE)
+    }
+    pose()
+  })
+
+  const size = running ? RUN_SIZE : d / 0.95
+  // Down in front means turned about the hips.
+  const hips: V = [0, 0.33, -0.2]
+  return (
+    <group ref={whole} position={running ? undefined : [0, 0.018 * size, -0.02 * size]}>
+      <group scale={size}>
+        <group ref={trunk}>
+          <group position={hips} rotation={[running ? 0 : BOW, 0, 0]}>
+            <group position={[0, -hips[1], -hips[2]]}>
+              <mesh geometry={parts.trunk} material={COAT} castShadow receiveShadow />
+              <mesh position={[0, 0.457, 0.2]} rotation={[Math.PI / 2 + 0.72, 0, 0]} scale={[1, 1.06, 1.7]} material={COLLARS[look]} castShadow>
+                <torusGeometry args={[0.064, 0.0065, 8, 32]} />
+              </mesh>
+              <group ref={headRef} position={[0, 0.505, 0.24]}>
+                <Head look={look} />
+              </group>
+              <group ref={tailRef} position={[0, 0.4, -0.228]}>
+                <mesh position={[-TAIL[0], -TAIL[1], -TAIL[2] - 0.02]} geometry={tail} material={COAT} castShadow />
+              </group>
+              {LEGS.map(({ front, side }, i) => (
+                <group key={i} ref={(it) => void (upper.current[i] = it)} position={front ? [side * 0.057, 0.3, 0.135] : [side * 0.056, 0.33, -0.2]}>
+                  <mesh geometry={parts[`${front ? 'arm' : 'thigh'}${side}`]} material={COAT} castShadow receiveShadow />
+                  <group ref={(it) => void (lower.current[i] = it)} position={front ? [0, -0.135, -0.01] : [0, -0.14, 0.045]}>
+                    <mesh geometry={parts[`${front ? 'forearm' : 'shin'}${side}`]} material={COAT} castShadow receiveShadow />
+                  </group>
+                </group>
+              ))}
+            </group>
+          </group>
+        </group>
+      </group>
+    </group>
+  )
+}
+
+/** Sits, wagging now and then. A press makes it tilt its head and wag; the next press, the other way. */
+export function Dog({ look, d, on, still }: { look: Look; d: number; on: boolean; still: boolean }) {
+  const { body, tail } = dog(look)
   const [turned, tilted] = POSES[look]
   const headRef = useRef<THREE.Group>(null)
   const tailRef = useRef<THREE.Group>(null)
   const was = useRef(on)
   const left = useRef(0)
+  /** Seconds to the next wag of its own; no two dogs together. */
+  const idle = useRef(1.5 + POSES[look][0] * 5)
   const tilt = useRef(on ? 1 : 0)
   // How it starts; from there on the frames below turn it, and nothing else.
   const [start] = useState<V>([0, turned, tilted + (on ? 0.3 : 0)])
@@ -317,15 +517,21 @@ export function Dog({ look, d, on }: { look: Look; d: number; on: boolean }) {
   useEffect(() => {
     if (was.current === on) return
     was.current = on
-    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    left.current = still ? 0 : WAG
+    const quiet = calm()
+    left.current = quiet ? 0 : WAG
     // No movement: it is simply holding its head differently.
-    if (still) tilt.current = on ? 1 : 0
-    if (still && headRef.current) headRef.current.rotation.z = tilted + tilt.current * 0.3
+    if (quiet) tilt.current = on ? 1 : 0
+    if (quiet && headRef.current) headRef.current.rotation.z = tilted + tilt.current * 0.3
   }, [on, tilted])
 
   useFrame((_, passed) => {
-    if (left.current <= 0) return
+    if (left.current <= 0) {
+      if (still || calm()) return
+      idle.current -= passed
+      if (idle.current > 0) return
+      idle.current = 4.5
+      left.current = WAG
+    }
     left.current = Math.max(0, left.current - Math.min(passed, 0.05))
     const rest = left.current
     tilt.current = rest === 0 ? (on ? 1 : 0) : THREE.MathUtils.damp(tilt.current, on ? 1 : 0, 7, Math.min(passed, 0.05))
@@ -334,7 +540,6 @@ export function Dog({ look, d, on }: { look: Look; d: number; on: boolean }) {
   })
 
   const size = d / LENGTH
-  const back: V = [-NECK[0], -NECK[1], -NECK[2]]
   return (
     <group scale={size} position={[0, 0, 0.03 * size]}>
       <mesh geometry={body} material={COAT} castShadow receiveShadow />
@@ -345,19 +550,7 @@ export function Dog({ look, d, on }: { look: Look; d: number; on: boolean }) {
         <mesh position={[-TAIL[0], -TAIL[1], -TAIL[2]]} geometry={tail} material={COAT} castShadow />
       </group>
       <group ref={headRef} position={NECK} rotation={start}>
-        <group position={back}>
-          <mesh geometry={head} material={COAT} castShadow receiveShadow />
-          {ears.map((one, i) => (
-            <mesh key={i} geometry={one} material={COAT} castShadow />
-          ))}
-          <Ball at={[0, 0.515, 0.262]} r={[0.0155, 0.0115, 0.0105]} material={WET} />
-          {[-1, 1].map((side) => (
-            <group key={side}>
-              <Ball at={[side * 0.0345, 0.5375, 0.1755]} r={[0.0115, 0.0125, 0.0095]} material={WET} />
-              <Ball at={[side * 0.0335, 0.543, 0.184]} r={[0.0025, 0.0025, 0.002]} material={GLINT} />
-            </group>
-          ))}
-        </group>
+        <Head look={look} />
       </group>
     </group>
   )

@@ -1882,7 +1882,8 @@ The fourth sample house. The owner sent three pictures of another company's plan
   A long house with its stairs in a bay beside the front door, a one-storey living room running out by the pool with an open terrace on its roof, and a roofed veranda in the bend.
   The pool is on the private side; the way in and parking for two are on the other.
   It uses eight of the new tropical pieces (palms, flowers, pendants, media wall, lit shelf, round tables, bench, dressing table) and the side table.
-  Three sitting dogs (`dogBrown`, `dogBlack`, `dogSpotted`) are in front of the living room, in this house only, by the owner's word. Running or playing ones are still wanted.
+  Three dogs in front of the living room, in this house only, by the owner's word: `dogRunning` on the lawn (keep its 3 x 2 m loop clear), `dogPlaying` and a sitting `dogBlack` on the paving.
+- **Live since 25 Dec** (PR #140), with its product page.
 - **Product page**: `scripts/add-tropical-house.mjs`, 4,570,610 THB "(ราคาประเมิน)" on the placeholder rates. The cover was generated from a picture of our model, so its text says the
   real house may differ; it has no dogs in it. The other six pictures are the model.
 - **A `hip` roof now follows the outline** (`drawing/hipRoof.ts`) when the top storey is not a box: one hip per largest rectangle, each trimmed where another stands higher.
@@ -1935,10 +1936,13 @@ The fourth sample house. The owner sent three pictures of another company's plan
 - **Fixed**: no tree, shrub or bed could be pressed or dragged in 3D. The block that catches the pointer was a hidden mesh, which `isBehind` takes for something cut away. It is now
   a shown mesh with a hidden material.
 
-## Three sitting dogs (2026-12-25)
+## Dogs, sitting and at play (2026-12-25)
 - `dogBrown`, `dogBlack`, `dogSpotted`: one kind per coat, so saved plans and files keep which is which. Each has its own ears, tail, build and size (0.55 to 0.67 m tall with the ears).
 - In the "outdoor" part of the garden menu, so they stand on the ground, paving and balconies. Not `garden`: any piece of that group turns the house's automatic garden off.
 - Not for sale: no words in `forFixture.ts`, so no card. A press pets one: it tilts its head and wags for 2.6 s; with reduced motion only the head changes.
+- `dogRunning` runs round the inside of its own footprint (3 x 2 m by default; the size is the loop, not the dog), so keep that area clear of the pool and trees. A press stops it and lets it go again.
+  `dogPlaying` is down in front with its tail up. The sitting ones wag now and then.
+- Everything holds still while decorating, for a piece not set down, and with reduced motion (`still`, `calm`).
 - `scene3d/Dogs.tsx` melts rounded shapes into one skin (a distance field), the way to make anything alive. Built once per coat and shared.
 
 ## Clipped text on the phone home page (2026-12-23)
