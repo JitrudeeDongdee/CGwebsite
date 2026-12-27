@@ -366,6 +366,18 @@ const snapshotFile = `${assetsDir}/site-${createHash('sha256').update(snapshot).
 writeFileSync(join(dist, snapshotFile), snapshot)
 const snapshotLink = `<link id="site-snapshot" rel="preload" as="fetch" type="application/json" crossorigin href="/${snapshotFile}">`
 
+// The community rows, inlined into every page. The CommunitySection is not
+// category-filtered on /home/:service — it always shows all of them — so the
+// bundled seed (a different set) renders a different height and the Supabase
+// swap collapses it ~0.4 of the viewport. The snapshot already carries this,
+// but it is a separate fetch with a 3 s timeout: on a slow network it loses
+// the race, the seed renders, and the section shifts. Inline it so the client
+// paints the real community at its real height on the first render regardless.
+// Escape `<` so the JSON can never break out of the <script> (it is not
+// executable — type="application/json").
+const communityInline = JSON.stringify(catalog.community).replace(/</g, '\\u003c')
+const communityTag = `<script type="application/json" id="cg-community">${communityInline}</script>`
+
 let written = 0
 const failures = []
 
@@ -384,7 +396,7 @@ for (const route of routes) {
       .filter((file) => !headPart.includes(file))
       .map((file) => `<link rel="modulepreload" crossorigin href="/${file}">`)
     const page =
-      `${head}\n    ${[...bundles, snapshotLink, FADE_IN, styles].join('\n    ')}\n  </head>` +
+      `${head}\n    ${[...bundles, snapshotLink, communityTag, FADE_IN, styles].join('\n    ')}\n  </head>` +
       bodyPart.replace(ROOT, () => `<div id="root">${html}</div>`)
 
     // `<route>.html`, NOT `<route>/index.html`.
