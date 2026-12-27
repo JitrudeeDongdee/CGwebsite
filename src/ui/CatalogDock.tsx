@@ -52,15 +52,12 @@ import {
 import type { FixtureKind, OpeningKind, WallFinish } from '../drawing/types'
 import type { ToolMode } from '../drawing/tools'
 import type { Building3DOptions, WallLook } from '../scene3d/Scene3D'
-import type { MaterialGrade, PriceEstimate } from '../pricing/types'
 import { FixturePreview, OpeningPreview, WallTypePreview } from './ItemPreview'
 import { MaterialPreview } from './MaterialPreview'
 import { PieceMenu } from './PieceMenu'
 import type { Place } from './pieceSearch'
 import { RoofShapePreview } from './RoofPreview'
 import { DockSection, Swatch, SwatchGrid, SWATCH_SMALL } from './Swatch'
-import { AreaSummary } from './AreaSummary'
-import { EstimatePanel } from './EstimatePanel'
 
 /**
  * The catalogue dock.
@@ -189,17 +186,8 @@ interface CatalogDockProps {
   /** 3D: the house's finishes. */
   options: Building3DOptions
   onOptionsChange: (options: Building3DOptions) => void
-  /** Summary tab. */
-  area: number | null
-  floorAreas: (number | null)[]
-  activeFloor: number
-  roomCount: number
-  wallCount: number
-  grade: MaterialGrade
-  onGradeChange: (grade: MaterialGrade) => void
-  estimate: PriceEstimate | null
-  onSubmitLead: () => void
-  usingPlaceholderRates: boolean
+  /** What the price category shows. */
+  summary: ReactNode
 }
 
 /** The colour variants of whatever material is selected above them. */
@@ -300,16 +288,7 @@ export function CatalogDock({
   room,
   options,
   onOptionsChange,
-  area,
-  floorAreas,
-  activeFloor,
-  roomCount,
-  wallCount,
-  grade,
-  onGradeChange,
-  estimate,
-  onSubmitLead,
-  usingPlaceholderRates,
+  summary,
   loftable,
 }: CatalogDockProps) {
   const { t } = useTranslation()
@@ -512,6 +491,7 @@ export function CatalogDock({
   const dock = (
     <Paper
       elevation={layout ? 0 : 8}
+      data-docked={layout ? undefined : ''}
       sx={{
         display: 'flex',
         flexDirection: { xs: 'column-reverse', sm: open || layout ? 'row' : 'column-reverse' },
@@ -985,26 +965,7 @@ export function CatalogDock({
               </>
             )}
 
-            {active === 'summary' && (
-              <>
-                <AreaSummary
-                  bare
-                  area={area}
-                  floorAreas={floorAreas}
-                  activeFloor={activeFloor}
-                  roomCount={roomCount}
-                  wallCount={wallCount}
-                />
-                <EstimatePanel
-                  bare
-                  grade={grade}
-                  onGradeChange={onGradeChange}
-                  estimate={estimate}
-                  onSubmit={onSubmitLead}
-                  usingPlaceholderRates={usingPlaceholderRates}
-                />
-              </>
-            )}
+            {active === 'summary' && summary}
           </Stack>
         </Box>
       )}

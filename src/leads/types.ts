@@ -13,6 +13,14 @@ export interface LeadContact {
   timeline: string
 }
 
+/** What stands in the house as asked for; null for a house with nothing in it. */
+export interface LeadFurniture {
+  count: number
+  price: number
+  /** Pieces with no price in the shop yet. */
+  unpriced: number
+}
+
 export interface Lead {
   id: string
   contact: LeadContact
@@ -31,7 +39,7 @@ export interface Lead {
   floors?: DrawingState[]
   grade: MaterialGrade
   /** Estimate as shown to the customer at submit time, including the rate used. */
-  estimate: PriceEstimate | null
+  estimate: (PriceEstimate & { furniture?: LeadFurniture | null }) | null
 }
 
 export interface LeadRepository {

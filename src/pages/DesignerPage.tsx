@@ -42,7 +42,7 @@ import { useSeo } from '../seo/useSeo'
 import { buildTheme } from '../theme/theme'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { planRepository } from '../plans/localStorageRepository'
-import type { Building3DOptions, ShownPiece, WallEditing, WallLook } from '../scene3d/Scene3D'
+import type { Building3DOptions, PieceView, ShownPiece, WallEditing, WallLook } from '../scene3d/Scene3D'
 import { DEFAULT_FINISH, type HouseFinish } from '../drawing/houseStyle'
 import { WALL_FINISH } from '../drawing/materials'
 import { roomColour } from '../drawing/wallEdit'
@@ -64,6 +64,12 @@ import type { MaterialGrade } from '../pricing/types'
 import { leadRepository } from '../leads/localStorageRepository'
 import type { LeadContact } from '../leads/types'
 import { PlanGallery } from '../ui/PlanGallery'
+import { HousePrice } from '../ui/HousePrice'
+import { AreaSummary } from '../ui/AreaSummary'
+import { EstimatePanel } from '../ui/EstimatePanel'
+import { asWished, houseItems, NO_WISHES, totalOf, type HouseItem, type Wishes } from '../ui/houseItems'
+import { clearArea } from '../ui/panelFit'
+import { useCatalog } from '../catalog/CatalogProvider'
 import { usePlanFiles } from '../ui/usePlanFiles'
 import { PLAN_TEMPLATES, fixturePlace, templateFloors } from '../drawing/templates'
 import { useAuth } from '../auth/AuthProvider'
@@ -186,6 +192,13 @@ export function DesignerPage() {
    */
   const [insideAt, setInsideAt] = useState<{ level: number; at: Point; token: number } | null>(null)
   const [shownPiece, setShownPiece] = useState<ShownPiece | null>(null)
+  /** The piece the price menu is on: the camera is with it. */
+  const [piece, setPiece] = useState<PieceView | null>(null)
+  /** The room somebody was in before going to a piece. */
+  const roomBefore = useRef<typeof insideAt>(null)
+  const canvasRef = useRef<HTMLDivElement>(null)
+  /** With furniture or without, and which pieces. Kept off the plan: it is what to buy, not where things stand. */
+  const [wishes, setWishes] = useState<Wishes>(NO_WISHES)
   /** False until the 3D view has drawn a frame; the loading cover reads it. */
   const [sceneReady, setSceneReady] = useState(false)
   const [building3d, setBuilding3d] = useState<Building3DOptions>({
@@ -366,16 +379,28 @@ export function DesignerPage() {
     return () => window.removeEventListener('keydown', onKeyDown)
   }, [undo, redo, removeFixture, selectedFixtureId, editing, tool, stopEditing])
 
+  const { products, source } = useCatalog()
+  const allRooms = useMemo(() => houseRooms(floorPlans), [floorPlans])
+  const tiles = useMemo(
+    // The seed only stands in for the shop when it cannot be reached.
+    () => houseItems(floorPlans, allRooms, source === 'supabase' ? products : [], building3d.roof === 'flat'),
+    [floorPlans, allRooms, products, source, building3d.roof],
+  )
+  const wishedFloors = useMemo(() => asWished(floorPlans, tiles, wishes), [floorPlans, tiles, wishes])
+
   const handleSubmit = async (contact: LeadContact) => {
+    // What was asked for: the pieces wanted, in the colours chosen.
+    const asked = wishedFloors.map((floor) => floor.state)
+    const { count, price, unpriced } = totalOf(tiles, wishes)
     await leadRepository.create({
       contact,
       // Snapshot so later edits to the canvas don't mutate what was sent.
       // `plan` stays the ground floor for anything already reading leads;
       // `floors` carries the whole house.
-      plan: structuredClone(floors[0]),
-      floors: structuredClone(floors),
+      plan: structuredClone(asked[0]),
+      floors: structuredClone(asked),
       grade,
-      estimate,
+      estimate: estimate && { ...estimate, furniture: wishes.furnished ? { count, price, unpriced } : null },
     })
     setFormOpen(false)
     setSent(true)
@@ -407,6 +432,7 @@ export function DesignerPage() {
           return
         }
         applyTemplate(plan.floors)
+        setWishes(NO_WISHES)
         if (plan.options) {
           setBuilding3d((current) => ({ ...current, ...(plan.options as Partial<Building3DOptions>) }))
         }
@@ -440,6 +466,7 @@ export function DesignerPage() {
     }
     const storeys = templateFloors(template)
     applyTemplate(storeys)
+    setWishes(NO_WISHES)
     if (template.finish) setBuilding3d((current) => ({ ...current, ...SITE_DEFAULTS, ...DEFAULT_FINISH, ...template.finish }))
     const place = wanted ? fixturePlace(storeys, wanted) : null
     if (place) {
@@ -482,6 +509,9 @@ export function DesignerPage() {
   /** A house just picked opens as a house; the drawing is one button away. */
   const showHouse = () => {
     setInsideAt(null)
+    setPiece(null)
+    roomBefore.current = null
+    setWishes(NO_WISHES)
     // Looking into the last house, not a choice about this one.
     if (shownPiece) {
       putRoofBack()
@@ -507,7 +537,6 @@ export function DesignerPage() {
 
   const planFiles = usePlanFiles(floors, handleLoadPlanState)
 
-  const allRooms = useMemo(() => houseRooms(floorPlans), [floorPlans])
   // Gone when the plan no longer has a room there: that is outside again.
   const room =
     (insideAt &&
@@ -515,6 +544,7 @@ export function DesignerPage() {
     null
 
   const goInside = ({ level, room: { polygon, centroid }, name }: HouseRoom) => {
+    setPiece(null)
     const label = name && floorPlans[level].state.roomLabels.find((one) => pointInPolygon(one, polygon))
     setInsideAt((now) => ({
       level,
@@ -522,7 +552,37 @@ export function DesignerPage() {
       token: (now?.token ?? 0) + 1,
     }))
   }
+  /** Goes to a piece of the house, and back to where the visitor was. */
+  const lookAt = (item: HouseItem | null) => {
+    if (!item) {
+      if (!piece) return
+      setPiece(null)
+      setInsideAt(roomBefore.current)
+      return
+    }
+    if (!piece) roomBefore.current = insideAt
+    if (view !== 'three') {
+      setSceneReady(false)
+      setView('three')
+    }
+    const { level, fixture } = item
+    setPiece((now) => ({
+      level,
+      fixture,
+      token: (now?.token ?? 0) + 1,
+      clear: () => canvasRef.current && clearArea(canvasRef.current),
+    }))
+    setShownFloor(null)
+    if (item.room) setInsideAt((now) => ({ level, at: { x: fixture.x, y: fixture.y }, token: (now?.token ?? 0) + 1 }))
+    else {
+      setInsideAt(null)
+      // Panels and condensers go with the roof.
+      if (level > 0) setBuilding3d((current) => (current.showRoof ? current : { ...current, showRoof: true }))
+    }
+  }
+
   const goOutside = () => {
+    setPiece(null)
     setInsideAt(null)
     // Off to look at a piece or put one in, not because it was asked for.
     putRoofBack()
@@ -535,8 +595,8 @@ export function DesignerPage() {
   // the floors handed in, so the roof drops onto whatever is now the top.
   const topShown = room ? room.level : shownFloor
   const shownFloors = useMemo(
-    () => (topShown === null ? floorPlans : floorPlans.slice(0, topShown + 1)),
-    [floorPlans, topShown],
+    () => (topShown === null ? wishedFloors : wishedFloors.slice(0, topShown + 1)),
+    [wishedFloors, topShown],
   )
   // Derived, never written to the options: the roof is not off, the visitor
   // is indoors, and leaving puts everything back by itself.
@@ -657,6 +717,8 @@ export function DesignerPage() {
   const placeIn3d = (kind: FixtureKind, at: Point, level: number) => {
     selectFloor(level)
     placeFixture(kind, at)
+    // It would not be seen in a house asked for with nothing in it.
+    setWishes((now) => (now.furnished ? now : { ...now, furnished: true }))
     // One at a time here: the next thing wanted is to move or turn it.
     setTool(SELECT_TOOL)
   }
@@ -826,7 +888,7 @@ export function DesignerPage() {
       }}
     >
       <Box sx={{ display: 'flex', flexGrow: 1, minHeight: 0 }}>
-      <Box sx={{ position: 'relative', flexGrow: 1, minWidth: 0 }}>
+      <Box ref={canvasRef} sx={{ position: 'relative', flexGrow: 1, minWidth: 0 }}>
       {/* Fixed, like the toolbar (the owner's call), and over the movable
           panels, so neither can be buried under one. */}
       <Paper
@@ -914,6 +976,7 @@ export function DesignerPage() {
               inside={insideView}
               resetToken={resetToken}
               shown={shownPiece}
+              piece={piece}
               houseToken={fitToken}
               edit={editing ? wallEditing : undefined}
               zoomRef={zoom3dRef}
@@ -943,7 +1006,7 @@ export function DesignerPage() {
               is why the canvas sat blank afterwards. */}
           {!layout && (
             // Under the view card: the menus take the whole foot of a phone.
-            <Box sx={{ position: 'absolute', top: cramped ? 188 : 166, left: 12, right: 12, pointerEvents: 'none' }}>{hint3d}</Box>
+            <Box sx={{ position: 'absolute', top: cramped ? 188 : 166, left: 12, right: 12, pointerEvents: 'none' }}>{!piece && hint3d}</Box>
           )}
           {!sceneReady && <Scene3DLoading state={state} />}
         </>
@@ -1025,7 +1088,8 @@ export function DesignerPage() {
           // An empty sheet has nothing to pick up, only walls to draw.
           if (edits && state.walls.length === 0) setTool(DRAW_TOOL)
         }}
-        toolbar={!layout ? toolbar() : null}
+        // On a phone it would stand on the piece being looked at.
+        toolbar={!layout && !piece ? toolbar() : null}
         layout={layout}
         tool={tool}
         onSelectWallType={handleSelectWallType}
@@ -1065,16 +1129,37 @@ export function DesignerPage() {
           if (room && roof) goOutside()
           setBuilding3d((current) => ({ ...next, showRoof: current.showRoof }))
         }}
-        area={roomArea}
-        floorAreas={floorAreas}
-        activeFloor={activeFloor}
-        roomCount={rooms.length}
-        wallCount={state.walls.length}
-        grade={grade}
-        onGradeChange={setGrade}
-        estimate={estimate}
-        onSubmitLead={() => requireAuth(() => setFormOpen(true))}
-        usingPlaceholderRates={usingPlaceholderRates}
+        summary={
+          <HousePrice
+            // Another house starts from its price.
+            key={fitToken}
+            estimate={estimate}
+            tiles={tiles}
+            wishes={wishes}
+            onWish={setWishes}
+            onLook={lookAt}
+            onSubmit={() => requireAuth(() => setFormOpen(true))}
+            details={
+              <>
+                <AreaSummary
+                  bare
+                  area={roomArea}
+                  floorAreas={floorAreas}
+                  activeFloor={activeFloor}
+                  roomCount={rooms.length}
+                  wallCount={state.walls.length}
+                />
+                <EstimatePanel
+                  bare
+                  grade={grade}
+                  onGradeChange={setGrade}
+                  estimate={estimate}
+                  usingPlaceholderRates={usingPlaceholderRates}
+                />
+              </>
+            }
+          />
+        }
         loftable={takesLoft(floorPlans)}
       />
       </Box>

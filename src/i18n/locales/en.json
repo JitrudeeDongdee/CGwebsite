@@ -442,6 +442,35 @@
     "up": "UP",
     "down": "DN"
   },
+  "price": {
+    "estimate": "Early estimate",
+    "unpriced": "{{n}} pieces priced on request not included",
+    "ask": "Price on request",
+    "bare": "House only",
+    "furnished": "Furnished",
+    "every": "All {{n}} pieces",
+    "some": "{{n}} of {{of}} pieces",
+    "choose": "Choose",
+    "pick": "Choose furniture",
+    "all": "Whole house",
+    "out": "Left out",
+    "swap": "Change to",
+    "leaveOut": "Leave out",
+    "putBack": "Put back",
+    "nth": "{{n}} of {{of}}",
+    "previous": "Previous piece",
+    "next": "Next piece",
+    "submit": "Ask for a price",
+    "more": "Areas and material grade",
+    "less": "Hide details",
+    "group": {
+      "living": "Living, kitchen",
+      "bedroom": "Bedrooms",
+      "bathroom": "Bathrooms",
+      "outside": "Outside",
+      "other": "Other"
+    }
+  },
   "dock": {
     "garden": "Garden",
     "done": "Done",
@@ -454,7 +483,7 @@
     "style": "Style",
     "roof": "Roof",
     "surfaces": "Surfaces",
-    "summary": "Summary",
+    "summary": "Price",
     "expand": "Expand to a side panel",
     "shrink": "Back to the corner",
     "paint": "Paint"
