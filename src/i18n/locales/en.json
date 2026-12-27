@@ -564,6 +564,7 @@
     "people": "Sleeps",
     "any": "Any",
     "noBedroom": "No separate one",
+    "priceNote": "Estimate, house only",
     "nBedrooms_one": "{{count}} bedroom",
     "nBedrooms_other": "{{count}} bedrooms",
     "nPeople_one": "{{count}} person",

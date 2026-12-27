@@ -1063,6 +1063,7 @@ export function DesignerPage() {
       )}
       {layout && (
         <PlanGallery
+          grade={grade}
           layout={layout}
           hint={view === 'plan' ? hint : hint3d}
           currentFloors={floors}
@@ -1166,7 +1167,7 @@ export function DesignerPage() {
       </Box>
 
       {!layout && (
-        <PlanGallery currentFloors={floors} onLoadPlan={handleLoadPlanState} onOpenSaved={showHouse} />
+        <PlanGallery grade={grade} currentFloors={floors} onLoadPlan={handleLoadPlanState} onOpenSaved={showHouse} />
       )}
 
       {planFiles.element}
