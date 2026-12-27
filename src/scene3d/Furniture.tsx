@@ -2,7 +2,7 @@ import { useContext, useMemo, useEffect, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { Line } from '@react-three/drei'
-import type { DrawFixture, DrawingState, Point } from '../drawing/types'
+import type { DrawFixture, FixtureKind, DrawingState, Point } from '../drawing/types'
 import { isStair } from '../drawing/stairs'
 import { fixtureSpec, isBalcony } from '../drawing/fixtures'
 import { Chimney } from './Loft'
@@ -370,6 +370,23 @@ const PRESSES: Partial<Record<DrawFixture['kind'], { open: string; shut: string;
   dogSpotted: { open: 'pet', shut: 'pet' },
   dogPlaying: { open: 'pet', shut: 'pet' },
   dogRunning: { open: 'dogStop', shut: 'dogRun' },
+}
+
+/** Timber shows on these; on everything else a chosen colour is the covering's. */
+const TIMBER = new Set<FixtureKind>(['table', 'coffeeTable', 'diningSet', 'diningRound', 'desk', 'shelf', 'lowShelf', 'wardrobe', 'closet', 'nightstand', 'shoeCabinet', 'sideTable', 'roundTables', 'closetIsland'])
+
+const tints = new Map<string, THREE.MeshStandardMaterial>()
+
+/** The palette with one piece's chosen colour in it. */
+function tinted(p: Palette, kind: FixtureKind, color: string): Palette {
+  const timber = TIMBER.has(kind)
+  const id = `${color}${timber}`
+  let material = tints.get(id)
+  if (!material) {
+    material = new THREE.MeshStandardMaterial({ color, roughness: timber ? 0.6 : 0.9 })
+    tints.set(id, material)
+  }
+  return timber ? { ...p, wood: material } : { ...p, fabric: material, linen: material }
 }
 
 function Piece({
@@ -744,7 +761,7 @@ export function FurnitureView({
                 : handlers?.onPointerOut
             }
           >
-            <Piece fixture={fixture} p={palette} open={open} on={states[id] ?? action?.initially ?? false} lit={look.night} still={drag !== undefined} flush={place?.up !== undefined && place.up.y < 0.999} />
+            <Piece fixture={fixture} p={fixture.tint ? tinted(palette, fixture.kind, fixture.tint) : palette} open={open} on={states[id] ?? action?.initially ?? false} lit={look.night} still={drag !== undefined} flush={place?.up !== undefined && place.up.y < 0.999} />
             {drag && pointed?.id === fixture.id && (
               <Brackets width={fixture.width} depth={fixture.depth} height={pointed.height} />
             )}

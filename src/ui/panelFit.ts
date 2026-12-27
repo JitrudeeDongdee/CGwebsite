@@ -153,3 +153,33 @@ export function settlePanels(parent: HTMLElement) {
     taken.push(free)
   }
 }
+
+/**
+ * The largest part of the drawing no menu covers. Worked out from the edges of
+ * the menus: whatever is largest starts and ends at some of them.
+ */
+export function clearArea(parent: HTMLElement): Area {
+  const [cw, ch] = [parent.clientWidth, parent.clientHeight]
+  const taken = [
+    ...menus(parent, '[data-fixed-panel], [data-panel]').map(areaOf),
+    ...[...parent.querySelectorAll<HTMLElement>('[data-docked]')].map((el) => {
+      const [a, b] = [el.getBoundingClientRect(), parent.getBoundingClientRect()]
+      return { x: a.x - b.x, y: a.y - b.y, w: a.width, h: a.height }
+    }),
+  ]
+  const xs = [0, cw, ...taken.flatMap((o) => [o.x, o.x + o.w])]
+  const ys = [0, ch, ...taken.flatMap((o) => [o.y, o.y + o.h])]
+  let best: Area = { x: 0, y: 0, w: cw, h: ch }
+  let most = -1
+  for (const x of xs) for (const y of ys) for (const right of xs) for (const foot of ys) {
+    const area = { x, y, w: right - x, h: foot - y }
+    if (area.w <= 0 || area.h <= 0) continue
+    // Square room counts for more than a long strip of the same size.
+    const score = Math.min(area.w, area.h) ** 2 + area.w * area.h * 0.25
+    if (score > most && !taken.some((o) => touches(area, o))) {
+      best = area
+      most = score
+    }
+  }
+  return best
+}

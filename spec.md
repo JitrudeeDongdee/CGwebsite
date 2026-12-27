@@ -1736,7 +1736,7 @@ Supersedes parts of "3D view - realism pass" and "Sky, reflections and planting"
 - **Tone mapping is `NeutralToneMapping`**: r3f's default (ACES) greyed white walls. Fog fades the lawn into the horizon.
 - **`Foliage.tsx`**: trees, shrubs and grass are instanced cards with a drawn leaf cluster. The card material overrides
   `normal_fragment_begin`, so check it when three.js is upgraded. All of it goes with "แสดงต้นไม้รอบบ้าน".
-- Floors are timber, tiled where there is a toilet or shower and in the garage. A box's UVs are scaled per face.
+- Floors are timber, tiled in the garage and in rooms NAMED as a bathroom (`isBathroom`, since 2026-12-27; it went by the toilet standing there, so placing one relaid the whole floor). A box's UVs are scaled per face.
 - The roof rests on the walls' outer face; from the centreline the wall came up through the slope as a pale stripe.
 - The camera opens just under the eaves, further back on an upright screen.
 - Measured on an AMD 5300M: 60 fps at 1440x900, about 45 on a retina screen (47 before). Images for one house: about 1.7 MB.
@@ -1934,6 +1934,16 @@ The fourth sample house. The owner sent three pictures of another company's plan
   `dogPlaying` is down in front with its tail up. The sitting ones wag now and then.
 - Everything holds still while decorating, for a piece not set down, and with reduced motion (`still`, `calm`).
 - `scene3d/Dogs.tsx` melts rounded shapes into one skin (a distance field), the way to make anything alive. Built once per coat and shared.
+
+## The price menu: bare or furnished, piece by piece (2026-12-27)
+- The dock's "สรุปราคา" is now "ราคา" (`ui/HousePrice.tsx`, rules in `ui/houseItems.ts`): one total, บ้านเปล่า | พร้อมเฟอร์, "เลือกเอง", "ขอราคา". Areas and grade are folded away.
+- Choosing a piece flies the camera to it, centred in the part of the drawing no menu covers (`clearArea` in `panelFit.ts`, a view offset in `Orbit`). Leaving it goes back to
+  the view before. On a phone the toolbar is hidden meanwhile.
+- What is left out disappears from the 3D house (`asWished`). It is kept in `wishes` in `DesignerPage`, never in the plan: not saved with a plan, and the 2D sheet still shows everything.
+- **Changing to another** lists the products matching the piece and their variants. A colour word in the Thai name ("โซฟาดำ") recolours the model (`DrawFixture.tint`). No product has variants yet,
+  so the choice is hidden until some are added in the back office.
+- Kitchen run, counter and island count as one set, and so do the roof panels. Pieces without a price are counted, not guessed. Bathroom fittings count as furniture: the owner has not said otherwise.
+- "ขอราคา" stores the house as asked for, with `estimate.furniture` = {count, price, unpriced}, or null for a bare one. Not tried against the live database.
 
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.

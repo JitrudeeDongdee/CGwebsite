@@ -61,7 +61,7 @@ import {
 import { hidingWalls, pieceHides, poseFor, spotsIn, type InsideView, type Pose } from './inside'
 import { tilesAcross } from './textures'
 import { ContactShade, GrassTufts } from './Foliage'
-import { pointInPolygon } from '../drawing/rooms'
+import { isBathroom, pointInPolygon } from '../drawing/rooms'
 import { EXTERIOR_WALL_THICKNESS } from '../drawing/wallOutline'
 import { OpeningsView, type Rake } from './Openings'
 import { FurnitureView, type Resting } from './Furniture'
@@ -202,9 +202,12 @@ function wallHides(fixture: DrawFixture, floor: FloorPlan, angle: number, pitch:
 }
 
 /** Close in on one piece, from in front of it, or from the side if a wall is in the way. */
-function cameraOn(fixture: DrawFixture, floor: FloorPlan, indoors: boolean): [number, number, number] {
+function cameraOn(fixture: DrawFixture, floor: FloorPlan, indoors: boolean, room?: number): [number, number, number] {
   const back = window.innerWidth < window.innerHeight ? 1.4 : 1
-  const distance = (4 + Math.max(fixture.width, fixture.depth) * 1.3) * back
+  const size = Math.max(fixture.width, fixture.depth)
+  // `room` is how much of the canvas's height the piece may fill: at 45
+  // degrees the view is 0.83 of the distance tall.
+  const distance = room ? Math.max(3.2, (size * 1.5) / (0.83 * room)) : (4 + size * 1.3) * back
   // Indoors it has to look down over the walls; see `cameraFor`.
   const pitch = THREE.MathUtils.degToRad(indoors ? 54 : 32)
   const flat = distance * Math.cos(pitch)
@@ -222,8 +225,23 @@ interface Close {
   position: [number, number, number]
 }
 
+/** A piece to go to, from the price menu. */
+export interface PieceView {
+  level: number
+  /** Itself, not its id: one that has been left out is no longer in the house. */
+  fixture: DrawFixture
+  token: number
+  /** Where the menus leave the house in view, in pixels of the canvas. */
+  clear: () => { x: number; y: number; w: number; h: number } | null
+}
+
 /** Seconds to get into a room. */
 const FLIGHT = 0.9
+
+/** A pose, and how far off the middle of the canvas its target should come out. */
+type Aim = Pose & { shift?: THREE.Vector2 }
+
+const CENTRED = new THREE.Vector2()
 
 /** Free orbit here — unlike the locked top-down plan view. */
 function Orbit({
@@ -239,7 +257,7 @@ function Orbit({
 }: {
   close: Close | null
   /** The room to stand over; null goes back to where the camera was before. */
-  inside: { token: number; pose: (camera: THREE.PerspectiveCamera) => Pose } | null
+  inside: { token: string; pose: (camera: THREE.PerspectiveCamera) => Aim } | null
   target: [number, number, number]
   span: number
   eaves: number
@@ -250,14 +268,21 @@ function Orbit({
   controls?: React.RefObject<OrbitControls | null>
   zoomRef?: React.RefObject<((factor: number) => void) | null>
 }) {
-  const { camera, gl } = useThree()
+  const { camera, gl, size } = useThree()
+  // Looking into a storey leaves out the ones above, which lowers the middle
+  // of the house. That is not where to come back to, so it waits outside.
+  const [aim, setAim] = useState(target)
+  if (!inside && aim.some((value, i) => value !== target[i])) setAim(target)
   // Kept as its own stable ref and the outside one is MIRRORED onto it: a
   // `controls ?? own` expression is a fresh value every render, which makes
   // the effect below depend on something that always changes.
   const ref = useRef<OrbitControls>(null)
 
   /** On its way somewhere, rather than being there at once: it shows where the room is. */
-  const flight = useRef<{ from: Pose; to: Pose; done: number } | null>(null)
+  const flight = useRef<{ from: Pose; to: Pose; done: number; turn: [THREE.Vector2, THREE.Vector2] } | null>(null)
+  /** Where the target is drawn, in pixels from the middle. */
+  const shift = useRef(new THREE.Vector2())
+  const drawn = useRef('')
   /** Where it was before going inside. */
   const outside = useRef<Pose | null>(null)
 
@@ -270,21 +295,33 @@ function Orbit({
       const eased = THREE.MathUtils.smootherstep(flying.done, 0, 1)
       camera.position.lerpVectors(flying.from.position, flying.to.position, eased)
       controls.target.lerpVectors(flying.from.target, flying.to.target, eased)
+      shift.current.lerpVectors(...flying.turn, eased)
       if (flying.done === 1) flight.current = null
+    }
+    // The menus cover part of the canvas, so its middle is not the middle of
+    // what can be seen. The picture is slid over rather than the target
+    // moved: the camera still turns round the piece.
+    const { x, y } = shift.current
+    const now = `${x},${y},${size.width},${size.height}`
+    if (now !== drawn.current) {
+      drawn.current = now
+      const lens = camera as THREE.PerspectiveCamera
+      if (x === 0 && y === 0) lens.clearViewOffset()
+      else lens.setViewOffset(size.width, size.height, -x, -y, size.width, size.height)
     }
     // Damping would carry on a turn that the flight has replaced.
     controls.enableDamping = !flying
     controls.update()
   })
 
-  const went = useRef<number | null>(null)
+  const went = useRef<string | null>(null)
   useEffect(() => {
     const controls = ref.current
     const token = inside?.token ?? null
     if (!controls || went.current === token) return
     went.current = token
     const here: Pose = { position: camera.position.clone(), target: controls.target.clone() }
-    let to: Pose | null
+    let to: Aim | null
     if (inside) {
       // On the way back out already: that is still where outside is.
       outside.current ??= flight.current?.to ?? here
@@ -295,7 +332,7 @@ function Orbit({
     }
     if (!to) return
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    flight.current = { from: here, to, done: still ? 1 : 0 }
+    flight.current = { from: here, to, done: still ? 1 : 0, turn: [shift.current.clone(), to.shift ?? CENTRED] }
   }, [inside, camera])
 
   // Taking the roof off or putting it back leaves the camera where it is.
@@ -324,6 +361,7 @@ function Orbit({
     const controls = ref.current
     if (!controls) return
     flight.current = null
+    shift.current.set(0, 0)
     // An orbit still coasting would carry on from the new position. Updating
     // once with damping off spends what is left of it first.
     controls.enableDamping = false
@@ -351,7 +389,7 @@ function Orbit({
         if (controls) controls.current = instance
       }}
       args={[camera, gl.domElement]}
-      target={target}
+      target={aim}
       maxPolarAngle={Math.PI / 2.05}
       enableDamping
     />
@@ -731,7 +769,10 @@ function yardOf(bounds: NonNullable<Building3D['bounds']>) {
   }
 }
 
-/** Tiled floors: rooms with plumbing, and the garage. */
+/**
+ * Tiled floors: rooms named as bathrooms, and the garage. By name and not by
+ * what stands in them, or setting a toilet down would relay the whole floor.
+ */
 function HardFloors({
   floor,
   level,
@@ -745,7 +786,7 @@ function HardFloors({
 }) {
   const tile = useShared('paving', '#DAD7D0')
   const geometry = useMemo(() => {
-    const wet = (floor?.state.fixtures ?? []).filter((f) => f.kind === 'toilet' || f.kind === 'shower' || f.kind === 'bathtub' || f.kind === 'ovalTub')
+    const wet = (floor?.state.roomLabels ?? []).filter(({ name }) => isBathroom(name))
     const garages = level > 0 ? [] : openings
       .filter((unit) => unit.garage && unit.outward && unit.y < LEVEL_HEIGHT)
       .map((unit) => ({ x: unit.x - unit.outward!.x * 0.6, y: unit.z - unit.outward!.z * 0.6 }))
@@ -1154,6 +1195,7 @@ export interface WallEditing {
 
 export function Scene3D({
   shown = null,
+  piece = null,
   inside = null,
   floors,
   options,
@@ -1172,6 +1214,8 @@ export function Scene3D({
 }: {
   /** The camera opens on this piece, and it is marked. */
   shown?: ShownPiece | null
+  /** The camera goes to this piece, and it is marked. */
+  piece?: PieceView | null
   /** The camera goes into this room, and what hides it is taken away. */
   inside?: InsideView | null
   /** Set while decorating. Without it walls and openings are only to look at. */
@@ -1477,10 +1521,38 @@ export function Scene3D({
     }
   }
   const insideFloor = inside && floors[inside.level]
-  const into =
-    inside && insideFloor
+  const into = piece
+    ? {
+        token: `piece ${piece.token}`,
+        pose: (camera: THREE.PerspectiveCamera): Aim => {
+          const { fixture, level } = piece
+          const canvas = orbitRef.current?.domElement as HTMLCanvasElement | undefined
+          const height = canvas?.clientHeight || 1
+          const clear = piece.clear()
+          const at = new THREE.Vector3(
+            fixture.x - centre[0],
+            raise + (rest(fixture, level)?.y ?? level * LEVEL_HEIGHT) + 0.4,
+            fixture.y - centre[2],
+          )
+          const offset = cameraOn(
+            fixture,
+            floors[level] ?? floors[0],
+            !options.showRoof,
+            clear ? Math.min(clear.w, clear.h) / height : camera.aspect < 1 ? camera.aspect : 1,
+          )
+          return {
+            target: at,
+            position: at.clone().add(new THREE.Vector3(...offset)),
+            shift:
+              clear && canvas
+                ? new THREE.Vector2(clear.x + clear.w / 2 - canvas.clientWidth / 2, clear.y + clear.h / 2 - height / 2)
+                : undefined,
+          }
+        },
+      }
+    : inside && insideFloor
       ? {
-          token: inside.token,
+          token: `room ${inside.token}`,
           pose: (camera: THREE.PerspectiveCamera) => poseFor(inside, insideFloor, centre, raise, camera),
         }
       : null
@@ -1661,7 +1733,7 @@ export function Scene3D({
             night,
           }}
           rest={rest}
-          shown={shown}
+          shown={piece ? { level: piece.level, id: piece.fixture.id } : shown}
           orbit={orbitRef}
           onStart={onFixtureDragStart}
           onMove={onFixtureDrag}

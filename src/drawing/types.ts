@@ -227,6 +227,8 @@ export interface DrawFixture {
   rotation: number
   width: number
   depth: number
+  /** Covering or timber in another colour than the model's own, as chosen in the price menu. */
+  tint?: string
 }
 
 /**

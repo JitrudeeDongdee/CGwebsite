@@ -187,3 +187,11 @@ export function pointInPolygon(point: Point, polygon: Point[]): boolean {
 
 /** Kept for callers that only need a single polygon's area. */
 export { polygonArea }
+
+const BATHROOM_KEYS = ['rooms.bathroom', 'rooms.masterBath', 'rooms.toilet', 'rooms.washroom']
+
+/** Whether a room's name, a sample's or one somebody typed, says it is a bathroom. */
+export function isBathroom(name: string): boolean {
+  if (name.startsWith('rooms.')) return BATHROOM_KEYS.includes(name)
+  return /ห้องน้ำ|ห้องอาบน้ำ|ส้วม|สุขา|bath|toilet|shower|\bwc\b/i.test(name)
+}

@@ -20,7 +20,8 @@ interface EstimatePanelProps {
   grade: MaterialGrade
   onGradeChange: (grade: MaterialGrade) => void
   estimate: PriceEstimate | null
-  onSubmit: () => void
+  /** Left out where the button to ask stands elsewhere. */
+  onSubmit?: () => void
   /** True while the configured rates are still the placeholder defaults. */
   usingPlaceholderRates: boolean
   /** Drop the card chrome — inside the catalogue dock it is a card already. */
@@ -119,9 +120,11 @@ export function EstimatePanel({
         </Alert>
       )}
 
-      <Button fullWidth variant="contained" sx={{ mt: 2 }} onClick={onSubmit}>
-        {t('estimate.submit')}
-      </Button>
+      {onSubmit && (
+        <Button fullWidth variant="contained" sx={{ mt: 2 }} onClick={onSubmit}>
+          {t('estimate.submit')}
+        </Button>
+      )}
     </Paper>
   )
 }
