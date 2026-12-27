@@ -31,3 +31,19 @@ export function downscaleJpeg(body, maxWidth) {
     rmSync(work, { recursive: true, force: true })
   }
 }
+
+/**
+ * The copy of a photo a page loads: WebP, at most `width` wide, and no taller than
+ * it is wide (`src/supabase/storage.ts` says why). Never enlarged.
+ *
+ * Quality 70 looks the same as the JPEG next to it at 1.5x zoom, on a photo full
+ * of grit and one of lights at night; 75 and 80 only made bigger files.
+ */
+export async function webCopy(body, width) {
+  const { default: sharp } = await import('sharp')
+  // `autoOrient` first: a phone stores a portrait photo as landscape plus a note.
+  const { data, info } = await sharp(body).autoOrient().toBuffer({ resolveWithObject: true })
+  const w = Math.min(width, info.width)
+  const h = Math.min(w, Math.round((w * info.height) / info.width))
+  return sharp(data).resize(w, h, { fit: 'cover' }).webp({ quality: 70 }).toBuffer()
+}

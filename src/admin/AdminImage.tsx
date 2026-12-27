@@ -7,11 +7,9 @@ import { imageUrl, thumbUrl } from '../supabase/storage'
  * A catalog image in an admin listing: the small copy, with the original as the
  * fallback.
  *
- * Storage has no "serve the next best thing" behaviour — a missing thumbnail is
- * a plain 404 and a broken image. Anything uploaded before thumbnails existed is
- * exactly that case until `pnpm run images:thumbs` has run, and a photo someone
- * uploaded while the thumbnail step failed would be too, so the fallback is
- * permanent rather than a migration aid.
+ * Storage has no "serve the next best thing" behaviour — a missing copy is a
+ * plain 404 and a broken image. A photo whose copies failed to upload is exactly
+ * that case until `pnpm run images:web` has run, so the fallback is permanent.
  *
  * The box owns the size and the image fills it, so every picture in a grid is
  * identical whatever the photo's own proportions are (see MEMORY.md — a sized

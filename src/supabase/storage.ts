@@ -30,90 +30,58 @@ export function imageUrl(path?: string): string | undefined {
 }
 
 /**
- * Thumbnails live under a `thumbs/` prefix mirroring the original's path:
- * `portfolio/foo.jpg` -> `thumbs/portfolio/foo.jpg`.
+ * The copies of a photo that pages load, at `web/<width>/<path>`:
+ * `portfolio/foo.jpg` -> `web/960/portfolio/foo.jpg`.
  *
- * A prefix rather than a `-thumb` suffix so the two never interleave in the
- * bucket browser, a whole folder can be regenerated or dropped in one go, and —
- * the reason that actually matters — the uploader can tell a thumbnail from an
- * original by its path alone and not try to make a thumbnail of a thumbnail.
+ * They are WebP, about a third of the JPEG they come from. The name keeps the
+ * photo's own extension, so a copy can be found from the path alone; the real
+ * format is the object's Content-Type (JPEG where the browser that uploaded it
+ * cannot write WebP).
+ *
+ * Every copy is cropped to at most a square, around the centre. All slots that
+ * show one are wider than tall and use `object-fit: cover`, so the rest of a tall
+ * phone photo was downloaded and never seen. For the whole picture, use `imageUrl`.
  *
  * ⚠️ The same rule is implemented for the CLI in `scripts/lib/storage.mjs`
  * (scripts are plain .mjs and cannot import this module). Change both.
  */
-export const THUMB_PREFIX = 'thumbs/'
+export const WEB_WIDTHS = [400, 960, 1600] as const
+export type WebWidth = (typeof WEB_WIDTHS)[number]
 
-/** Where the thumbnail of `path` lives, or undefined when `path` has none. */
-export function thumbPath(path?: string): string | undefined {
-  if (!path) return undefined
-  // An absolute URL is somebody else's image; we never made a thumbnail of it.
-  if (/^https?:\/\//i.test(path)) return undefined
-  const clean = path.replace(/^\/+/, '')
-  if (clean.startsWith(THUMB_PREFIX)) return clean
-  return `${THUMB_PREFIX}${clean}`
+/** Where the copy of `path` lives, or undefined for somebody else's image. */
+export function webPath(path: string | undefined, width: WebWidth): string | undefined {
+  if (!path || /^https?:\/\//i.test(path)) return undefined
+  return `web/${width}/${path.replace(/^\/+/, '')}`
 }
 
 /**
- * URL of the small version of `path` — a few tens of kB instead of the
- * 250-450 kB original, which matters on a listing screen showing thirty of them.
+ * Everything made from an upload, for deleting along with it. `thumbs/` and
+ * `medium/` are the JPEG copies written until December 2026; nothing reads them.
+ */
+export function copiesOf(path: string): string[] {
+  const clean = path.replace(/^\/+/, '')
+  return [...WEB_WIDTHS.map((width) => `web/${width}/${clean}`), `thumbs/${clean}`, `medium/${clean}`]
+}
+
+/**
+ * URL of the 400px copy, for card-sized slots.
  *
- * Objects uploaded before thumbnails existed have none, and Storage answers 404
- * rather than falling back, so **every caller must handle the error** and swap
- * in `imageUrl(path)`. `scripts/backfill-thumbnails.mjs` fills in the gap for
- * what is already in the bucket.
+ * Storage answers 404 for a copy that was never made rather than serving the
+ * original, so **every caller must handle the error** and swap in
+ * `imageUrl(path)`. `pnpm run images:web` makes the missing ones.
  */
 export function thumbUrl(path?: string): string | undefined {
-  const thumb = thumbPath(path)
-  if (!thumb) return imageUrl(path)
-  return imageUrl(thumb)
+  return imageUrl(webPath(path, 400) ?? path)
 }
 
 /**
- * A mid-size copy (~960px wide), under a `medium/` prefix mirroring the path the
- * same way `thumbs/` does: `portfolio/foo.jpg` -> `medium/portfolio/foo.jpg`.
- *
- * Made for the home page's hero and now used by every large photo. The hero is the LCP element
- * and its box is ~375-412px on a phone but up to ~1130px on desktop, so neither
- * the 400px thumb (too soft at the top of the page) nor the 1600px original
- * (~750 kB, the reason mobile LCP was 10.5s) is right. 960px is the sweet spot a
- * `srcset` hands to a phone — a few hundred kB instead of three-quarters of a MB
- * — while desktop still takes the 1600px original.
- *
- * ⚠️ Mirrored for the CLI in `scripts/lib/storage.mjs` and generated at upload
- * time there and in `src/admin/client.ts`; backfilled by
- * `scripts/backfill-mediums.mjs`. Change all of them together.
- */
-export const MEDIUM_PREFIX = 'medium/'
-
-/** Where the medium copy of `path` lives, or undefined when `path` has none. */
-export function mediumPath(path?: string): string | undefined {
-  if (!path) return undefined
-  if (/^https?:\/\//i.test(path)) return undefined
-  const clean = path.replace(/^\/+/, '')
-  if (clean.startsWith(MEDIUM_PREFIX)) return clean
-  return `${MEDIUM_PREFIX}${clean}`
-}
-
-/**
- * URL of the medium copy of `path`. Like `thumbUrl`, Storage answers 404 for an
- * object that predates mediums, so a caller using this in a `srcset` must keep
- * the full `imageUrl(path)` as the element's `src` (which always exists) and let
- * the browser fall back to it — `backfill-mediums.mjs` fills the gap for what is
- * already in the bucket.
- */
-export function mediumUrl(path?: string): string | undefined {
-  const medium = mediumPath(path)
-  if (!medium) return imageUrl(path)
-  return imageUrl(medium)
-}
-
-/**
- * The three sizes of a photo as a `srcset`, for a slot whose width changes a lot
- * between a phone and a desktop. The browser picks; `src` stays the full file.
+ * The copies of a photo as a `srcset`, for a slot whose width changes a lot
+ * between a phone and a desktop. The browser picks; `src` must stay the full
+ * file, which always exists.
  */
 export function photoSrcSet(path?: string): string | undefined {
-  if (!thumbPath(path)) return undefined
-  return `${thumbUrl(path)} 400w, ${mediumUrl(path)} 960w, ${imageUrl(path)} 1600w`
+  if (!webPath(path, 400)) return undefined
+  return WEB_WIDTHS.map((width) => `${imageUrl(webPath(path, width))} ${width}w`).join(', ')
 }
 
 /**
