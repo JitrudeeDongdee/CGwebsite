@@ -110,7 +110,7 @@ async function loadPreviews(catalog) {
     const worker = async () => {
       for (let path = queue.pop(); path && !signal.aborted; path = queue.pop()) {
         try {
-          const response = await fetch(`${supabaseUrl}/storage/v1/object/public/catalog/thumbs/${path}`, { signal })
+          const response = await fetch(`${supabaseUrl}/storage/v1/object/public/catalog/web/400/${path}`, { signal })
           if (response.ok) previews[path] = await shrink(Buffer.from(await response.arrayBuffer()))
         } catch {
           // One photo without a preview.

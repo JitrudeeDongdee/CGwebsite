@@ -10,49 +10,35 @@
  *   node scripts/upload-catalog-images.mjs
  */
 import { existsSync, readFileSync } from 'node:fs'
-import { downscaleJpeg } from './image.mjs'
+import { webCopy } from './image.mjs'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
 
 export const BUCKET = 'catalog'
 
 /**
- * Thumbnails mirror the original's path under a `thumbs/` prefix:
- * `portfolio/foo.jpg` -> `thumbs/portfolio/foo.jpg`.
+ * The WebP copies pages load: `portfolio/foo.jpg` -> `web/960/portfolio/foo.jpg`.
  *
- * ⚠️ The same rule lives in `src/supabase/storage.ts` for the browser — scripts
- * are plain .mjs and cannot import the TypeScript module. Change both.
+ * ⚠️ The same rule lives in `src/supabase/storage.ts` for the browser, with the
+ * reasons — scripts are plain .mjs and cannot import the TypeScript module.
+ * Change both.
  */
-export const THUMB_PREFIX = 'thumbs/'
-export const THUMB_WIDTH = 400
+export const WEB_WIDTHS = [400, 960, 1600]
 
-export function thumbPath(path) {
-  const clean = String(path).replace(/^\/+/, '')
-  return clean.startsWith(THUMB_PREFIX) ? clean : `${THUMB_PREFIX}${clean}`
+export function webPath(path, width) {
+  return `web/${width}/${String(path).replace(/^\/+/, '')}`
 }
 
-/**
- * A mid-size (~960px) copy under a `medium/` prefix, for the above-the-fold hero
- * (see `src/supabase/storage.ts` for why). Mirrors the thumbnail rule.
- */
-export const MEDIUM_PREFIX = 'medium/'
-export const MEDIUM_WIDTH = 960
-
-export function mediumPath(path) {
-  const clean = String(path).replace(/^\/+/, '')
-  return clean.startsWith(MEDIUM_PREFIX) ? clean : `${MEDIUM_PREFIX}${clean}`
-}
-
-/** True for an object that is itself a generated size, not an original. */
-function isDerived(path) {
-  const clean = String(path)
-  return clean.startsWith(THUMB_PREFIX) || clean.startsWith(MEDIUM_PREFIX)
+/** True for a copy made from a photo, not a photo. `thumbs/` and `medium/` are
+ *  the JPEG copies written until December 2026; nothing reads them any more. */
+export function isCopy(path) {
+  return /^(web|thumbs|medium)\//.test(String(path))
 }
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../..')
 
 /** Reads SUPABASE_* from the environment, falling back to a local .env.local. */
-function credentials() {
+export function credentials() {
   let url = process.env.SUPABASE_URL ?? process.env.VITE_SUPABASE_URL
   let key = process.env.SUPABASE_SERVICE_ROLE_KEY
 
@@ -95,26 +81,31 @@ const CACHE_CONTROL = 'public, max-age=3600, stale-while-revalidate=86400'
 export async function uploadCatalogImage(path, body, contentType) {
   const publicUrl = await putObject(path, body, contentType)
 
-  // Every CLI importer goes through here, so writing the derived sizes at this
-  // one point means `import-from-post`, `import-project`, `seed-products` and
-  // the bulk uploader all produce them without knowing about it.
-  if (!isDerived(path)) {
+  // Every CLI importer goes through here, so making the copies at this one point
+  // means `import-from-post`, `import-project`, `seed-products` and the bulk
+  // uploader all produce them without knowing about it.
+  if (!isCopy(path)) {
     try {
-      const small = downscaleJpeg(body, THUMB_WIDTH)
-      await putObject(thumbPath(path), small, 'image/jpeg')
+      await putWebCopies(path, body)
     } catch (e) {
       // Best-effort: the full image is already stored and readers fall back to
-      // it. Losing an import over a thumbnail would be the worse trade.
-      console.warn(`  ! thumbnail for ${path} failed: ${e.message}`)
-    }
-    try {
-      const medium = downscaleJpeg(body, MEDIUM_WIDTH)
-      await putObject(mediumPath(path), medium, 'image/jpeg')
-    } catch (e) {
-      console.warn(`  ! medium for ${path} failed: ${e.message}`)
+      // it. Losing an import over a copy would be the worse trade.
+      console.warn(`  ! web copies of ${path} failed: ${e.message}`)
     }
   }
   return publicUrl
+}
+
+/** Makes and stores the copies of one photo. Returns their total size in bytes. */
+export async function putWebCopies(path, body, widths = WEB_WIDTHS) {
+  const sizes = await Promise.all(
+    widths.map(async (width) => {
+      const copy = await webCopy(body, width)
+      await putObject(webPath(path, width), copy, 'image/webp')
+      return copy.length
+    }),
+  )
+  return sizes.reduce((sum, size) => sum + size, 0)
 }
 
 async function putObject(path, body, contentType) {
@@ -143,9 +134,11 @@ async function putObject(path, body, contentType) {
 export async function deleteCatalogImage(path) {
   const { url, key } = credentials()
   if (!url || !key) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required to delete')
-  // The derived sizes go with the original — nothing lists the bucket, so an
-  // orphan under thumbs/ or medium/ would never be found again.
-  const targets = isDerived(path) ? [path] : [path, thumbPath(path), mediumPath(path)]
+  // The copies go with the original — nothing lists the bucket, so an orphan
+  // would never be found again.
+  const targets = isCopy(path)
+    ? [path]
+    : [path, ...WEB_WIDTHS.map((width) => webPath(path, width)), `thumbs/${path}`, `medium/${path}`]
   for (const target of targets) {
     const response = await fetch(`${url}/storage/v1/object/${BUCKET}/${target}`, {
       method: 'DELETE',

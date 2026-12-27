@@ -4,6 +4,13 @@ import Skeleton from '@mui/material/Skeleton'
 import { markShown, wasShown } from './imageMemory'
 
 /**
+ * Put in front of every `sizes`. A phone with a very sharp screen (3x) would work
+ * out that it needs the 1600px copy of a photo 390px wide; at that size nobody can
+ * tell it from the 960px one, which is less than half the download.
+ */
+const SHARP_PHONE = '(max-width: 600px) and (min-resolution: 2.5dppx) 80vw'
+
+/**
  * Renders an <img> at `src`, falling back to `fallback` if the file is missing
  * (404 / load error) or no src is given. Real photos are dropped into `public/`
  * under a fixed naming convention (team/ceo.jpg, products/<slug>.jpg,
@@ -112,7 +119,7 @@ export function SmartImage({
         // Only emit srcSet for an absolute (Storage) src — a bare public/ path
         // has no size variants, and the caller passes the resolved URLs anyway.
         srcSet={srcSet}
-        sizes={srcSet ? sizes : undefined}
+        sizes={srcSet ? `${SHARP_PHONE}, ${sizes ?? '100vw'}` : undefined}
         alt={alt}
         loading={eager ? 'eager' : 'lazy'}
         // Attributes, not CSS: with both present the browser computes the aspect

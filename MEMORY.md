@@ -488,3 +488,14 @@ readable by staff only, so the whole insert was refused. The comment beside it d
 
 **Correct behavior**: on a table the public may insert into but not read, never chain `.select()`. Test the write as `anon` and as a
 signed-in user without a role, never as staff, for whom it works. A form's `catch` must show the failure.
+
+## A browser test of the upload code went to the live database
+
+**What happened**: a test called `uploadToBucket` with `window.fetch` replaced, so that nothing would be sent. The request went to the
+live Supabase project anyway. It was refused, because nobody was signed in, so nothing was stored.
+
+**Root cause**: two things. The dev server started from the browser pane runs in the main checkout, with its `.env.local`, not in the
+worktree being tested. And the Supabase client keeps the `fetch` it had when the page loaded, so replacing it later does nothing.
+
+**Correct behavior**: start Vite from the worktree itself with `VITE_SUPABASE_URL=http://127.0.0.1:9`, check `supabase.supabaseUrl` in the
+page before calling anything that writes, and catch storage requests with `supabase.storage.fetch = ...`.

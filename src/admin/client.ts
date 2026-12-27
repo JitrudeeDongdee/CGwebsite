@@ -1,5 +1,5 @@
 import { supabase } from '../supabase/client'
-import { thumbPath, mediumPath } from '../supabase/storage'
+import { WEB_WIDTHS, copiesOf, webPath } from '../supabase/storage'
 
 /**
  * The admin screens talk to Supabase **directly**, as the signed-in staff user.
@@ -44,29 +44,33 @@ export function explain(error: { message?: string; code?: string } | null, actio
 
 const MAX_WIDTH = 1600
 const JPEG_QUALITY = 0.85
-/**
- * Listing screens render these at 72px (table) to ~300px (grid), so 400px
- * covers both, including on a 2x display. ~25 kB against a 300 kB original.
- */
-const THUMB_WIDTH = 400
-const THUMB_QUALITY = 0.75
-/**
- * The mid-size copy for the above-the-fold hero (see `src/supabase/storage.ts`):
- * ~960px, so a phone's hero takes a few hundred kB instead of the 1600px original.
- */
-const MEDIUM_WIDTH = 960
-const MEDIUM_QUALITY = 0.82
+/** What `scripts/lib/image.mjs` uses for the same copies. */
+const WEB_QUALITY = 0.7
 
-/** Re-encodes a bitmap as JPEG at `maxWidth`, never enlarging it. */
-async function encodeAt(bitmap: ImageBitmap, maxWidth: number, quality: number): Promise<Blob | null> {
-  const scale = Math.min(1, maxWidth / bitmap.width)
+const encode = (canvas: HTMLCanvasElement, type: string, quality: number) =>
+  new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality))
+
+/**
+ * One of the copies a page loads: at most `maxWidth` wide, never enlarged, and
+ * cropped to at most a square around the centre (see `src/supabase/storage.ts`).
+ */
+async function webCopy(bitmap: ImageBitmap, maxWidth: number): Promise<Blob | null> {
+  const width = Math.min(maxWidth, bitmap.width)
+  const height = Math.min(width, Math.round((width * bitmap.height) / bitmap.width))
   const canvas = document.createElement('canvas')
-  canvas.width = Math.round(bitmap.width * scale)
-  canvas.height = Math.round(bitmap.height * scale)
+  canvas.width = width
+  canvas.height = height
   const context = canvas.getContext('2d')
   if (!context) return null
-  context.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
-  return new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/jpeg', quality))
+  const sourceHeight = (height * bitmap.width) / width
+  context.imageSmoothingQuality = 'high'
+  // A transparent PNG that ends up as JPEG would otherwise turn black.
+  context.fillStyle = '#fff'
+  context.fillRect(0, 0, width, height)
+  context.drawImage(bitmap, 0, (bitmap.height - sourceHeight) / 2, bitmap.width, sourceHeight, 0, 0, width, height)
+  const webp = await encode(canvas, 'image/webp', WEB_QUALITY)
+  // Safari cannot write WebP and hands back a PNG, several times the size.
+  return webp?.type === 'image/webp' ? webp : encode(canvas, 'image/jpeg', 0.78)
 }
 
 /**
@@ -122,30 +126,30 @@ function objectPath(folder: string, filename: string, kind: 'portfolio' | 'produ
 }
 
 /**
- * Writes the small copy of an upload alongside it.
+ * Stores the copies of an upload that pages load.
  *
  * Deliberately best-effort: a failure here is logged and swallowed, because the
  * full image is already stored and every reader falls back to it. Failing the
- * upload over a missing thumbnail would lose someone's photo to save a few kB.
+ * upload over a missing copy would lose someone's photo to save a few kB.
  */
-async function uploadResized(
-  file: File,
-  target: string | undefined,
-  width: number,
-  quality: number,
-  label: string,
-): Promise<void> {
+async function uploadWebCopies(file: File, path: string): Promise<void> {
   try {
     const bitmap = await createImageBitmap(file)
-    const blob = await encodeAt(bitmap, width, quality)
-    bitmap.close()
-    if (!blob || !target) return
-    const { error } = await db()
-      .storage.from(BUCKET)
-      .upload(target, blob, { contentType: 'image/jpeg', cacheControl: '3600', upsert: true })
-    if (error) throw error
+    try {
+      for (const width of WEB_WIDTHS) {
+        const target = webPath(path, width)
+        const blob = await webCopy(bitmap, width)
+        if (!blob || !target) continue
+        const { error } = await db()
+          .storage.from(BUCKET)
+          .upload(target, blob, { contentType: blob.type, cacheControl: '3600', upsert: true })
+        if (error) throw error
+      }
+    } finally {
+      bitmap.close()
+    }
   } catch (e) {
-    console.warn(`[upload] ${label} failed, readers will fall back to the full image:`, e)
+    console.warn('[upload] web copies failed, readers will fall back to the full image:', e)
   }
 }
 
@@ -167,17 +171,14 @@ export async function uploadToBucket(
       upsert: false,
     })
   if (error) throw explain(error, 'อัปโหลดรูป')
-  // Both derived sizes, best-effort: the full image is stored and readers fall
-  // back to it, so a failed resize never loses the upload.
-  await uploadResized(file, thumbPath(path), THUMB_WIDTH, THUMB_QUALITY, 'thumbnail')
-  await uploadResized(file, mediumPath(path), MEDIUM_WIDTH, MEDIUM_QUALITY, 'medium')
+  await uploadWebCopies(file, path)
   return path
 }
 
 export async function removeFromBucket(path: string): Promise<void> {
-  // The derived sizes go with it; an orphan under thumbs/ or medium/ would never
-  // be found again, since nothing lists the bucket.
-  const targets = [...new Set([path, thumbPath(path), mediumPath(path)].filter((p): p is string => Boolean(p)))]
+  // The copies go with it; an orphan would never be found again, since nothing
+  // lists the bucket.
+  const targets = [path, ...copiesOf(path)]
   const { error } = await db().storage.from(BUCKET).remove(targets)
   // A photo that is already gone is the state we wanted; only surface real
   // failures, or removing a stale thumbnail blocks the whole save.
