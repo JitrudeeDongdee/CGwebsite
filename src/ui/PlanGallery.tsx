@@ -8,6 +8,10 @@ import HomeWorkIcon from '@mui/icons-material/HomeWork'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
 import { PLAN_TEMPLATES, templateFloors } from '../drawing/templates'
 import { DEFAULT_FINISH, styleOf, type HouseFinish } from '../drawing/houseStyle'
+import { formatCurrency } from '../pricing/estimate'
+import { estimateHouse } from '../pricing/house'
+import { loadPriceConfig } from '../pricing/config'
+import type { MaterialGrade } from '../pricing/types'
 import type { DrawingState } from '../drawing/types'
 import { parsePlanFile } from '../drawing/planFile'
 import { FloatingPanel } from './FloatingPanel'
@@ -57,6 +61,8 @@ interface PlanGalleryProps {
   layout?: FloatingLayout
   /** The drawing hints, which keep clear of the panel in the bottom-left corner. */
   hint?: ReactNode
+  /** The one the price menu is on, so the two never disagree. */
+  grade: MaterialGrade
 }
 
 /**
@@ -80,6 +86,7 @@ function PlanCard({
   label,
   style,
   facts,
+  price,
   onClick,
 }: {
   plan: GalleryPlan
@@ -87,9 +94,11 @@ function PlanCard({
   /** The house style, written in front of the name. */
   style: string
   facts: PlanFacts
+  /** Null for a plan with no room closed yet. */
+  price: number | null
   onClick: () => void
 }) {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   /** Newly added plans have no picture until the script is run. */
   const [noPhoto, setNoPhoto] = useState(false)
   return (
@@ -161,6 +170,12 @@ function PlanCard({
         {'\u00a0· '}
         {label}
       </Typography>
+      <Typography variant="body2" noWrap sx={{ fontWeight: 700, lineHeight: 1.4 }}>
+        {price === null ? '\u00a0' : formatCurrency(price, 'THB', i18n.resolvedLanguage === 'th' ? 'th-TH' : 'en-US')}
+      </Typography>
+      <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.4 }}>
+        {price === null ? '\u00a0' : t('gallery.priceNote')}
+      </Typography>
       <Typography variant="caption" color="text.secondary" noWrap sx={{ lineHeight: 1.4 }}>
         {[
           facts.bedrooms > 0 && t('gallery.cardBedrooms', { count: facts.bedrooms }),
@@ -184,7 +199,7 @@ function PlanCard({
   )
 }
 
-export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hint }: PlanGalleryProps) {
+export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hint, grade }: PlanGalleryProps) {
   const { t } = useTranslation()
   const corner = layout !== undefined
   const navigate = useNavigate()
@@ -301,14 +316,16 @@ export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hi
   }, [])
 
   const [filter, setFilter] = useState(NO_FILTER)
+  const prices = useMemo(() => loadPriceConfig(), [])
   const plans = useMemo(
     () =>
       [...savedPlans, ...customPlans, ...builtInPlans].map((plan) => ({
         plan,
         style: styleOf(plan.finish),
         facts: planFacts(plan.floors ?? [plan.state]),
+        price: estimateHouse(plan.floors ?? [plan.state], grade, prices)?.total ?? null,
       })),
-    [savedPlans, customPlans, builtInPlans],
+    [savedPlans, customPlans, builtInPlans, grade, prices],
   )
   const counts = (of: (facts: PlanFacts) => number) =>
     [...new Set(plans.map(({ facts }) => of(facts)))].sort((a, b) => a - b)
@@ -349,13 +366,14 @@ export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hi
     >
       {t('gallery.none')}
     </Typography>
-  ) : found.map(({ plan, style, facts }) => (
+  ) : found.map(({ plan, style, facts, price }) => (
     <PlanCard
       key={plan.key}
       plan={plan}
       label={plan.translate ? t(plan.name) : plan.name}
       style={t(`houseStyle.${style}`)}
       facts={facts}
+      price={price}
       onClick={() => {
         // Open, it would sit over the plan just picked.
         setView('hidden')

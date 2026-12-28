@@ -1945,6 +1945,9 @@ The fourth sample house. The owner sent three pictures of another company's plan
 - Kitchen run, counter and island count as one set, and so do the roof panels. Pieces without a price are counted, not guessed. Bathroom fittings count as furniture: the owner has not said otherwise.
 - "ขอราคา" stores the house as asked for, with `estimate.furniture` = {count, price, unpriced}, or null for a bare one. Not tried against the live database.
 
+## Prices on the plan cards (2026-12-28)
+- Each card in the plan gallery shows the house's estimate with nothing in it (`estimateHouse` in `pricing/house.ts`), at the grade the price menu is on, so card and menu agree. Still the placeholder rates.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.
