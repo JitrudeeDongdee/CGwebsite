@@ -1959,16 +1959,22 @@ The fifth sample house and the first of one storey, after a photo the owner sent
   `closet`, because a wardrobe's doors would hit the bed.
 - The photo also seems to show dark posts at the two front corners of the walls; the owner chose to leave them out (31 Dec).
 - `timber` on a window gives it a slim timber frame and no projecting sill.
-- No product page yet: the owner has not been asked for a price. Porch, door and roof are not in the estimate beyond the usual rates.
+- Its product page is below. Porch, door and roof are not in the estimate beyond the usual rates.
 
 ## Two more in the same knock-down style (2026-12-31)
-The owner liked `small-porch-4x6` and asked for two more like it. Both are our own design, one storey, with no product page yet.
+The owner liked `small-porch-4x6` and asked for two more like it. Both are our own design, one storey.
 - **`small-porch-8x6`**: 7.8 x 6 m, 46.8 m2, 2 bedrooms, 1 bathroom, 4 people. Long side to the front, dark green shed roof, cream over sage, porch on the living room's half only.
 - **`small-porch-4x9`**: 4 x 9 m, 36 m2, 1 bedroom, 1 bathroom, a study (`rooms.work`), 2 people. Short side to the front, low charcoal gable, white over sand, a porch 2.2 m deep.
 - **A `porch` under a plain gable whose ridge runs its way gets a gable of its own** (`PorchGable`), stepped down under the house's; under any other roof it is still a lean-to.
 - A metal gable over `plank` walls has the coloured edge the shed roof has. Other gables are unchanged.
 - In the 2D plan, a room whose middle lies outside it (an L) is named at its label's point.
 - In a template, a partition's direction decides which way its doors open: write it the other way round to turn them.
+
+### Their product pages, and the sofa side table (2026-12-31, live data)
+- `scripts/add-small-porch-houses.mjs` adds the pages of all three houses; `add-house-pieces.mjs` has the new `sofa-side-table`, the only piece in them that had no product.
+  Both are dry runs until `--write`; written on the owner's word the same day.
+- Four pictures of our own model per house: front, back, night, plan. The back leaves out the trees that hid the house, the plan leaves out the garden.
+- Price: "สอบถามราคา", the owner's choice (31 Dec). `--estimate` would show the standard-grade estimate instead.
 
 ## Redoing a whole room (2026-12-31)
 - **"จัดห้องใหม่"** (view card while inside a room, and at the head of the furniture menu in 3D): living, dining, bedroom, study or reading corner. Each tile is the room itself as it

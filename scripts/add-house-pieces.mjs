@@ -6,7 +6,7 @@
  *   node scripts/add-house-pieces.mjs --photos=<folder> --write   adds it (--publish to show it on the site)
  *
  * `photos` holds the owner's chosen pictures, named "04-โซฟา.jpg" and so on.
- * A slug that already exists is left alone, so a re-run never undoes an edit.
+ * A slug that already exists is left alone and needs no picture, so a re-run never undoes an edit.
  */
 import { createHash } from 'node:crypto'
 import { readFileSync, readdirSync } from 'node:fs'
@@ -43,6 +43,14 @@ const PIECES = [
   ['40', 'floor-table', 'โต๊ะนั่งพื้นพร้อมเบาะ', 'Floor table with cushions'],
   ['41', 'shoe-cabinet', 'ตู้รองเท้า', 'Shoe cabinet'],
   ['42', 'wooden-deck', 'ชานไม้พนักระแนง', 'Wooden deck with a slatted back'],
+  // The Nordic house with a loft.
+  ['43', 'wood-stove', 'เตาผิงฟืน', 'Wood stove'],
+  ['44', 'firewood-rack', 'ชั้นวางฟืน', 'Firewood rack'],
+  ['45', 'wall-pictures', 'ภาพแขวนผนัง', 'Framed wall pictures'],
+  ['46', 'deck-chair', 'เก้าอี้ชานบ้านทรงเตี้ย', 'Low deck chair'],
+  ['47', 'low-bookcase', 'ชั้นหนังสือเตี้ย', 'Low bookcase'],
+  // The narrow house with a porch.
+  ['48', 'sofa-side-table', 'โต๊ะข้างโซฟา', 'Sofa side table'],
 ]
 
 const write = process.argv.includes('--write')
@@ -55,8 +63,12 @@ const key = process.env.SUPABASE_SERVICE_ROLE_KEY ?? (write ? undefined : proces
 if (!url || !key) throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required')
 const headers = { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' }
 
+const response = await fetch(`${url}/rest/v1/products?select=slug`, { headers })
+if (!response.ok) throw new Error(`reading products: ${response.status} ${await response.text()}`)
+const taken = new Set((await response.json()).map((row) => row.slug))
+
 const files = readdirSync(folder)
-const jobs = PIECES.map(([no, slug, th, en, category = 'furniture']) => {
+const jobs = PIECES.filter(([, slug]) => !taken.has(slug)).map(([no, slug, th, en, category = 'furniture']) => {
   const file = files.find((name) => name.startsWith(`${no}-`))
   if (!file) throw new Error(`${slug}: no photo numbered ${no} in ${folder}`)
   const bytes = downscaleJpeg(readFileSync(join(folder, file)), 1600)
@@ -77,15 +89,7 @@ const jobs = PIECES.map(([no, slug, th, en, category = 'furniture']) => {
   }
 })
 
-const response = await fetch(`${url}/rest/v1/products?select=slug`, { headers })
-if (!response.ok) throw new Error(`reading products: ${response.status} ${await response.text()}`)
-const taken = new Set((await response.json()).map((row) => row.slug))
-
 for (const { file, bytes, path, row } of jobs) {
-  if (taken.has(row.slug)) {
-    console.log(`  skip  ${row.slug} (already there)`)
-    continue
-  }
   if (write) {
     await uploadCatalogImage(path, bytes, 'image/jpeg')
     const added = await fetch(`${url}/rest/v1/products`, { method: 'POST', headers, body: JSON.stringify(row) })
