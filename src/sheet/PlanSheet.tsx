@@ -419,8 +419,9 @@ function RoomLabels({
     <g textAnchor="middle" fill={palette.ink} style={{ fontFamily: 'inherit' }}>
       {rooms.map((room) => {
         const label = state.roomLabels.find((item) => pointInPolygon(item, room.polygon))
-        // The middle of the room, unless that is where the stairs are.
-        const at = label && stairs.some((s) => findFixtureAt([s], room.centroid)) ? label : room.centroid
+        // The middle of the room, unless the stairs are there or, in an L, another room.
+        const taken = stairs.some((s) => findFixtureAt([s], room.centroid)) || !pointInPolygon(room.centroid, room.polygon)
+        const at = label && taken ? label : room.centroid
         return (
           <g key={room.nodeIds.join('-')} transform={`translate(${at.x} ${at.y})`}>
             {label && (

@@ -1961,6 +1961,15 @@ The fifth sample house and the first of one storey, after a photo the owner sent
 - `timber` on a window gives it a slim timber frame and no projecting sill.
 - No product page yet: the owner has not been asked for a price. Porch, door and roof are not in the estimate beyond the usual rates.
 
+## Two more in the same knock-down style (2026-12-31)
+The owner liked `small-porch-4x6` and asked for two more like it. Both are our own design, one storey, with no product page yet.
+- **`small-porch-8x6`**: 7.8 x 6 m, 46.8 m2, 2 bedrooms, 1 bathroom, 4 people. Long side to the front, dark green shed roof, cream over sage, porch on the living room's half only.
+- **`small-porch-4x9`**: 4 x 9 m, 36 m2, 1 bedroom, 1 bathroom, a study (`rooms.work`), 2 people. Short side to the front, low charcoal gable, white over sand, a porch 2.2 m deep.
+- **A `porch` under a plain gable whose ridge runs its way gets a gable of its own** (`PorchGable`), stepped down under the house's; under any other roof it is still a lean-to.
+- A metal gable over `plank` walls has the coloured edge the shed roof has. Other gables are unchanged.
+- In the 2D plan, a room whose middle lies outside it (an L) is named at its label's point.
+- In a template, a partition's direction decides which way its doors open: write it the other way round to turn them.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.
