@@ -252,6 +252,30 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
         </>
       )
 
+    case 'vanityScreen':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={0.09} {...body} />
+          <rect x={x} y={y + 0.09} width={w} height={d - 0.09} {...body} />
+          {[-1, 1].map((side) => (
+            <g key={side}>
+              <ellipse cx={(side * w) / 4} cy={d * 0.12} rx={Math.min(0.24, w * 0.17)} ry={d * 0.24} {...thin} />
+              <line x1={(side * w) / 4} y1={y + 0.13} x2={(side * w) / 4} y2={d * 0.04} {...thin} />
+            </g>
+          ))}
+        </>
+      )
+
+    case 'showerOpen':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...thin} />
+          <line x1={0} y1={y} x2={0} y2={y + d * 0.32} {...thin} />
+          <circle cx={0} cy={y + d * 0.32} r={0.12} {...body} />
+          <circle cx={0} cy={y + d * 0.32} r={0.04} {...thin} />
+        </>
+      )
+
     case 'vanity':
       return (
         <>

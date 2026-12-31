@@ -1839,9 +1839,10 @@ The full SOP is a Claude doc of the owner's (link in Claude's project memory). I
 The second sample house, after two pictures the owner sent (a front photo, and a sheet with the back, side and both floors).
 - **`japanese-two-storey-10x8`**: 10 x 8.5 m, 84.6 + 73.2 m2, 2 bedrooms, 2 bathrooms, 2 tatami rooms, 4 people (counted from the beds). No size
   was given, so it is scaled off the front door. The sheet's rear view and floor plan disagree about the back; the rear view was followed.
-- **Bathroom downstairs (2026-12-31, the owner's ask)**: one room. Wet zone along the back with the bath and shower at opposite ends, a glass screen, then basin and
-  toilet, the toilet behind a short wall. The laundry room is smaller and has no window. The product page still has the old estimate.
-- **`frosted` door**: one frosted pane in a slim metal frame, for wet rooms; also in the doors menu. Windows inside the house have no curtains.
+- **Bathroom downstairs (2026-12-31, the owner's ask)**: the bathroom and laundry are one room of the same size as before, zoned after a plan the owner sent (the idea only): two
+  basins against a low wall with an open shower behind it, the bath under the window, the toilet in its own corner room, the washing machine by the door. The product page still has the old estimate.
+- **New pieces**, in the menus too: `vanityScreen` (two basins and the low wall) and `showerOpen` (no glass). A new kind of shower or bath also goes in `planFacts` and `houseRooms`.
+- **`frosted`** on an opening, for wet rooms: a glass door in a slim metal frame (in the doors menu), or a window with frosted glass and no curtain.
 - **Not copied**: the company sign in the photo. The photo looks like another company's, so do not use it as a product cover without the owner's word.
 - **Japanese pieces in the sample**: mats and a low table in both tatami rooms, shoe cabinet in the hall, washer in the washroom, slatted deck at the front.
 - **Roof `crossGable`** (`drawing/crossRoof.ts`): two gables at a right angle, each trimmed where the other stands higher, so the valley is exact. An L-shaped

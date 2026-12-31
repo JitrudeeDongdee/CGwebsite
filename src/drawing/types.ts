@@ -76,7 +76,7 @@ export interface DrawOpening {
   double?: boolean
   /** One wide hinged leaf with two tall frosted panes side by side. */
   glazed?: boolean
-  /** One frosted pane in a slim metal frame, for a wet room. */
+  /** For a wet room. A door is one frosted pane in a slim metal frame; a window has frosted glass and no curtain. */
   frosted?: boolean
   /** A garage door: one wide panelled leaf that lifts. */
   garage?: boolean
@@ -166,6 +166,8 @@ export type FixtureKind =
   | 'armchair'
   | 'counter'
   | 'vanity'
+  | 'vanityScreen'
+  | 'showerOpen'
   | 'bathtub'
   | 'desk'
   | 'shelf'

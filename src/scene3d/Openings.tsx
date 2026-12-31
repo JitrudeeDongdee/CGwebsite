@@ -783,7 +783,7 @@ export function OpeningsView({
         if (unit.raked && unit.loft) return <GableGlazing key={unit.id} unit={unit} mats={mats} head={rakes?.get(unit.id)} />
         if (unit.raked) return <RakedWindow key={unit.id} unit={unit} mats={mats} head={rakes?.get(unit.id)} />
         if (unit.kind === 'window') {
-          return <WindowUnit key={unit.id} unit={unit} mats={unit.timber ? { ...mats, frame: slim } : mats} curtains={curtains && unit.exterior} />
+          return <WindowUnit key={unit.id} unit={unit} mats={{ ...mats, ...(unit.timber && { frame: slim }), ...(unit.frosted && { glass: frosted }) }} curtains={curtains && unit.exterior && !unit.frosted} />
         }
         if (unit.sliding) {
           return (
