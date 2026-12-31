@@ -543,8 +543,8 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
     nameKey: 'templates.japaneseTwoStorey',
     width: 10,
     depth: 8.5,
-    expectedRooms: 8,
-    expectedOpenings: 17,
+    expectedRooms: 7,
+    expectedOpenings: 16,
     finish: { ...JAPANESE, raise: 'none', curtains: true, yard: 'lawn' },
     build: () =>
       buildFromSpec({
@@ -568,8 +568,8 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           [2.4, 2.3, 2.4, 7.3],
           [6.4, 0, 6.4, 8.5], // the right half
           [6.4, 3.4, 10, 3.4],
-          [8.3, 0, 8.3, 3.4], // washroom from the bath and WC
-          [8.3, 2.3, 10, 2.3],
+          [8.3, 0, 8.3, 3.4], // washroom from the bathroom
+          [9.1, 2.5, 10, 2.5], // screens the toilet from the basin
           [6.4, 4.9, 10, 4.9], // store from the tatami room
         ],
         openings: [
@@ -586,8 +586,7 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { x: 0, y: 6.65, width: 0.7, kind: 'door' }, // shoe store
           { x: 2.4, y: 6.6, width: 0.9, kind: 'door' }, // hall to living
           { x: 6.4, y: 2.95, width: 0.7, kind: 'door' }, // washroom
-          { x: 8.3, y: 1.5, width: 0.7, kind: 'door' }, // bath
-          { x: 8.3, y: 2.85, width: 0.7, kind: 'door' }, // WC
+          { x: 8.3, y: 2.1, width: 0.7, kind: 'door' }, // bathroom, into its dry part
           { x: 6.4, y: 4.2, width: 0.8, kind: 'door' }, // store
           { x: 6.4, y: 6.4, width: 1.8, kind: 'door', sliding: true, tall: true, height: 2.1 }, // tatami room
         ],
@@ -618,12 +617,13 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { kind: 'fridge', x: 6, y: 0.5, rotation: Math.PI / 2 },
           { kind: 'kitchen', x: 6, y: 1.7, rotation: Math.PI / 2, width: 1.7 },
           // Wet rooms.
-          { kind: 'vanity', x: 8.02, y: 0.7, rotation: Math.PI / 2 },
           { kind: 'washer', x: 6.78, y: 0.42, rotation: -Math.PI / 2 },
           { kind: 'shelf', x: 6.65, y: 1.5, rotation: -Math.PI / 2, width: 1.4, depth: 0.35 },
           { kind: 'bathtub', x: 9.1, y: 0.5, width: 1.6 },
-          { kind: 'shower', x: 9.45, y: 1.6, rotation: Math.PI / 2, width: 0.8, depth: 0.8 },
-          { kind: 'toilet', x: 9.6, y: 2.85, rotation: Math.PI / 2 },
+          // One bathroom in three parts: bath and shower behind glass, basin, toilet.
+          { kind: 'shower', x: 9.48, y: 1.31, rotation: Math.PI / 2, width: 0.8, depth: 0.8 },
+          { kind: 'vanity', x: 9.64, y: 2.09, rotation: Math.PI / 2, width: 0.68 },
+          { kind: 'toilet', x: 9.54, y: 2.95, rotation: Math.PI / 2 },
           { kind: 'shelf', x: 8.6, y: 3.7, width: 2.2 },
           // Tatami room.
           { kind: 'desk', x: 9.35, y: 6.8, rotation: Math.PI / 2 },
@@ -672,8 +672,7 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { x: 1.6, y: 3, nameKey: 'rooms.entrance' },
           { x: 4.4, y: 4.2, nameKey: 'rooms.living' },
           { x: 7.3, y: 2.2, nameKey: 'rooms.washroom' },
-          { x: 9.1, y: 1.1, nameKey: 'rooms.bathroom' },
-          { x: 9, y: 2.85, nameKey: 'rooms.toilet' },
+          { x: 8.85, y: 2.85, nameKey: 'rooms.bathroom' },
           { x: 8.4, y: 4.3, nameKey: 'rooms.store' },
           { x: 8.2, y: 7.6, nameKey: 'rooms.tatami' },
           { x: -0.5, y: 7.3, nameKey: 'rooms.store' },
