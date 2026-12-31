@@ -635,6 +635,36 @@ function DoubleDoorUnit({ unit, mats, frosted }: { unit: OpeningUnit; mats: Unit
   )
 }
 
+/** A wet-room door: one frosted pane in a slim metal frame, with a long pull. */
+function FrostedDoorUnit({ unit, mats, frosted }: { unit: OpeningUnit; mats: UnitMaterials; frosted: THREE.Material }) {
+  const { width, height, wallThickness } = unit
+  const depth = wallThickness * 0.8
+  const leafW = width - MEMBER * 2 - 0.01
+  const leafH = height - MEMBER - 0.01
+  const { open, handlers } = useUnit(unit)
+  const rail = 0.04
+  const part = (key: string, size: [number, number, number], at: [number, number, number], material = mats.frame) => (
+    <mesh key={key} position={at} material={material} castShadow>
+      <boxGeometry args={size} />
+    </mesh>
+  )
+  return (
+    <group position={[unit.x, unit.y, unit.z]} rotation={[0, -unit.angle, 0]} {...handlers} userData={cutTag(unit)}>
+      {[-1, 1].map((side) => part(`jamb${side}`, [MEMBER, height, depth], [side * (width / 2 - MEMBER / 2), 0, 0]))}
+      {part('head', [width - MEMBER * 2, MEMBER, depth], [0, height / 2 - MEMBER / 2, 0])}
+      <Hinged open={open} hinge={[-leafW / 2, 0, 0]} angle={-1.45}>
+        <group position={[0, -MEMBER / 2, 0]}>
+          {[-1, 1].map((edge) => part(`stile${edge}`, [rail, leafH, 0.04], [edge * (leafW / 2 - rail / 2), 0, 0]))}
+          {[-1, 1].map((edge) => part(`rail${edge}`, [leafW - rail * 2, rail, 0.04], [0, edge * (leafH / 2 - rail / 2), 0]))}
+          {part('pane', [leafW - rail * 2, leafH - rail * 2, 0.012], [0, 0, 0], frosted)}
+          {[-1, 1].map((face) => part(`pull${face}`, [0.02, 0.4, 0.02], [leafW / 2 - 0.08, 0, face * 0.05]))}
+        </group>
+      </Hinged>
+      {part('threshold', [width, 0.02, wallThickness + 0.02], [0, -height / 2 + 0.01, 0])}
+    </group>
+  )
+}
+
 /** One wide leaf with two tall frosted panes in it, a knob at the edge away from the hinge. */
 function GlazedDoorUnit({ unit, mats, frosted, bars }: { unit: OpeningUnit; mats: UnitMaterials; frosted: THREE.Material; bars: THREE.Material }) {
   const { width, height, wallThickness } = unit
@@ -753,7 +783,7 @@ export function OpeningsView({
         if (unit.raked && unit.loft) return <GableGlazing key={unit.id} unit={unit} mats={mats} head={rakes?.get(unit.id)} />
         if (unit.raked) return <RakedWindow key={unit.id} unit={unit} mats={mats} head={rakes?.get(unit.id)} />
         if (unit.kind === 'window') {
-          return <WindowUnit key={unit.id} unit={unit} mats={unit.timber ? { ...mats, frame: slim } : mats} curtains={curtains} />
+          return <WindowUnit key={unit.id} unit={unit} mats={unit.timber ? { ...mats, frame: slim } : mats} curtains={curtains && unit.exterior} />
         }
         if (unit.sliding) {
           return (
@@ -761,6 +791,7 @@ export function OpeningsView({
           )
         }
         if (unit.glazed) return <GlazedDoorUnit key={unit.id} unit={unit} mats={mats} frosted={frosted} bars={bars} />
+        if (unit.frosted) return <FrostedDoorUnit key={unit.id} unit={unit} mats={mats} frosted={frosted} />
         if (unit.double) return <DoubleDoorUnit key={unit.id} unit={unit} mats={mats} frosted={frosted} />
         if (unit.garage) return <GarageDoorUnit key={unit.id} unit={unit} mats={mats} />
         return <DoorUnit key={unit.id} unit={unit} mats={unit.timber ? { ...mats, leaf: timber } : mats} />

@@ -76,6 +76,8 @@ export interface DrawOpening {
   double?: boolean
   /** One wide hinged leaf with two tall frosted panes side by side. */
   glazed?: boolean
+  /** One frosted pane in a slim metal frame, for a wet room. */
+  frosted?: boolean
   /** A garage door: one wide panelled leaf that lifts. */
   garage?: boolean
   /** Head height above the floor, where it is not the standard one. */
@@ -91,7 +93,7 @@ export interface DrawOpening {
 /** Everything about an opening beyond its kind, width and place. */
 export type OpeningFlags = Pick<
   DrawOpening,
-  'tall' | 'sliding' | 'fullWall' | 'open' | 'garage' | 'height' | 'sill' | 'raked' | 'timber' | 'double' | 'glazed'
+  'tall' | 'sliding' | 'fullWall' | 'open' | 'garage' | 'height' | 'sill' | 'raked' | 'timber' | 'double' | 'glazed' | 'frosted'
 >
 
 export type FixtureKind =

@@ -1839,8 +1839,9 @@ The full SOP is a Claude doc of the owner's (link in Claude's project memory). I
 The second sample house, after two pictures the owner sent (a front photo, and a sheet with the back, side and both floors).
 - **`japanese-two-storey-10x8`**: 10 x 8.5 m, 84.6 + 73.2 m2, 2 bedrooms, 2 bathrooms, 2 tatami rooms, 4 people (counted from the beds). No size
   was given, so it is scaled off the front door. The sheet's rear view and floor plan disagree about the back; the rear view was followed.
-- **Bathroom downstairs (2026-12-31, the owner's ask)**: one room in three parts: bath and shower behind glass, basin by the door, toilet behind a short wall. The basin came
-  from the laundry room. One door fewer lowers the designer's estimate by one door; the product page still has the old total.
+- **Bathroom downstairs (2026-12-31, the owner's ask)**: one room. Wet zone along the back with the bath and shower at opposite ends, a glass screen, then basin and
+  toilet, the toilet behind a short wall. The laundry room is smaller and has no window. The product page still has the old estimate.
+- **`frosted` door**: one frosted pane in a slim metal frame, for wet rooms; also in the doors menu. Windows inside the house have no curtains.
 - **Not copied**: the company sign in the photo. The photo looks like another company's, so do not use it as a product cover without the owner's word.
 - **Japanese pieces in the sample**: mats and a low table in both tatami rooms, shoe cabinet in the hall, washer in the washroom, slatted deck at the front.
 - **Roof `crossGable`** (`drawing/crossRoof.ts`): two gables at a right angle, each trimmed where the other stands higher, so the valley is exact. An L-shaped

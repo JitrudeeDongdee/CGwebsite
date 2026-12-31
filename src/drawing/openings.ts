@@ -18,6 +18,7 @@ export interface OpeningPreset {
   garage?: boolean
   height?: number
   double?: boolean
+  frosted?: boolean
 }
 
 /** Standard sizes offered in the palette, in metres. */
@@ -25,6 +26,7 @@ export const OPENING_PRESETS: readonly OpeningPreset[] = [
   { kind: 'door', width: 0.8, labelKey: 'openings.door80' },
   { kind: 'door', width: 0.9, labelKey: 'openings.door90' },
   { kind: 'door', width: 1.2, labelKey: 'openings.doorDouble', double: true },
+  { kind: 'door', width: 0.7, labelKey: 'openings.doorFrosted', frosted: true },
   { kind: 'window', width: 1.0, labelKey: 'openings.window100' },
   { kind: 'window', width: 1.5, labelKey: 'openings.window150' },
   // Floor to head, as the reference render's glazed bays are. `tall` is what

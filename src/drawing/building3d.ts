@@ -84,6 +84,7 @@ export interface OpeningUnit {
   timber?: boolean
   double?: boolean
   glazed?: boolean
+  frosted?: boolean
   outward?: { x: number; z: number }
   exterior?: boolean
 }
@@ -370,6 +371,7 @@ export function buildBuilding3D(
             timber: opening.timber,
             double: opening.double,
             glazed: opening.glazed,
+            frosted: opening.frosted,
             x: hole.x,
             y: hole.y,
             z: hole.z,

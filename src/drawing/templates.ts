@@ -68,6 +68,8 @@ interface OpeningSpec {
   double?: boolean
   /** One wide leaf with two tall panes. */
   glazed?: boolean
+  /** Frosted glass in a slim metal frame, for a wet room. */
+  frosted?: boolean
   /** A hole with nothing in it. */
   open?: boolean
 }
@@ -267,6 +269,7 @@ function buildFromSpec({
       ...(spec.timber ? { timber: true } : {}),
       ...(spec.double ? { double: true } : {}),
       ...(spec.glazed ? { glazed: true } : {}),
+      ...(spec.frosted ? { frosted: true } : {}),
       ...(spec.open ? { open: true } : {}),
     })
   })
@@ -544,7 +547,7 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
     width: 10,
     depth: 8.5,
     expectedRooms: 7,
-    expectedOpenings: 16,
+    expectedOpenings: 17,
     finish: { ...JAPANESE, raise: 'none', curtains: true, yard: 'lawn' },
     build: () =>
       buildFromSpec({
@@ -568,7 +571,9 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           [2.4, 2.3, 2.4, 7.3],
           [6.4, 0, 6.4, 8.5], // the right half
           [6.4, 3.4, 10, 3.4],
-          [8.3, 0, 8.3, 3.4], // washroom from the bathroom
+          [6.4, 1.65, 8, 1.65], // laundry from the wet zone along the back
+          [8, 1.65, 8, 3.4], // laundry from the dry zone
+          [8.75, 1.65, 10, 1.65], // glass between wet and dry, open at one end
           [9.1, 2.5, 10, 2.5], // screens the toilet from the basin
           [6.4, 4.9, 10, 4.9], // store from the tatami room
         ],
@@ -585,8 +590,9 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { x: 0, y: 3.4, width: 0.6, kind: 'window', sill: 1.2, height: 2.1 }, // stairs
           { x: 0, y: 6.65, width: 0.7, kind: 'door' }, // shoe store
           { x: 2.4, y: 6.6, width: 0.9, kind: 'door' }, // hall to living
-          { x: 6.4, y: 2.95, width: 0.7, kind: 'door' }, // washroom
-          { x: 8.3, y: 2.1, width: 0.7, kind: 'door' }, // bathroom, into its dry part
+          { x: 6.4, y: 2.95, width: 0.7, kind: 'door', frosted: true }, // laundry
+          { x: 8, y: 2.1, width: 0.7, kind: 'door', frosted: true }, // bathroom, into its dry part
+          { x: 9.4, y: 1.65, width: 1, kind: 'window', tall: true, fullWall: true, height: 2.6 },
           { x: 6.4, y: 4.2, width: 0.8, kind: 'door' }, // store
           { x: 6.4, y: 6.4, width: 1.8, kind: 'door', sliding: true, tall: true, height: 2.1 }, // tatami room
         ],
@@ -617,11 +623,11 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { kind: 'fridge', x: 6, y: 0.5, rotation: Math.PI / 2 },
           { kind: 'kitchen', x: 6, y: 1.7, rotation: Math.PI / 2, width: 1.7 },
           // Wet rooms.
-          { kind: 'washer', x: 6.78, y: 0.42, rotation: -Math.PI / 2 },
-          { kind: 'shelf', x: 6.65, y: 1.5, rotation: -Math.PI / 2, width: 1.4, depth: 0.35 },
-          { kind: 'bathtub', x: 9.1, y: 0.5, width: 1.6 },
-          // One bathroom in three parts: bath and shower behind glass, basin, toilet.
-          { kind: 'shower', x: 9.48, y: 1.31, rotation: Math.PI / 2, width: 0.8, depth: 0.8 },
+          { kind: 'washer', x: 6.78, y: 2.05, rotation: -Math.PI / 2 },
+          { kind: 'shelf', x: 7.5, y: 3.17, rotation: Math.PI, width: 0.85, depth: 0.35 },
+          // Bath and shower at opposite ends of the wet zone; basin and toilet in the dry one.
+          { kind: 'bathtub', x: 7.32, y: 0.5, width: 1.6 },
+          { kind: 'shower', x: 9.44, y: 0.57, rotation: Math.PI / 2, width: 0.9, depth: 0.9 },
           { kind: 'vanity', x: 9.64, y: 2.09, rotation: Math.PI / 2, width: 0.68 },
           { kind: 'toilet', x: 9.54, y: 2.95, rotation: Math.PI / 2 },
           { kind: 'shelf', x: 8.6, y: 3.7, width: 2.2 },
@@ -671,7 +677,7 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
         labels: [
           { x: 1.6, y: 3, nameKey: 'rooms.entrance' },
           { x: 4.4, y: 4.2, nameKey: 'rooms.living' },
-          { x: 7.3, y: 2.2, nameKey: 'rooms.washroom' },
+          { x: 7.3, y: 2.6, nameKey: 'rooms.washroom' },
           { x: 8.85, y: 2.85, nameKey: 'rooms.bathroom' },
           { x: 8.4, y: 4.3, nameKey: 'rooms.store' },
           { x: 8.2, y: 7.6, nameKey: 'rooms.tatami' },
