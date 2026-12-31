@@ -264,7 +264,24 @@
     "dogPlaying": "Dog asking to play",
     "floorVoid": "No floor here"
   },
+  "sets": {
+    "title": "Redo this room",
+    "enter": "Redo a whole room",
+    "hint": "Pick what the room should be. Everything loose is swapped; the kitchen, stairs and bathroom fittings stay.",
+    "living": "Living room",
+    "dining": "Dining room",
+    "bedroom": "Bedroom",
+    "work": "Study",
+    "reading": "Reading corner",
+    "tight": "Too small for this",
+    "working": "Arranging",
+    "another": "Try another layout ({{n}}/{{of}})",
+    "undo": "Undo",
+    "clear": "Empty the room"
+  },
   "rooms": {
+    "dining": "Dining room",
+    "reading": "Reading corner",
     "kitchen": "Kitchen and dining",
     "entrance": "Entrance hall",
     "tatami": "Tatami room",

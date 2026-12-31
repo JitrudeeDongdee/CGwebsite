@@ -182,6 +182,10 @@ interface CatalogDockProps {
   onPaintHouse: (face: 'outside' | 'inside', patch: Partial<WallLook>) => void
   /** Changes when a wall was pressed to be painted: shows the colours for one wall. */
   paintToken: number
+  /** 3D: a whole room of furniture at a time, at the head of the furniture. */
+  roomSets?: ReactNode
+  /** Goes up when somebody asks for that from outside the menu. */
+  roomSetsToken?: number
   /** 3D: the room being looked into, which the menus then start from. */
   room?: { key: string; place: Place | null; color: string | null; onPaint: (hex: string) => void } | null
   /** 3D: the house's finishes. */
@@ -286,6 +290,8 @@ export function CatalogDock({
   onResetPaint,
   onPaintHouse,
   paintToken,
+  roomSets,
+  roomSetsToken = 0,
   room,
   options,
   onOptionsChange,
@@ -305,6 +311,11 @@ export function CatalogDock({
     setAsked(paintToken)
     setTab('surfaces')
     setScope('wall')
+  }
+  const [furnished, setFurnished] = useState(roomSetsToken)
+  if (furnished !== roomSetsToken) {
+    setFurnished(roomSetsToken)
+    setTab('furniture')
   }
   const [wasIn, setWasIn] = useState(room?.key)
   if (wasIn !== room?.key) {
@@ -659,6 +670,8 @@ export function CatalogDock({
                 </SwatchGrid>
               </DockSection>
             )}
+
+            {active === 'furniture' && roomSets}
 
             {(active === 'furniture' || active === 'garden') && (
               <PieceMenu

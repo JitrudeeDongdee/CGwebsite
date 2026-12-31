@@ -1970,6 +1970,15 @@ The owner liked `small-porch-4x6` and asked for two more like it. Both are our o
 - In the 2D plan, a room whose middle lies outside it (an L) is named at its label's point.
 - In a template, a partition's direction decides which way its doors open: write it the other way round to turn them.
 
+## Redoing a whole room (2026-12-31)
+- **"จัดห้องใหม่"** (view card while inside a room, and at the head of the furniture menu in 3D): living, dining, bedroom, study or reading corner. Each tile is the room itself as it
+  would be laid out; pressing again tries another way round (up to 3), "เอาของออก" empties it. One undo step each. No AI: the owner agreed to this as step one, typing to an AI is step two (tuna CG-49).
+- `drawing/roomSets.ts` works layouts out for the room as it stands, nothing is stored: clear of door swings, tall pieces off windows, and every door, stair and kitchen front still
+  reachable on foot. A large room gets a second and third group; a room with a kitchen always gets a table if one fits. Under a `loft` roof it also asks `loftHeadroom`.
+- Kitchen, fridge, island, washer, stove, tatami, stairs and bathroom fittings stay (`STAYS`). A new kind that is plumbed or built in has to be added there, and a new kind used in a set needs its height in `HEIGHT`.
+- Only pieces the shop has a product for are used. The room's name follows the set, except a name the customer typed and halls.
+- Not for bathrooms, the garage or rooms under 4 m2. 3D only. On a phone the menu folds after a pick.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.

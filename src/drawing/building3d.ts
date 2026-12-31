@@ -171,6 +171,12 @@ interface Span {
   top: number
 }
 
+/** Metres of room under the slope at a point of a storey that is inside the roof. */
+export function loftHeadroom(floor: FloorPlan, pitch: RoofPitch): (p: { x: number; y: number }) => number {
+  const shell = shellOf(floor.state, floor.exteriorWallIds)
+  return ({ x, y }) => (shell ? KNEE_HEIGHT + gableRise(shell, pitch, x, y) : WALL_HEIGHT)
+}
+
 /**
  * Turns the 2D plan into the boxes a 3D view needs.
  *
