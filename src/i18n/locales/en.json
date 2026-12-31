@@ -16,6 +16,7 @@
   "templates": {
     "modernTwoStorey": "Two-storey house",
     "japaneseTwoStorey": "Two-storey house",
+    "smallPorch": "Single-storey house with a porch",
     "timberLoft": "House with a loft",
     "tropicalPool": "Two storeys with a pool",
     "title": "Starter plans",
@@ -39,6 +40,7 @@
     "placeHint": "Click a wall to place it · Esc to cancel",
     "cancel": "Cancel placement",
     "door80": "Door 80 cm",
+    "doorDouble": "Glazed double door 120 cm",
     "door90": "Door 90 cm",
     "window100": "Window 100 cm",
     "window150": "Window 150 cm",
@@ -174,6 +176,7 @@
     "balconyRail": "Black-railed balcony",
     "balconyWood": "Timber-railed balcony",
     "canopy": "Front canopy",
+    "porch": "Front porch with a metal roof",
     "veranda": "Covered timber veranda",
     "skylight": "Skylight",
     "chimney": "Chimney",
@@ -376,6 +379,7 @@
       "flat": "Flat"
     },
     "pitches": {
+      "slight": "Almost flat",
       "low": "Shallow",
       "medium": "Normal",
       "steep": "Steep",
@@ -395,6 +399,7 @@
       "wood": "Timber lap",
       "woodUpright": "Upright boards",
       "fibre": "Fibre cement",
+      "plank": "Painted planks",
       "stone": "Stone",
       "concrete": "Bare concrete"
     },

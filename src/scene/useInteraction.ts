@@ -294,6 +294,7 @@ export function useInteraction({
               open: tool.open,
               garage: tool.garage,
               height: tool.height,
+              double: tool.double,
             })
           }
         }

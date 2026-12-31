@@ -128,6 +128,7 @@ const ALSO: Partial<Record<FixtureKind, string>> = {
   balconyWood: 'ระเบียงไม้ ระแนงไม้ เฉลียง slatted deck',
   canopy: 'กันสาด ชายคา หลังคายื่น awning',
   veranda: 'ระเบียงไม้ ชานบ้าน ศาลา terrace deck porch',
+  porch: 'ระเบียงหน้าบ้าน เฉลียง ชานบ้าน กันสาดเมทัลชีท porch terrace lean-to',
   skylight: 'หน้าต่างหลังคา สกายไลท์ roof window',
   chimney: 'ปล่องควัน ปล่องเตา flue stack',
   floorVoid: 'ช่องพื้น เจาะพื้น โถงสูง void hole',

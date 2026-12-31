@@ -1,5 +1,5 @@
 import type { FixtureKind } from '../drawing/types'
-import { counterSink, cushionsAlong, firewoodStack, framesAlong, kitchenRun, lampsAlong, roundPair, seatsAlong, solarGrid, spread, stoneRun, stoolsAlong, tatamiMats, verandaPosts } from '../drawing/fixtures'
+import { counterSink, cushionsAlong, firewoodStack, framesAlong, kitchenRun, lampsAlong, roundPair, seatsAlong, solarGrid, spread, stoneRun, stoolsAlong, tatamiMats, verandaPosts, porchRails } from '../drawing/fixtures'
 import { stairPlan } from '../drawing/stairs'
 
 /**
@@ -406,6 +406,19 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
           ))}
           {spread(verandaPosts(w), w - 0.12 + (w - 0.12) / (verandaPosts(w) - 1)).map((at) => (
             <rect key={at} x={at - 0.06} y={y + d - 0.16} width={0.12} height={0.12} fill={ink} />
+          ))}
+        </>
+      )
+
+    case 'porch':
+      return (
+        <>
+          <rect x={x} y={y} width={w} height={d} {...body} />
+          {porchRails(w).map(([at, long]) => (
+            <rect key={at} x={at - long / 2} y={y + d - 0.12} width={long} height={0.05} {...thin} />
+          ))}
+          {[-1, 1].map((side) => (
+            <rect key={side} x={side * (w / 2 - 0.05) - 0.05} y={y + d - 0.15} width={0.1} height={0.1} fill={ink} />
           ))}
         </>
       )

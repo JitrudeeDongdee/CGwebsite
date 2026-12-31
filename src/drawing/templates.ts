@@ -10,7 +10,7 @@ import type {
   WallFinish,
 } from './types'
 import { fixtureSpec } from './fixtures'
-import { JAPANESE, TIMBER_LOFT, TROPICAL, type HouseFinish } from './houseStyle'
+import { JAPANESE, SMALL_PORCH, TIMBER_LOFT, TROPICAL, type HouseFinish } from './houseStyle'
 import { distanceToSegment } from './geometry'
 
 export interface PlanTemplate {
@@ -64,6 +64,8 @@ interface OpeningSpec {
   raked?: boolean
   /** A timber leaf, whatever the frames are. */
   timber?: boolean
+  /** A pair of glazed leaves. */
+  double?: boolean
   /** A hole with nothing in it. */
   open?: boolean
 }
@@ -261,6 +263,7 @@ function buildFromSpec({
       ...(spec.sill !== undefined ? { sill: spec.sill } : {}),
       ...(spec.raked ? { raked: true } : {}),
       ...(spec.timber ? { timber: true } : {}),
+      ...(spec.double ? { double: true } : {}),
       ...(spec.open ? { open: true } : {}),
     })
   })
@@ -1120,5 +1123,80 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { x: 3, y: 6, nameKey: 'rooms.bathroom' },
         ],
       }),
+  },
+  {
+    /**
+     * After a photo the owner sent of a small house seen from the front only.
+     * The width is scaled off its door; the depth, the other sides and the
+     * rooms are our own.
+     */
+    id: 'small-porch-4x6',
+    nameKey: 'templates.smallPorch',
+    width: 4.3,
+    depth: 6,
+    expectedRooms: 3,
+    expectedOpenings: 7,
+    finish: { ...SMALL_PORCH, raise: 'none', curtains: false, yard: 'lawn' },
+    build: () => {
+      const finish = { color: '#F4F1EA', lowerColor: '#A9B7C7' }
+      return buildFromSpec({
+        width: 4.3,
+        depth: 6,
+        partitions: [
+          [0, 2.9, 4.3, 2.9], // living room from the back
+          [1.5, 0, 1.5, 2.9], // bathroom from the bedroom
+        ],
+        openings: [
+          { x: 0.95, y: 6, width: 1.2, kind: 'door', double: true, height: 2.05 },
+          { x: 1.92, y: 6, width: 0.52, kind: 'window', sill: 0.2, height: 2.05, timber: true },
+          { x: 0, y: 1.5, width: 0.5, kind: 'window', sill: 1.4, height: 2.05 }, // bathroom
+          { x: 3.1, y: 0, width: 1, kind: 'window' }, // bedroom
+          { x: 4.3, y: 5.2, width: 1, kind: 'window' }, // living room
+          { x: 1.05, y: 2.9, width: 0.7, kind: 'door' },
+          { x: 1.97, y: 2.9, width: 0.8, kind: 'door' },
+        ],
+        finishes: [
+          { x: 3, y: 6, finish },
+          { x: 0.5, y: 0, finish },
+          { x: 3, y: 0, finish },
+          { x: 0, y: 1, finish },
+          { x: 0, y: 4, finish },
+          { x: 4.3, y: 1, finish },
+          { x: 4.3, y: 4, finish },
+        ],
+        furniture: [
+          // Living room, with a short kitchen run in its back corner.
+          { kind: 'sofa', x: 3.2, y: 5.42, rotation: Math.PI, width: 1.7 },
+          { kind: 'coffeeTable', x: 2.8, y: 4.5, width: 0.8, depth: 0.45 },
+          { kind: 'tv', x: 0.32, y: 4.05, rotation: -Math.PI / 2, width: 1.2 },
+          { kind: 'fridge', x: 3.1, y: 3.29 },
+          { kind: 'kitchen', x: 3.89, y: 3.73, rotation: Math.PI / 2, width: 1.5 },
+          // Bedroom.
+          { kind: 'bedDouble', x: 3.18, y: 0.93, rotation: Math.PI / 2 },
+          { kind: 'nightstand', x: 3.98, y: 1.97, rotation: Math.PI / 2 },
+          { kind: 'wardrobe', x: 3.05, y: 2.53, rotation: Math.PI, width: 1.2 },
+          // Bathroom.
+          { kind: 'shower', x: 0.58, y: 0.58, rotation: -Math.PI / 2 },
+          { kind: 'toilet', x: 0.47, y: 1.5, rotation: -Math.PI / 2 },
+          { kind: 'sink', x: 0.34, y: 2.25, rotation: -Math.PI / 2 },
+          // The front.
+          { kind: 'porch', x: 2.15, y: 6.95, width: 4.4, depth: 1.7 },
+          { kind: 'deckChair', x: 3.45, y: 6.85, rotation: -0.2 },
+          { kind: 'plantPot', x: 2.45, y: 6.45, width: 0.4, depth: 0.4 },
+          { kind: 'steppingStones', x: 0.95, y: 9.35, width: 1.1, depth: 3 },
+          { kind: 'shrub', x: 2.5, y: 8.25, width: 0.7, depth: 0.7 },
+          { kind: 'shrub', x: 3.5, y: 8.3, width: 0.8, depth: 0.8 },
+          { kind: 'grassClump', x: 4.35, y: 8.3, width: 0.7, depth: 0.7 },
+          { kind: 'shrub', x: -0.8, y: 5.2, width: 0.7, depth: 0.7 },
+          { kind: 'tree', x: -2.6, y: -2.6, width: 3.4, depth: 3.4 },
+          { kind: 'tree', x: 4.8, y: -4.2, width: 2.6, depth: 2.6 },
+        ],
+        labels: [
+          { x: 2.1, y: 4, nameKey: 'rooms.living' },
+          { x: 2, y: 2.2, nameKey: 'rooms.bedroom' },
+          { x: 1.1, y: 1.8, nameKey: 'rooms.bathroom' },
+        ],
+      })
+    },
   },
 ]

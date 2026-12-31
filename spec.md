@@ -1948,6 +1948,15 @@ The fourth sample house. The owner sent three pictures of another company's plan
 ## Prices on the plan cards (2026-12-28)
 - Each card in the plan gallery shows the house's estimate with nothing in it (`estimateHouse` in `pricing/house.ts`), at the grade the price menu is on, so card and menu agree. Still the placeholder rates.
 
+## Small house with a porch, from one photo (2026-12-31)
+The fifth sample house and the first of one storey, after a photo the owner sent of a house seen from the front only.
+- **`small-porch-4x6`**: 4.3 x 6 m, 25.8 m2, 1 bedroom, 1 bathroom, 2 people. The width is scaled off the door; the depth, the back, the sides and the rooms are our own.
+- **New for every house**: roof pitch `slight` (6 degrees), wall finish `plank` (smooth painted boards, drawn in code), piece `porch` (menu "house"; the way in is
+  `porchRails`, left of the middle), door flag `double` (two leaves in frosted glass, 120 cm in the menu). A `shed` roof has a strip of its metal over the white boards.
+- **Two-colour walls**: `WallFinish.lowerColor` colours the outside up to `DADO_HEIGHT` (1.2 m). Only a sample sets it; painting that wall another colour removes it, and undo brings it back.
+- `timber` on a window gives it a timber frame.
+- No product page yet: the owner has not been asked for a price. Porch, door and roof are not in the estimate beyond the usual rates.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.

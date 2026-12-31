@@ -20,6 +20,8 @@ export type SurfacePattern =
   /** The same boards standing up. */
   | 'woodUpright'
   | 'fibre'
+  /** Smooth painted boards lying flat, each lapped over the one below. */
+  | 'plank'
   | 'stone'
   | 'concrete'
   | 'roofTile'
@@ -49,6 +51,7 @@ export const PATTERN_SPEC: Record<SurfacePattern, PatternSpec> = {
   woodLap: { tileU: 1.2, tileV: 0.6, bump: 0.016, roughness: 0.7, metalness: 0 },
   woodUpright: { tileU: 0.6, tileV: 1.2, bump: 0.016, roughness: 0.7, metalness: 0 },
   fibre: { tileU: 0.6, tileV: 1.2, bump: 0.012, roughness: 0.75, metalness: 0 },
+  plank: { tileU: 2.4, tileV: 0.8, bump: 0.014, roughness: 0.75, metalness: 0 },
   stone: { tileU: 1, tileV: 1, bump: 0.03, roughness: 0.95, metalness: 0 },
   concrete: { tileU: 1.2, tileV: 1.2, bump: 0.008, roughness: 0.85, metalness: 0.05 },
   roofTile: { tileU: 0.5, tileV: 0.5, bump: 0.035, roughness: 0.85, metalness: 0 },
@@ -71,6 +74,7 @@ export const WALL_MATERIALS = [
   'wood',
   'woodUpright',
   'fibre',
+  'plank',
   'stone',
   'concrete',
 ] as const
@@ -95,6 +99,7 @@ export const WALL_FINISH: Record<WallMaterial, Finish> = {
   wood: { pattern: 'woodLap', defaultColor: '#B08152' },
   woodUpright: { pattern: 'woodUpright', defaultColor: '#B08152' },
   fibre: { pattern: 'fibre', defaultColor: '#DED8CC' },
+  plank: { pattern: 'plank', defaultColor: '#F4F1EA' },
   stone: { pattern: 'stone', defaultColor: '#9A958C' },
   concrete: { pattern: 'concrete', defaultColor: '#A3A19C' },
 }

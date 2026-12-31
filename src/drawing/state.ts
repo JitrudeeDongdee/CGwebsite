@@ -285,6 +285,7 @@ export function addOpening(
     ...(flags?.sill !== undefined ? { sill: flags.sill } : {}),
     ...(flags?.raked ? { raked: true } : {}),
     ...(flags?.timber ? { timber: true } : {}),
+    ...(flags?.double ? { double: true } : {}),
   }
   return { ...state, openings: [...state.openings, opening] }
 }
@@ -298,6 +299,13 @@ export function deleteOpening(state: DrawingState, openingId: string): DrawingSt
  * Paints one wall. A patch, not a replacement, so brushing the outside does
  * not wipe the colour someone chose for the room behind it.
  */
+export function repainted(now: WallFinish | undefined, patch: WallFinish): WallFinish {
+  const next = { ...now, ...patch }
+  // A new colour outside covers the band along the foot too.
+  if (patch.color && !patch.lowerColor) delete next.lowerColor
+  return next
+}
+
 export function setWallFinish(
   state: DrawingState,
   wallId: string,
@@ -306,7 +314,7 @@ export function setWallFinish(
   return {
     ...state,
     walls: state.walls.map((wall) =>
-      wall.id === wallId ? { ...wall, finish: { ...wall.finish, ...patch } } : wall,
+      wall.id === wallId ? { ...wall, finish: repainted(wall.finish, patch) } : wall,
     ),
   }
 }

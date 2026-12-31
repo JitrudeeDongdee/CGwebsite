@@ -224,6 +224,13 @@ function Openings({
                 `M ${from.x + normal.x * o} ${from.y + normal.y * o} L ${to.x + normal.x * o} ${to.y + normal.y * o}`,
             )
             .join(' ')
+        } else if (opening.double) {
+          symbol = ([[from, 1], [to, -1]] as const)
+            .map(([hinge, way]) => {
+              const end = { x: hinge.x + normal.x * half, y: hinge.y + normal.y * half }
+              return `M ${hinge.x} ${hinge.y} L ${end.x} ${end.y} M ${center.x} ${center.y} A ${half} ${half} 0 0 ${way > 0 ? 0 : 1} ${end.x} ${end.y}`
+            })
+            .join(' ')
         } else if (opening.kind === 'door') {
           const hinge = from
           const leafEnd = { x: hinge.x + normal.x * width, y: hinge.y + normal.y * width }

@@ -213,7 +213,7 @@ export function MaterialPreview({
     <svg width="100%" height="100%" viewBox={`0 0 ${S} ${S}`} aria-hidden>
       <rect width={S} height={S} fill={color} />
       {pattern === 'brick' && <Brick color={color} />}
-      {pattern === 'woodLap' && <Lap color={color} />}
+      {(pattern === 'woodLap' || pattern === 'plank') && <Lap color={color} />}
       {pattern === 'woodUpright' && <Lap color={color} vertical />}
       {pattern === 'fibre' && <Lap color={color} vertical />}
       {pattern === 'stone' && <Stone color={color} />}

@@ -35,7 +35,7 @@ export function hipParts(
   if (!upright) return null
 
   const over = fixtures
-    .filter((f) => isBalcony(f.kind) && f.kind !== 'canopy' && f.kind !== 'veranda' && f.depth > SHELTERED && !(below && pointInPolygon(f, below)))
+    .filter((f) => isBalcony(f.kind) && f.kind !== 'canopy' && f.kind !== 'veranda' && f.kind !== 'porch' && f.depth > SHELTERED && !(below && pointInPolygon(f, below)))
     .map((f): RoofBounds => {
       const turned = Math.abs(Math.sin(f.rotation)) > 0.7
       const [w, d] = turned ? [f.depth / 2, f.width / 2] : [f.width / 2, f.depth / 2]
