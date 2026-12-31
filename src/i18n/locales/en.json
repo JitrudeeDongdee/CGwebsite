@@ -178,6 +178,9 @@
   },
   "tools": {
     "title": "Tools",
+    "drag": "What a drag does",
+    "turn": "Turn round the house",
+    "slide": "Slide the picture (or arrow keys / WASD)",
     "select": "Move (creates nothing)",
     "draw": "Draw walls",
     "fit": "Fit to view",
@@ -353,6 +356,7 @@
     "cancel": "Cancel"
   },
   "interact": {
+    "slide": "Drag to slide the picture · press the turn button to turn the house again",
     "pet": "Pet the dog",
     "dogStop": "Call it to stop",
     "dogRun": "Let it run",
