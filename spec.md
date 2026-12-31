@@ -1921,6 +1921,7 @@ The fourth sample house. The owner sent three pictures of another company's plan
   does and `Cutaway` gives both the same answer, so there is always one or the other. Edges take no presses. "ถอดหลังคา" from outside is unchanged.
 - **"ตกแต่ง" starts from the room**: furniture opens on its pieces and "ผนัง/สี" gains "ทั้งห้องนี้", which paints that room's side only.
   Placing something for the garden or roof, or changing the roof, goes back outside.
+- On narrow screens the rooms are one swipeable line with ชั้น 1 / ชั้น 2 buttons in front (2026-12-31): the line holds one storey, and a storey button goes to its first room.
 - Rooms are named by the plan's labels (`ui/houseRooms.ts`), so a new sample needs one on every room; without it the button reads "ห้อง 3".
 - Not built: standing in the room at eye level.
 

@@ -616,6 +616,7 @@
     "title": "Look from",
     "outside": "Outside",
     "inside": "Inside",
+    "storey": "Storey",
     "pick": "Choose a room",
     "room": "Room {{n}}",
     "paint": "Click the wall to paint"
