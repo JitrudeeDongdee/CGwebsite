@@ -1841,6 +1841,8 @@ The second sample house, after two pictures the owner sent (a front photo, and a
   was given, so it is scaled off the front door. The sheet's rear view and floor plan disagree about the back; the rear view was followed.
 - **Bathroom downstairs (2026-12-31, the owner's ask)**: the bathroom and laundry are one room of the same size as before, zoned after a plan the owner sent (the idea only): two
   basins against a low wall with an open shower behind it, the bath under the window, the toilet in its own corner room, the washing machine by the door. The product page still has the old estimate.
+- **Bathroom upstairs**: the same order in 3.6 x 2.4 m, no laundry: door, toilet's own room, basins on the low wall with the shower behind, bath across from it. One window more, so the estimate
+  is 3,059,210; the product page still says 3,053,210.
 - **New pieces**, in the menus too: `vanityScreen` (two basins and the low wall) and `showerOpen` (no glass). A new kind of shower or bath also goes in `planFacts` and `houseRooms`.
 - **`frosted`** on an opening, for wet rooms: a glass door in a slim metal frame (in the doors menu), or a window with frosted glass and no curtain.
 - **Not copied**: the company sign in the photo. The photo looks like another company's, so do not use it as a product cover without the owner's word.
