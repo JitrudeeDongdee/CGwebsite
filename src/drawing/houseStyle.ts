@@ -107,6 +107,20 @@ export const TROPICAL: HouseFinish = {
   frame: 'black',
 }
 
+/** After a photo of the owner's: white planks under a red metal roof that hardly slopes. */
+export const SMALL_PORCH: HouseFinish = {
+  roof: 'shed',
+  pitch: 'slight',
+  eaves: 'deep',
+  roofMaterial: 'metal',
+  roofColor: '#8E3038',
+  wall: 'plank',
+  wallColor: '#F4F1EA',
+  gableWall: undefined,
+  gableColor: undefined,
+  frame: 'white',
+}
+
 export interface HouseStyle {
   id: string
   /** i18n key: `building3d.styles.<id>`. */

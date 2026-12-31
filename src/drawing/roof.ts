@@ -17,7 +17,7 @@ export const FASCIA_DEPTH = 0.2
  */
 export const KNEE_HEIGHT = 0.3
 
-export const ROOF_PITCHES = ['low', 'medium', 'steep', 'alpine'] as const
+export const ROOF_PITCHES = ['slight', 'low', 'medium', 'steep', 'alpine'] as const
 export type RoofPitch = (typeof ROOF_PITCHES)[number]
 
 /**
@@ -30,6 +30,7 @@ export type RoofPitch = (typeof ROOF_PITCHES)[number]
  * silhouette — a Nordic gable above all — is unbuildable that way.
  */
 export const PITCH_DEGREES: Record<RoofPitch, number> = {
+  slight: 6,
   low: 15,
   medium: 25,
   steep: 38,

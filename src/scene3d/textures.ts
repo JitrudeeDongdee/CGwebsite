@@ -206,6 +206,24 @@ function fibre(): HTMLCanvasElement {
   return el
 }
 
+/** Smooth fibre-cement boards 20 cm deep, shadowed under each lap. */
+function plank(): HTMLCanvasElement {
+  const { el, ctx } = surface()
+  fill(ctx, 246)
+  const h = UNIT / 4
+  for (let i = 0; i < 4; i++) {
+    const shade = ctx.createLinearGradient(0, i * h, 0, (i + 1) * h)
+    shade.addColorStop(0, 'rgba(0,0,0,0.42)')
+    shade.addColorStop(0.05, 'rgba(0,0,0,0.12)')
+    shade.addColorStop(0.12, 'rgba(0,0,0,0.02)')
+    shade.addColorStop(1, 'rgba(255,255,255,0.12)')
+    ctx.fillStyle = shade
+    ctx.fillRect(0, i * h, UNIT, h)
+  }
+  grain(ctx, 0.03, 47)
+  return el
+}
+
 /** Coursed split stone: staggered blocks with a deep joint. */
 function stone(): HTMLCanvasElement {
   const { el, ctx } = surface()
@@ -465,6 +483,7 @@ const DRAW: Record<SurfacePattern, () => HTMLCanvasElement> = {
   brick,
   woodLap,
   fibre,
+  plank,
   stone,
   concrete,
   roofTile,

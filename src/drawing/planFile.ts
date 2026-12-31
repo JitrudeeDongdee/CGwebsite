@@ -114,11 +114,12 @@ function validateWalls(raw: unknown, nodes: Record<string, DrawNode>): DrawWall[
     if (num(value.thickness)) wall.thickness = value.thickness
     // Paint was being dropped, so a downloaded plan came back unpainted.
     if (isObject(value.finish)) {
-      const { material, color, insideColor } = value.finish
+      const { material, color, insideColor, lowerColor } = value.finish
       wall.finish = {
         ...(typeof material === 'string' ? { material } : {}),
         ...(typeof color === 'string' ? { color } : {}),
         ...(typeof insideColor === 'string' ? { insideColor } : {}),
+        ...(typeof lowerColor === 'string' ? { lowerColor } : {}),
       }
     }
     return wall
@@ -159,6 +160,7 @@ function validateOpenings(raw: unknown): DrawOpening[] {
         ...(num(value.sill) && value.sill >= 0 ? { sill: value.sill } : {}),
         ...(value.raked === true ? { raked: true } : {}),
         ...(value.timber === true ? { timber: true } : {}),
+        ...(value.double === true ? { double: true } : {}),
       })
     }
   })

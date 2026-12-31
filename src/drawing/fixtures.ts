@@ -119,6 +119,7 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'balconyRail', labelKey: 'fixtures.balconyRail', width: 3, depth: 1.5, solid: false, group: 'structure' },
   { kind: 'canopy', labelKey: 'fixtures.canopy', width: 4, depth: 0.8, solid: false, group: 'structure' },
   { kind: 'veranda', labelKey: 'fixtures.veranda', width: 5, depth: 2.6, solid: false, group: 'structure' },
+  { kind: 'porch', labelKey: 'fixtures.porch', width: 4.4, depth: 1.7, solid: false, group: 'structure' },
   { kind: 'skylight', labelKey: 'fixtures.skylight', width: 0.8, depth: 0.7, solid: false, group: 'structure' },
   { kind: 'chimney', labelKey: 'fixtures.chimney', width: 0.55, depth: 0.55, solid: false, group: 'structure' },
   // 0.9 m wide with a 25 cm going, 16 risers to the next floor.
@@ -131,7 +132,7 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
 
 /** Part of the house rather than something standing in it. */
 export function isBalcony(kind: FixtureKind): boolean {
-  return ['balcony', 'balconyFrame', 'balconyWood', 'balconyRail', 'canopy', 'veranda'].includes(kind)
+  return ['balcony', 'balconyFrame', 'balconyWood', 'balconyRail', 'canopy', 'veranda', 'porch'].includes(kind)
 }
 
 /** Chairs down each side of a dining table, and stools at an island. */
@@ -193,6 +194,13 @@ export function firewoodStack(width: number) {
 
 /** Posts along the front of a veranda, one at each end. */
 export const verandaPosts = (width: number) => Math.max(2, Math.round(width / 3) + 1)
+
+/** The railing either side of the way in, from the middle of a porch: [middle, length]. */
+export function porchRails(width: number): [number, number][] {
+  const [from, to] = [-width * 0.28 - 0.65, -width * 0.28 + 0.65]
+  const edge = width / 2 - 0.1
+  return ([[-edge, from], [to, edge]] as const).filter(([a, b]) => b - a > 0.15).map(([a, b]) => [(a + b) / 2, b - a])
+}
 
 /** Slabs laid across a path, 60 cm apart: a stride. */
 export function stoneRun(depth: number): { count: number; pitch: number; slab: number } {

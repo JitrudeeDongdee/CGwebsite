@@ -528,6 +528,14 @@ function Roof({
     [bounds, shape, pitch, eaves, overhang, notch, parts, holes, loft],
   )
 
+  // The metal turned down over the top of the boards, all round a lean-to.
+  const capped = shape === 'shed' && overhang > 0.05
+  const cap = useMemo(() => {
+    if (!capped) return null
+    const { fascia, fasciaUvs } = roofMesh(bounds, shape, pitch, eaves + 0.005, overhang + 0.015, { fascia: 0.09 })
+    return { fascia, fasciaUvs }
+  }, [capped, bounds, shape, pitch, eaves, overhang])
+
   const roofPattern = ROOF_FINISH[material].pattern
   const wallPattern = WALL_FINISH[wall].pattern
 
@@ -535,6 +543,8 @@ function Roof({
   // The fascia takes the painted trim, which carries no pattern, so its UVs
   // are scaled against 'paint' only to keep one code path.
   const fascia = useRoofGeometry(mesh.fascia, mesh.fasciaUvs, 'paint')
+  const capping = useRoofGeometry(cap?.fascia ?? [], cap?.fasciaUvs ?? [], 'paint')
+  const capColour = useSolid({ color, roughness: 0.45, metalness: 0.3 }, { side: THREE.DoubleSide })
   const gables = useRoofGeometry(mesh.gables, mesh.gableUvs, wallPattern)
 
   const roofing = useShared(roofPattern, color, THREE.DoubleSide)
@@ -549,6 +559,7 @@ function Roof({
       {/* Lined underneath: from below, bare tiles made the eaves a black hole. */}
       {shape !== 'flat' && <mesh geometry={surface} material={loft || eavesColor ? boards : pale} position={[0, -0.03, 0]} />}
       <mesh geometry={fascia} material={trim} castShadow receiveShadow />
+      {capped && <mesh geometry={capping} material={capColour} castShadow />}
       {!loft && mesh.gables.length > 0 && <mesh geometry={gables} material={gableSkin} castShadow />}
     </>
   )
@@ -1415,7 +1426,7 @@ export function Scene3D({
   const covered = useMemo(
     () =>
       (site ?? [])
-        .filter((f) => ['pool', 'patio', 'deck', 'steppingStones', 'hedge', 'planterBed', 'veranda'].includes(f.kind))
+        .filter((f) => ['pool', 'patio', 'deck', 'steppingStones', 'hedge', 'planterBed', 'veranda', 'porch'].includes(f.kind))
         .map((f) => {
           const c = Math.abs(Math.cos(f.rotation))
           const s = Math.abs(Math.sin(f.rotation))

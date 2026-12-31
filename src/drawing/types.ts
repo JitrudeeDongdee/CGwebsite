@@ -22,6 +22,8 @@ export interface WallFinish {
   color?: string
   /** The room side, painted separately from the elevation. */
   insideColor?: string
+  /** The foot of the outside face, to `DADO_HEIGHT`, where a wall is two colours. */
+  lowerColor?: string
 }
 
 export interface DrawWall {
@@ -70,6 +72,8 @@ export interface DrawOpening {
    * A pass-through, or an opening between two rooms.
    */
   open?: boolean
+  /** A pair of hinged leaves glazed in frosted panes. */
+  double?: boolean
   /** A garage door: one wide panelled leaf that lifts. */
   garage?: boolean
   /** Head height above the floor, where it is not the standard one. */
@@ -85,7 +89,7 @@ export interface DrawOpening {
 /** Everything about an opening beyond its kind, width and place. */
 export type OpeningFlags = Pick<
   DrawOpening,
-  'tall' | 'sliding' | 'fullWall' | 'open' | 'garage' | 'height' | 'sill' | 'raked' | 'timber'
+  'tall' | 'sliding' | 'fullWall' | 'open' | 'garage' | 'height' | 'sill' | 'raked' | 'timber' | 'double'
 >
 
 export type FixtureKind =
@@ -105,6 +109,8 @@ export type FixtureKind =
   | 'canopy'
   /** A timber deck under a lean-to roof on posts, against a wall. */
   | 'veranda'
+  /** A slab under a metal lean-to on two posts, with a low railing. */
+  | 'porch'
   /** Let into the roof. */
   | 'skylight'
   /** Stands up through the roof. */

@@ -2,7 +2,7 @@ import type { DrawingState, DrawOpening, DrawWall, WallFinish } from './types'
 import { outlineOf } from './crossRoof'
 import { distance } from './geometry'
 import { resolveOpening } from './openings'
-import { syncStructuralColumns } from './state'
+import { repainted, syncStructuralColumns } from './state'
 import { middleOfPlan, outwardOf } from './building3d'
 
 /** Changing what is already built, as the 3D view does it. */
@@ -148,7 +148,7 @@ export function paintWalls(state: DrawingState, ids: readonly string[], patch: W
   return {
     ...state,
     walls: state.walls.map((wall) =>
-      wanted.has(wall.id) ? { ...wall, finish: { ...wall.finish, ...patch } } : wall,
+      wanted.has(wall.id) ? { ...wall, finish: repainted(wall.finish, patch) } : wall,
     ),
   }
 }

@@ -2,7 +2,7 @@ import * as THREE from 'three'
 import type { DrawFixture } from '../drawing/types'
 import type { SurfacePattern } from '../drawing/materials'
 import { LEVEL_HEIGHT, PARAPET_HEIGHT, WALL_HEIGHT } from '../drawing/building3d'
-import { spread, verandaPosts } from '../drawing/fixtures'
+import { porchRails, spread, verandaPosts } from '../drawing/fixtures'
 import { TRIM_SURFACE } from '../drawing/materials'
 import { usePlaneGeometry, useShared, useSolid } from './Surfaces'
 import { Downlights, type Downlight } from './Downlights'
@@ -267,6 +267,60 @@ function Veranda({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
   )
 }
 
+/** A concrete slab, two white posts, a low railing and a metal lean-to. */
+function Porch({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
+  const { width: w, depth: d } = fixture
+  const floor = useShared('concrete', '#C9C6BF')
+  const white = useSolid(TRIM_SURFACE)
+  const metal = useShared('roofMetal', look.roofing?.color ?? '#8E3038', THREE.DoubleSide)
+  const [high, low] = [2.62, 2.42]
+  const out = d + 0.25
+  const slope = Math.atan2(high - low, out)
+  const long = Math.hypot(out, high - low)
+  const over = w + 0.5
+  const roof = usePlaneGeometry(over, long, 'roofMetal')
+  const front = d / 2 - 0.1
+  return (
+    <>
+      <Slab size={[w, 0.13, d]} at={[0, -0.035, 0]} material={floor} />
+      {[-1, 1].map((side) => (
+        <Slab key={side} size={[0.1, low, 0.1]} at={[side * (w / 2 - 0.05), low / 2, front]} material={white} />
+      ))}
+      {porchRails(w).map(([at, length]) => (
+        <group key={at} position={[at, 0, front]}>
+          {[0.14, 0.62].map((y) => (
+            <Slab key={y} size={[length, 0.045, 0.045]} at={[0, y, 0]} material={white} />
+          ))}
+          {spread(Math.max(2, Math.round(length / 0.13)), length).map((x) => (
+            <Slab key={x} size={[0.028, 0.48, 0.028]} at={[x, 0.38, 0]} material={white} />
+          ))}
+          {[-1, 1].map((side) => (
+            <Slab key={side} size={[0.05, 0.66, 0.05]} at={[side * (length / 2 - 0.025), 0.33, 0]} material={white} />
+          ))}
+        </group>
+      ))}
+      {look.roofed && (
+        <>
+          <mesh
+            geometry={roof}
+            material={metal}
+            position={[0, (high + low) / 2 + 0.05, -d / 2 + out / 2]}
+            rotation={[-Math.PI / 2 + slope, 0, 0]}
+            castShadow
+            receiveShadow
+          />
+          <Slab size={[over, 0.17, 0.05]} at={[0, low - 0.05, -d / 2 + out - 0.03]} material={white} />
+          {[-1, 1].map((side) => (
+            <group key={side} position={[side * (over / 2 - 0.025), (high + low) / 2 - 0.05, -d / 2 + out / 2]} rotation={[slope, 0, 0]}>
+              <Slab size={[0.05, 0.14, long]} at={[0, 0, 0]} material={white} />
+            </group>
+          ))}
+        </>
+      )}
+    </>
+  )
+}
+
 /** Whatever hangs on the outside of the house. */
 export function Attached(props: { fixture: DrawFixture; covered: boolean; look: ShellLook }) {
   switch (props.fixture.kind) {
@@ -279,6 +333,8 @@ export function Attached(props: { fixture: DrawFixture; covered: boolean; look: 
       return props.look.roofed ? <Canopy {...props} /> : null
     case 'veranda':
       return <Veranda {...props} />
+    case 'porch':
+      return <Porch {...props} />
     default:
       return <Balcony {...props} framed={props.fixture.kind === 'balconyFrame'} />
   }

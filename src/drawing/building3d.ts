@@ -5,6 +5,7 @@ import { distance, distanceToSegment } from './geometry'
 import { pointInPolygon } from './rooms'
 import { resolveOpening } from './openings'
 import { KNEE_HEIGHT, gableRise, ridgeRunsAlongX, type RoofPitch, type RoofShape } from './roof'
+import { TRIM_SURFACE } from './materials'
 import { EXTERIOR_WALL_THICKNESS, INTERIOR_WALL_THICKNESS } from './wallOutline'
 
 /** Storey and opening heights in metres, typical for a house built here. */
@@ -16,6 +17,8 @@ export const SLAB_THICKNESS = 0.25
 export const PARAPET_HEIGHT = 0.6
 export const LEVEL_HEIGHT = WALL_HEIGHT + SLAB_THICKNESS
 export const DOOR_HEIGHT = 2.0
+/** Top of the band along the foot of a two-colour wall. */
+export const DADO_HEIGHT = 1.2
 export const WINDOW_SILL = 0.9
 export const WINDOW_HEIGHT = 1.2
 /** Plinth at the foot of the exterior walls: the edge of the floor slab. */
@@ -78,6 +81,7 @@ export interface OpeningUnit {
   /** In the end wall of a loft, which is gable from just above the floor. */
   loft?: boolean
   timber?: boolean
+  double?: boolean
   outward?: { x: number; z: number }
   exterior?: boolean
 }
@@ -278,7 +282,11 @@ export function buildBuilding3D(
         .sort((one, two) => one.start - two.start)
 
       const push = (id: string, span: Span) => {
-        const box = boxFor(`${id}-L${level}`, span)
+        const lower = exterior ? wall.finish?.lowerColor : undefined
+        const dado = lower ? Math.min(span.top, Math.max(span.bottom, base + DADO_HEIGHT)) : span.bottom
+        const foot = lower ? boxFor(`${id}-foot-L${level}`, { ...span, top: dado }) : null
+        if (foot) walls.push({ ...foot, finish: { ...wall.finish, color: lower } })
+        const box = boxFor(`${id}-L${level}`, { ...span, bottom: dado })
         if (box) walls.push(box)
       }
 
@@ -352,6 +360,7 @@ export function buildBuilding3D(
             raked: opening.raked,
             loft: isGableEnd || undefined,
             timber: opening.timber,
+            double: opening.double,
             x: hole.x,
             y: hole.y,
             z: hole.z,
@@ -455,19 +464,28 @@ export function buildBuilding3D(
       // Up past the floor band where that is cladding too.
       const cornerHeight = inRoof ? KNEE_HEIGHT : loft && level === storeys - 2 ? LEVEL_HEIGHT : WALL_HEIGHT
       const side = (meeting[0].thickness ?? EXTERIOR_WALL_THICKNESS) - 0.004
-      walls.push({
-        id: `corner-${node.id}-L${level}`,
+      const finish = meeting[0].finish
+      const dado = finish?.lowerColor ? Math.min(DADO_HEIGHT, cornerHeight) : 0
+      const post = (id: string, from: number, to: number, finish?: WallFinish) => to > from && walls.push({
+        id: `corner-${node.id}-${id}L${level}`,
         x: node.x,
-        y: base + cornerHeight / 2,
+        y: base + (from + to) / 2,
         z: node.y,
         length: side,
-        height: cornerHeight,
+        height: to - from,
         thickness: side,
         angle: Math.atan2(away[0].z, away[0].x),
         outward: { x: x / reach, z: z / reach },
         exterior: true,
-        finish: meeting[0].finish,
+        finish,
       })
+      if (dado > 0) {
+        // The plinth stops short of the corner too, and it is not painted.
+        const plinth = level === 0 ? PLINTH_HEIGHT : 0
+        post('plinth-', 0, plinth, { material: 'paint', color: TRIM_SURFACE.color })
+        post('foot-', plinth, dado, { ...finish, color: finish?.lowerColor })
+      }
+      post('', dado, cornerHeight, finish)
     }
 
     // Columns the customer placed themselves stand free — a carport post, a

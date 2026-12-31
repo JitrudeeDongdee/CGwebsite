@@ -2,7 +2,7 @@ import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { DrawFixture } from '../drawing/types'
 import type { ThreeEvent } from '@react-three/fiber'
-import type { SurfacePattern, Surface } from '../drawing/materials'
+import { PATTERN_SPEC, type SurfacePattern, type Surface } from '../drawing/materials'
 import type { WallBox } from '../drawing/building3d'
 import { sharedMaterial, tilesAcross } from './textures'
 
@@ -109,6 +109,9 @@ export function PatternedBox({
       : [...sides, inner, material]
   }, [insideColor, box.outward, box.angle, material, inner, lid])
 
+  // Boards run on across the pieces a wall is cut into round its openings.
+  const rise = pattern === 'plank' ? (box.y - box.height / 2) / PATTERN_SPEC.plank.tileV : 0
+
   const geometry = useMemo(() => {
     const geom = new THREE.BoxGeometry(box.length, box.height, box.thickness)
     // A box's UVs run 0..1 on every face, so this is where its real size
@@ -123,10 +126,10 @@ export function PatternedBox({
     ]
     for (let i = 0; i < uv.count; i++) {
       const [u, v] = faces[Math.floor(i / 8)]
-      uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v)
+      uv.setXY(i, uv.getX(i) * u, uv.getY(i) * v + (i < 8 || i > 15 ? rise : 0))
     }
     return geom
-  }, [pattern, topPattern, box.length, box.height, box.thickness])
+  }, [pattern, topPattern, box.length, box.height, box.thickness, rise])
 
   useEffect(() => () => geometry.dispose(), [geometry])
 
