@@ -14,6 +14,31 @@ const SEED_PROJECTS = PROJECTS.filter((p) => kindOf(p) === 'project')
 const SEED_COMMUNITY = PROJECTS.filter((p) => kindOf(p) === 'community')
 
 /**
+ * The community rows the page was prerendered with, inlined into its HTML by
+ * `scripts/prerender.mjs` as `<script id="cg-community">`. Read synchronously so
+ * the CommunitySection paints at its real height on the FIRST client render —
+ * even when the boot snapshot (`boot/snapshot.ts`) loses its 3 s race under a
+ * slow network.
+ *
+ * Without it that path fell back to the bundled `SEED_COMMUNITY`, a DIFFERENT set
+ * from live (community is not category-filtered on `/home/:service`, so it always
+ * shows all of them). The Supabase fetch then swapped the real rows in and the
+ * section collapsed ~0.4 of the viewport — the whole CLS on `/home`, and the one
+ * thing that still measured 0.401 on prod after PR #92. Preview, where the
+ * snapshot wins the race, was already 0; prod lost the race under contention.
+ */
+function readInlineCommunity(): Project[] | null {
+  if (typeof document === 'undefined') return null
+  const el = document.getElementById('cg-community')
+  if (!el?.textContent) return null
+  try {
+    return JSON.parse(el.textContent) as Project[]
+  } catch {
+    return null
+  }
+}
+
+/**
  * Loads the catalog once for the whole app and hands it to pages **synchronously**,
  * so the listing/filtering code stays exactly as it was when the content was a
  * bundled array.
@@ -70,7 +95,9 @@ export function CatalogProvider({
   // `projects.ts` are already in the main chunk via `repository.ts`.
   const [products, setProducts] = useState<Product[]>(initial?.products ?? SEED_PRODUCTS)
   const [projects, setProjects] = useState<Project[]>(initial?.projects ?? SEED_PROJECTS)
-  const [community, setCommunity] = useState<Project[]>(initial?.community ?? SEED_COMMUNITY)
+  const [community, setCommunity] = useState<Project[]>(
+    () => initial?.community ?? readInlineCommunity() ?? SEED_COMMUNITY,
+  )
   // Never a blank/skeleton first frame now: `initial` (prerender) or the seed is
   // always present, so nothing is ever "loading" from the layout's point of view.
   const [loading, setLoading] = useState(false)
