@@ -1627,7 +1627,7 @@ stay put. Supersedes "the toolbar stands against the dock" above.
   are ignored. A reset button appears beside 2D/3D once anything has been moved.
 - A drag is state of that panel alone until release, so the plan and the 3D scene do not re-render.
 - The dock's expand button still gives the full-height column; it clears the dock's own position.
-- **Below 720px the menus stay docked as before**: the dock is most of the width there.
+- **Below 720px the menus stay docked**: the dock is most of the width there. Since 2026-12-31 it can be resized (see "The decorate menu can be resized on narrow screens").
 - **No menu leaves the drawing or covers another (2026-12-24)**: `src/ui/panelFit.ts`. A drag slides to the nearest
   free place, a resize stops 8px short of a neighbour, and `settlePanels` moves (or, with no gap large enough,
   shrinks) a panel whose own styles would put it on another: dock first, then gallery. Inline and re-derived each
@@ -2027,6 +2027,13 @@ Supersedes "steps are built from the doors" and "piers on a grid" (2026-11-13).
 - With a door picked, a press on a hinged door already there changes it and keeps its size and place (`changeDoor`), in 3D and on the plan. Sliding and garage doors are left alone.
 - Every door still costs the same in the estimate; there are no real prices per material.
 - Fixed: a frosted door placed on the plan came out as a plain one.
+
+## The decorate menu can be resized on narrow screens (2026-12-31)
+- Below 720px it is still docked at the bottom, but its top edge can be pulled; from 600px up also its left edge and that corner (`src/ui/DockFrame.tsx`). Arrow keys on the grip do
+  the same, a double-click puts the size back. No grips while it is folded or expanded.
+- `fit` keeps it, and the toolbar it pushes along, inside the drawing and off the view card. On a short phone that leaves little room to grow (6 px at 320x568).
+- Remembered in `cg:designer-dock-size`, apart for phones and 600-719px. The chosen size is kept and only what is shown is cut down, so it comes back when the window grows.
+- The starting size is cut down the same way: on short screens it used to cover the view card, or run off the top.
 
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.

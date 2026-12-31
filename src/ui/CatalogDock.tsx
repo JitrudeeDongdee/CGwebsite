@@ -9,6 +9,8 @@ import Stack from '@mui/material/Stack'
 import Switch from '@mui/material/Switch'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
+import useMediaQuery from '@mui/material/useMediaQuery'
+import type { Theme } from '@mui/material/styles'
 import StraightenIcon from '@mui/icons-material/Straighten'
 import SensorDoorIcon from '@mui/icons-material/SensorDoor'
 import YardIcon from '@mui/icons-material/Yard'
@@ -23,9 +25,10 @@ import OpenInFullIcon from '@mui/icons-material/OpenInFull'
 import CloseFullscreenIcon from '@mui/icons-material/CloseFullscreen'
 
 import { WALL_TYPES } from '../drawing/wallTypes'
+import { DockFrame } from './DockFrame'
 import { FloatingPanel } from './FloatingPanel'
 import { RailButton } from './RailButton'
-import { TOOLBAR } from './toolbarSpace'
+import { DOCK_STRIP, TOOLBAR } from './toolbarSpace'
 import type { FloatingLayout } from './useFloatingLayout'
 import { DOOR_PRESETS, OPENING_PRESETS, type OpeningPreset } from '../drawing/openings'
 import { DoorPicture } from './DoorPicture'
@@ -374,6 +377,9 @@ export function CatalogDock({
   const activeWallTypeId = tool.type === 'draw' ? tool.wallTypeId : null
 
   const side = open && big
+  const phone = useMediaQuery((theme: Theme) => theme.breakpoints.down('sm'), { noSsr: true })
+  /** Docked, open and not expanded: its edges can be pulled. */
+  const sizable = !layout && open && !big
 
   const fixtureSwatch = (spec: FixtureSpec) => (
     <Swatch
@@ -542,6 +548,7 @@ export function CatalogDock({
         borderRadius: 2,
         ...(layout && { minHeight: 0, borderRadius: 0, '[data-sized=true] &': { flexGrow: 1 } }),
         ...(layout && side && { flexGrow: 1 }),
+        ...(sizable && { pt: `${DOCK_STRIP}px`, pl: { sm: `${DOCK_STRIP}px` }, '[data-sized=true] &': { flex: '1 1 0', minHeight: 0 } }),
         ...(!layout && side && {
           alignSelf: 'stretch',
           width: { xs: '100%', sm: '33.333%' },
@@ -599,10 +606,10 @@ export function CatalogDock({
             // storey buttons.
             maxHeight: big || layout
               ? 'none'
-              : { xs: 'min(40vh, calc(100vh - 440px))', sm: 'min(56vh, 430px)' },
+              : { xs: `calc(min(40vh, 100vh - 440px) - ${DOCK_STRIP}px)`, sm: `calc(min(56vh, 430px) - ${DOCK_STRIP}px)` },
             overflowY: 'auto',
             p: 1.5,
-            '[data-sized=true] &': { width: 'auto', minWidth: 0, flexGrow: 1 },
+            '[data-sized=true] &': { width: 'auto', minWidth: 0, flexGrow: 1, maxHeight: 'none' },
           }}
         >
           <Stack direction="row" sx={{ alignItems: 'center', mb: 1 }}>
@@ -1051,7 +1058,9 @@ export function CatalogDock({
           {toolbar}
         </Box>
       )}
-      {dock}
+      <DockFrame band={phone ? 'phone' : 'beside'} sizable={sizable}>
+        {dock}
+      </DockFrame>
     </Box>
   )
 }
