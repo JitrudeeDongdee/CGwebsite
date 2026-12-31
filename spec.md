@@ -1970,6 +1970,13 @@ The owner liked `small-porch-4x6` and asked for two more like it. Both are our o
 - In the 2D plan, a room whose middle lies outside it (an L) is named at its label's point.
 - In a template, a partition's direction decides which way its doors open: write it the other way round to turn them.
 
+### Their product pages, and the sofa side table (2026-12-31, prepared, NOT live)
+- `scripts/add-small-porch-houses.mjs` adds the pages of all three houses; `add-house-pieces.mjs` has the new `sofa-side-table`, the only piece in them that had no product.
+  Both are dry runs until `--write`, which waits for the owner's word.
+- Four pictures of our own model per house: front, back, night, plan. The back leaves out the trees that hid the house, the plan leaves out the garden.
+- Price: "สอบถามราคา" unless `--estimate` is given (standard grade on the placeholder rates, "(ราคาประเมิน)"). The owner has not chosen.
+- Tried on localhost against a stand-in database. After the real write a deploy is needed, since pages and the sitemap are made at build time.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.
