@@ -1,9 +1,11 @@
 import * as THREE from 'three'
-import { useMemo } from 'react'
-import { entryDoors, type Bounds, type OpeningUnit } from '../drawing/building3d'
+import { useEffect, useMemo } from 'react'
+import { LEVEL_HEIGHT, entryDoors, type Bounds, type OpeningUnit } from '../drawing/building3d'
+import { TREAD, pierSpots, stepsUp, toEdge, type Flight } from '../drawing/raised'
+import type { Point } from '../drawing/types'
 import { TRIM_SURFACE } from '../drawing/materials'
 import { Shrubs } from './Foliage'
-import { cutTag, useSolid } from './Surfaces'
+import { cutTag, useShared, useSolid } from './Surfaces'
 
 /**
  * The things around and under the house that are not the house.
@@ -20,98 +22,82 @@ export const RAISE_HEIGHTS = { none: 0, low: 0.45, high: 0.9 } as const
 export type RaiseHeight = keyof typeof RAISE_HEIGHTS
 
 const PIER = 0.22
+/** Metres out per metre up to a raised garage. */
+const RAMP_RUN = 4.5
 
-/**
- * Piers under the slab, on a grid rather than one per corner: a 12 m cabin
- * on four posts reads as a table, and the render clearly has a run of them
- * down each long side.
- */
-export function Piers({ bounds, raise }: { bounds: Bounds | null; raise: number }) {
+/** Under the house, and under a porch or veranda built onto it. */
+export function Piers({ outlines, raise }: { outlines: Point[][]; raise: number }) {
   const material = useSolid({ color: '#2E3134', roughness: 0.8, metalness: 0.1 })
-  const spots = useMemo(() => {
-    if (!bounds || raise <= 0) return []
-    const inset = 0.35
-    const x0 = bounds.minX + inset
-    const x1 = bounds.maxX - inset
-    const z0 = bounds.minZ + inset
-    const z1 = bounds.maxZ - inset
-    // About every 2 m along the longer run, and never fewer than two.
-    const count = Math.max(2, Math.round((x1 - x0) / 2) + 1)
-    const out: [number, number][] = []
-    for (let i = 0; i < count; i++) {
-      const x = x0 + ((x1 - x0) * i) / (count - 1)
-      out.push([x, z0], [x, z1])
-    }
-    return out
-  }, [bounds, raise])
-
-  if (spots.length === 0) return null
-
+  const spots = useMemo(() => (raise > 0 ? outlines.flatMap((outline) => pierSpots(outline)) : []), [outlines, raise])
   return (
     <>
-      {spots.map(([x, z], i) => (
-        <mesh key={i} position={[x, raise / 2, z]} material={material} castShadow receiveShadow>
-          <boxGeometry args={[PIER, raise, PIER]} />
+      {spots.map(({ x, y }, i) => (
+        <mesh key={i} position={[x, (raise - 0.05) / 2, y]} material={material} castShadow receiveShadow>
+          <boxGeometry args={[PIER, raise - 0.05, PIER]} />
         </mesh>
       ))}
     </>
   )
 }
 
-/**
- * A flight of steps up to each exterior door.
- *
- * Built from the door itself rather than placed by hand: a raised house with
- * a door you cannot reach is worse than no steps at all, and the door
- * already knows where it is and which way it faces.
- */
-export function EntrySteps({
-  units,
-  raise,
-}: {
-  units: OpeningUnit[]
-  raise: number
-}) {
-  const material = useSolid({ color: '#4A4E52', roughness: 0.85, metalness: 0 })
-  const doors = entryDoors(units)
-
-  if (raise <= 0.05 || doors.length === 0) return null
-
-  // ~170 mm a rise, which is what a stair actually is.
-  const count = Math.max(1, Math.round(raise / 0.17))
+/** The steps down from a raised house, each solid to the ground. */
+export function EntrySteps({ flights, raise }: { flights: Flight[]; raise: number }) {
+  const concrete = useShared('concrete', '#C9C6BF')
+  const timber = useShared('woodLap', '#A9744A')
+  const count = stepsUp(raise)
   const rise = raise / count
-  const tread = 0.3
-
   return (
     <>
-      {doors.map((door) => {
-        const out = door.outward!
-        return (
-          <group key={`steps-${door.id}`}>
-            {Array.from({ length: count }, (_, i) => {
-              // Each step stands one tread further out and one rise lower.
-              const stepTop = raise - i * rise
-              const away = (i + 0.5) * tread
-              return (
-                <mesh
-                  key={i}
-                  position={[
-                    door.x + out.x * away,
-                    stepTop - rise / 2,
-                    door.z + out.z * away,
-                  ]}
-                  rotation={[0, -door.angle, 0]}
-                  material={material}
-                  castShadow
-                  receiveShadow
-                >
-                  <boxGeometry args={[door.width + 0.5, rise, tread]} />
-                </mesh>
-              )
-            })}
-          </group>
-        )
-      })}
+      {flights.map(({ id, x, z, out, angle, width, timber: wooden }) =>
+        Array.from({ length: count }, (_, i) => {
+          const top = raise - i * rise
+          const away = (i + 0.5) * TREAD
+          return (
+            <mesh
+              key={`${id}-${i}`}
+              position={[x + out.x * away, top / 2, z + out.z * away]}
+              rotation={[0, -angle, 0]}
+              material={wooden ? timber : concrete}
+              castShadow
+              receiveShadow
+            >
+              <boxGeometry args={[width, top, TREAD]} />
+            </mesh>
+          )
+        }),
+      )}
+    </>
+  )
+}
+
+/** Up from the drive to a raised garage. */
+export function GarageRamps({ units, raise, base }: { units: OpeningUnit[]; raise: number; base: Point[] | null }) {
+  const material = useShared('concrete', '#C9C6BF')
+  const run = raise * RAMP_RUN
+  const wedge = useMemo(() => {
+    const side = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(run, 0), new THREE.Vector2(0, raise)])
+    // One metre wide, stretched to each door.
+    return new THREE.ExtrudeGeometry(side, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5)
+  }, [run, raise])
+  useEffect(() => () => wedge.dispose(), [wedge])
+  if (raise <= 0.05) return null
+  return (
+    <>
+      {units
+        .filter((unit) => unit.garage && unit.exterior && unit.outward && unit.y < LEVEL_HEIGHT)
+        .map((door) => ({ door, out: door.outward!, away: toEdge(door.x, door.z, door.outward!, base) }))
+        .map(({ door, out, away }) => (
+          <mesh
+            key={door.id}
+            geometry={wedge}
+            material={material}
+            position={[door.x + out.x * away, 0.03, door.z + out.z * away]}
+            rotation={[0, -Math.atan2(out.z, out.x), 0]}
+            scale={[1, 1, door.width + 0.4]}
+            castShadow
+            receiveShadow
+          />
+        ))}
     </>
   )
 }
@@ -272,25 +258,35 @@ export function Fence({ bounds, span }: { bounds: Bounds | null; span: number })
   )
 }
 
-/** The slab edge, so a raised house does not float on its piers. */
-export function RaisedSkirt({ bounds, raise }: { bounds: Bounds | null; raise: number }) {
+/** The slab a raised house stands on, showing as a band round its foot. */
+export function RaisedSkirt({ outline, raise }: { outline: Point[] | null; raise: number }) {
   const material = useSolid(TRIM_SURFACE)
-  if (!bounds || raise <= 0) return null
-  const width = bounds.maxX - bounds.minX
-  const depth = bounds.maxZ - bounds.minZ
+  const body = useMemo(() => {
+    if (!outline || raise <= 0) return null
+    const shape = new THREE.Shape(outline.map(({ x, y }) => new THREE.Vector2(x, y)))
+    return new THREE.ExtrudeGeometry(shape, { depth: 0.16, bevelEnabled: false }).rotateX(Math.PI / 2)
+  }, [outline, raise])
+  useEffect(() => () => body?.dispose(), [body])
+  if (!outline || !body) return null
   return (
-    <mesh
-      position={[
-        (bounds.minX + bounds.maxX) / 2,
-        raise - 0.09,
-        (bounds.minZ + bounds.maxZ) / 2,
-      ]}
-      material={material}
-      castShadow
-      receiveShadow
-    >
-      <boxGeometry args={[width + 0.2, 0.18, depth + 0.2]} />
-    </mesh>
+    <>
+      <mesh geometry={body} material={material} position={[0, raise - 0.01, 0]} castShadow receiveShadow />
+      {outline.map((a, i) => {
+        const b = outline[(i + 1) % outline.length]
+        return (
+          <mesh
+            key={i}
+            position={[(a.x + b.x) / 2, raise - 0.09, (a.y + b.y) / 2]}
+            rotation={[0, -Math.atan2(b.y - a.y, b.x - a.x), 0]}
+            material={material}
+            castShadow
+            receiveShadow
+          >
+            <boxGeometry args={[Math.hypot(b.x - a.x, b.y - a.y) + 0.2, 0.18, 0.2]} />
+          </mesh>
+        )
+      })}
+    </>
   )
 }
 
