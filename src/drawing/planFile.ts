@@ -161,6 +161,7 @@ function validateOpenings(raw: unknown): DrawOpening[] {
         ...(value.raked === true ? { raked: true } : {}),
         ...(value.timber === true ? { timber: true } : {}),
         ...(value.double === true ? { double: true } : {}),
+        ...(value.glazed === true ? { glazed: true } : {}),
       })
     }
   })

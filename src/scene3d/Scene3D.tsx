@@ -36,6 +36,7 @@ import {
   EAVES_OVERHANG,
   buildRoof,
   riseFor,
+  ridgeRunsAlongX,
   type RoofBounds,
   type EavesDepth,
   type RoofPitch,
@@ -528,11 +529,11 @@ function Roof({
     [bounds, shape, pitch, eaves, overhang, notch, parts, holes, loft],
   )
 
-  // The metal turned down over the top of the boards, all round a lean-to.
-  const capped = shape === 'shed' && overhang > 0.05
+  // The metal turned down over the top of the boards, all round a lean-to or a metal gable over planks.
+  const capped = overhang > 0.05 && (shape === 'shed' || (shape === 'gable' && material === 'metal' && wall === 'plank'))
   const cap = useMemo(() => {
     if (!capped) return null
-    const { fascia, fasciaUvs } = roofMesh(bounds, shape, pitch, eaves + 0.005, overhang + 0.015, { fascia: 0.09 })
+    const { fascia, fasciaUvs } = roofMesh(bounds, shape, pitch, eaves + 0.005, overhang + 0.015, { fascia: 0.12 })
     return { fascia, fasciaUvs }
   }, [capped, bounds, shape, pitch, eaves, overhang])
 
@@ -1741,6 +1742,10 @@ export function Scene3D({
             capped: stepped?.capped,
             loft,
             roofing: { pattern: ROOF_FINISH[options.roofMaterial].pattern, color: options.roofColor },
+            gable:
+              options.roof === 'gable' && building.roofBounds
+                ? { along: ridgeRunsAlongX(building.roofBounds) ? 'x' : 'z', slope: riseFor(options.pitch, 1) }
+                : undefined,
             night,
           }}
           rest={rest}
