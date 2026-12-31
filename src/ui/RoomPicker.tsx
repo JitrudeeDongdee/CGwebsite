@@ -2,15 +2,17 @@ import { useEffect, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import Box from '@mui/material/Box'
 import ButtonBase from '@mui/material/ButtonBase'
+import ToggleButton from '@mui/material/ToggleButton'
+import ToggleButtonGroup from '@mui/material/ToggleButtonGroup'
 import Typography from '@mui/material/Typography'
-import type { HouseRoom } from './houseRooms'
+import { firstRoom, type HouseRoom } from './houseRooms'
 
 export function useRoomName() {
   const { t } = useTranslation()
   return ({ name, n }: HouseRoom) => (name ? (name.startsWith('rooms.') ? t(name) : name) : t('inside.room', { n }))
 }
 
-/** The rooms to go into: by storey, or in one swipeable line on a phone. */
+/** The rooms to go into: by storey, or on a phone one storey at a time in a swipeable line. */
 export function RoomPicker({
   rooms,
   current,
@@ -73,29 +75,51 @@ export function RoomPicker({
     )
 
   if (line) {
+    const level = rooms.find((one) => one.key === current)?.level ?? levels[0]
     return (
-      <Box
-        ref={row}
-        role="group"
-        aria-label={t('inside.pick')}
-        sx={{
-          position: 'relative',
-          display: 'flex',
-          gap: 0.5,
-          // The width of the card's other rows, not of all the rooms.
-          width: 0,
-          minWidth: '100%',
-          overflowX: 'auto',
-          scrollbarWidth: 'none',
-          '&::-webkit-scrollbar': { display: 'none' },
-        }}
-      >
-        {levels.map((level) => (
-          <Box key={level} sx={{ display: 'flex', gap: 0.5, flexShrink: 0, pr: 0.5 }}>
-            {storey(level)}
-            {chips(level)}
-          </Box>
-        ))}
+      // The width of the card's other rows, not of all the rooms.
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, width: 0, minWidth: '100%' }}>
+        {levels.length > 1 && (
+          // Straight to the storey: its rooms would be a long swipe away.
+          <ToggleButtonGroup
+            exclusive
+            size="small"
+            aria-label={t('inside.storey')}
+            value={level}
+            onChange={(_, next: number | null) => {
+              const first = next !== null && firstRoom(rooms.filter((one) => one.level === next))
+              if (first) onPick(first)
+            }}
+            sx={{
+              flexShrink: 0,
+              '& .MuiToggleButton-root': { px: 0.75, py: 0, height: 32, fontSize: 12, whiteSpace: 'nowrap' },
+              '& .Mui-selected': { fontWeight: 600 },
+            }}
+          >
+            {levels.map((one) => (
+              <ToggleButton key={one} value={one}>
+                {t('floors.nth', { n: one + 1 })}
+              </ToggleButton>
+            ))}
+          </ToggleButtonGroup>
+        )}
+        <Box
+          ref={row}
+          role="group"
+          aria-label={t('inside.pick')}
+          sx={{
+            position: 'relative',
+            display: 'flex',
+            gap: 0.5,
+            flexGrow: 1,
+            minWidth: 0,
+            overflowX: 'auto',
+            scrollbarWidth: 'none',
+            '&::-webkit-scrollbar': { display: 'none' },
+          }}
+        >
+          {chips(level)}
+        </Box>
       </Box>
     )
   }
