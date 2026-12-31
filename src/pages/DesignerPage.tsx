@@ -5,6 +5,7 @@ import { ThemeProvider, useTheme } from '@mui/material/styles'
 import CameraswitchIcon from '@mui/icons-material/Cameraswitch'
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined'
 import WeekendOutlinedIcon from '@mui/icons-material/WeekendOutlined'
+import AutoAwesomeMosaicOutlinedIcon from '@mui/icons-material/AutoAwesomeMosaicOutlined'
 import RoofingIcon from '@mui/icons-material/Roofing'
 import LightModeIcon from '@mui/icons-material/LightMode'
 import WbTwilightIcon from '@mui/icons-material/WbTwilight'
@@ -12,6 +13,7 @@ import DarkModeIcon from '@mui/icons-material/DarkMode'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import Typography from '@mui/material/Typography'
 import Paper from '@mui/material/Paper'
+import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import Tooltip from '@mui/material/Tooltip'
 import RestartAltIcon from '@mui/icons-material/RestartAlt'
@@ -28,6 +30,9 @@ import { CatalogDock } from '../ui/CatalogDock'
 import { useFloatingLayout } from '../ui/useFloatingLayout'
 import { FloorSwitcher, PanelAction } from '../ui/FloorSwitcher'
 import { RoomPicker } from '../ui/RoomPicker'
+import { RoomSets } from '../ui/RoomSets'
+import { nameFor } from '../drawing/roomSets'
+import { loftHeadroom } from '../drawing/building3d'
 import { firstRoom, houseRooms, type HouseRoom } from '../ui/houseRooms'
 import { FIXED_PANEL } from '../ui/panelFit'
 import { TOOLBAR } from '../ui/toolbarSpace'
@@ -139,6 +144,7 @@ export function DesignerPage() {
     dragWallBy,
     finalizeWallMove,
     nameRoom,
+    furnishRoom,
     paintWall,
     resetWallFinishes,
     paintWalls,
@@ -581,6 +587,17 @@ export function DesignerPage() {
     }
   }
 
+  /** Goes up each time the room sets are asked for from the view card. */
+  const [setsToken, setSetsToken] = useState(0)
+  const inRoof = room !== null && building3d.roof === 'loft' && floors.length > 1 && room.level === floors.length - 1
+  const loftPlan = inRoof && room ? floorPlans[room.level] : null
+  const roomHeadroom = useMemo(
+    () => (loftPlan ? loftHeadroom(loftPlan, building3d.pitch) : undefined),
+    [loftPlan, building3d.pitch],
+  )
+  /** Bathrooms and the garage are what they are, and a cupboard holds nothing. */
+  const takesSets = room !== null && room.place !== 'bathroom' && room.name !== 'rooms.garage' && room.room.area >= 4
+
   const goOutside = () => {
     setPiece(null)
     setInsideAt(null)
@@ -945,7 +962,22 @@ export function DesignerPage() {
               </ToggleButtonGroup>
             )}
             {room ? (
-              <RoomPicker rooms={allRooms} current={room.key} onPick={goInside} line={!roomy} />
+              <>
+                <RoomPicker rooms={allRooms} current={room.key} onPick={goInside} line={!roomy} />
+                {takesSets && (
+                  <PanelAction
+                    icon={<AutoAwesomeMosaicOutlinedIcon sx={{ fontSize: 18 }} />}
+                    label={t('sets.title')}
+                    onClick={() => {
+                      stopEditing()
+                      setPiece(null)
+                      setDockOpen(true)
+                      setEditing(true)
+                      setSetsToken((n) => n + 1)
+                    }}
+                  />
+                )}
+              </>
             ) : (
             <PanelAction
               icon={<RoofingIcon sx={{ fontSize: 18 }} />}
@@ -1006,7 +1038,7 @@ export function DesignerPage() {
               is why the canvas sat blank afterwards. */}
           {!layout && (
             // Under the view card: the menus take the whole foot of a phone.
-            <Box sx={{ position: 'absolute', top: cramped ? 188 : 166, left: 12, right: 12, pointerEvents: 'none' }}>{!piece && hint3d}</Box>
+            <Box sx={{ position: 'absolute', top: (cramped ? 188 : 166) + (takesSets ? 28 : 0), left: 12, right: 12, pointerEvents: 'none' }}>{!piece && hint3d}</Box>
           )}
           {!sceneReady && <Scene3DLoading state={state} />}
         </>
@@ -1103,6 +1135,44 @@ export function DesignerPage() {
           resetWallFinishes()
           setTool(SELECT_TOOL)
         }}
+        roomSetsToken={setsToken}
+        roomSets={
+          view !== 'three' || allRooms.length === 0 ? null : room ? (
+            takesSets && (
+              <RoomSets
+                key={`sets:${room.key}`}
+                room={room}
+                state={floors[room.level]}
+                below={floors[room.level - 1]}
+                headroom={roomHeadroom}
+                headroomKey={inRoof ? building3d.pitch : ''}
+                onPick={(set, pieces) => {
+                  const kitchen = floors[room.level].fixtures.some(
+                    (f) => f.kind === 'kitchen' && pointInPolygon(f, room.room.polygon),
+                  )
+                  setTool(SELECT_TOOL)
+                  furnishRoom(room.level, room.room, pieces, set && nameFor(set, room.name, kitchen))
+                  // On a phone the menu stands on the room it has just changed.
+                  if (!roomy) setDockOpen(false)
+                }}
+                onUndo={canUndo ? undo : undefined}
+              />
+            )
+          ) : (
+            <Button
+              size="small"
+              variant="outlined"
+              startIcon={<AutoAwesomeMosaicOutlinedIcon />}
+              onClick={() => {
+                const first = firstRoom(allRooms)
+                if (first) goInside(first)
+              }}
+              sx={{ alignSelf: 'flex-start' }}
+            >
+              {t('sets.enter')}
+            </Button>
+          )
+        }
         room={
           view === 'three' && room
             ? {

@@ -32,7 +32,8 @@ import {
 import type { FixtureKind, OpeningFlags, OpeningKind, Point as PointType, WallFinish } from './types'
 import { clearFace, freeOffset, paintRoom as paintRoomIn, paintWalls as paintWallsIn, slideOpening, slideWall } from './wallEdit'
 import { offsetAlongWall } from './openings'
-import { findRooms } from './rooms'
+import { findRooms, type Room } from './rooms'
+import { refurnish, type Placed } from './roomSets'
 
 interface History {
   past: Floors[]
@@ -298,6 +299,15 @@ export function useDrawingState() {
     [placeOpening, selectFloor],
   )
 
+  /** Everything loose out of a room and these in, as one undo step. */
+  const furnishRoom = useCallback(
+    (floor: number, room: Room, pieces: Placed[], name: string | null) => {
+      selectFloor(floor)
+      commit((prev) => refurnish(prev, room, pieces, name))
+    },
+    [commit, selectFloor],
+  )
+
   const nameRoom = useCallback(
     (point: PointType, name: string, existingId?: string) =>
       commit((prev) => setRoomLabel(prev, point, name, existingId)),
@@ -404,6 +414,7 @@ export function useDrawingState() {
     dragWallBy,
     finalizeWallMove,
     nameRoom,
+    furnishRoom,
     paintWall,
     resetWallFinishes,
     paintWalls,

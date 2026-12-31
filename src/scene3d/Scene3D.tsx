@@ -73,10 +73,12 @@ import { floorHoles, holeOutline } from '../drawing/stairs'
 import type { ShellLook } from './Balcony'
 import { useFixtureDrag } from './useFixtureDrag'
 import type { Point } from '../drawing/types'
+import { TREAD, cornersOf, entryFlights, isPlatform, outlineOr, stepsUp } from '../drawing/raised'
 import { NightSky, Planting, SUN_DIRECTION, SkyDome, SkyEnvironment } from './Scenery'
 import {
   EntrySteps,
   Fence,
+  GarageRamps,
   Piers,
   RAISE_HEIGHTS,
   PlantingBeds,
@@ -1438,7 +1440,12 @@ export function Scene3D({
     [site],
   )
   const ownGarden = (site ?? []).some((f) => fixtureSpec(f.kind).group === 'garden')
-  const paths = useMemo(() => entryPathBoxes(building.openings, raise, covered), [building, raise, covered])
+  /** The ground floor's outline, and those of a porch or veranda built onto it. */
+  const base = useMemo(() => outlineOr(building.outlines[0], building.footprints[0]), [building])
+  const flights = useMemo(() => entryFlights(building.openings, site ?? [], raise, base), [building, site, raise, base])
+  const platforms = useMemo(() => (site ?? []).filter(isPlatform).map(cornersOf), [site])
+  const standing = useMemo(() => (base ? [base, ...platforms] : platforms), [base, platforms])
+  const paths = useMemo(() => entryPathBoxes(building.openings, raise, covered, flights), [building, raise, covered, flights])
   const drives = useMemo(() => drivewayBoxes(building.openings), [building])
   const laid = useMemo(
     () => [
@@ -1450,8 +1457,15 @@ export function Scene3D({
         const halfZ = (box.length * s + box.thickness * c) / 2
         return { minX: box.x - halfX, maxX: box.x + halfX, minZ: box.z - halfZ, maxZ: box.z + halfZ }
       }),
+      ...flights.map(({ x, z, out, width }) => {
+        const long = stepsUp(raise) * TREAD
+        const halfX = (Math.abs(out.x) * long + Math.abs(out.z) * width) / 2
+        const halfZ = (Math.abs(out.z) * long + Math.abs(out.x) * width) / 2
+        const [cx, cz] = [x + (out.x * long) / 2, z + (out.z * long) / 2]
+        return { minX: cx - halfX, maxX: cx + halfX, minZ: cz - halfZ, maxZ: cz + halfZ }
+      }),
     ],
-    [paths, drives, covered],
+    [paths, drives, covered, flights, raise],
   )
   const slopes = useMemo(
     () =>
@@ -1498,8 +1512,8 @@ export function Scene3D({
   }, [building, loft, holes, options.roof, options.pitch, eaves, options.eaves])
   /**
    * Where a piece stands: panels on the roof, and an air-con unit too if the
-   * roof is flat; anything beyond the ground floor's slab on the ground,
-   * however high the house was raised.
+   * roof is flat; what is on a porch on its floor; anything else beyond the
+   * ground floor on the ground, however high the house was raised.
    */
   const rest = (fixture: DrawFixture, level: number): Resting | null | undefined => {
     const { x, y: z, kind } = fixture
@@ -1511,13 +1525,12 @@ export function Scene3D({
       // A chimney stands straight up, whatever the slope.
       if (top) return !options.showRoof ? null : kind === 'chimney' ? { y: top.y } : top
     }
-    const slab = building.footprints[0]
-    if (level > 0 || !slab) return undefined
-    const inside = x > slab.minX && x < slab.maxX && z > slab.minZ && z < slab.maxZ
-    if (inside) return undefined
+    if (level > 0 || !base) return undefined
+    if (pointInPolygon({ x, y: z }, base)) return undefined
     // On the paving, if it stands on some.
     const paved = covered.some((r) => x > r.minX && x < r.maxX && z > r.minZ && z < r.maxZ)
     const ground = ['pool', 'patio', 'deck', 'steppingStones', 'hedge', 'planterBed'].includes(kind)
+    if (!ground && platforms.some((one) => pointInPolygon({ x, y: z }, one))) return { y: 0.03 }
     return { y: (paved && !ground ? 0.03 : 0) - raise }
   }
   const shownFixture = shown && floors[shown.level]?.state.fixtures.find((one) => one.id === shown.id)
@@ -1670,9 +1683,10 @@ export function Scene3D({
         {drives.map((box) => (
           <PatternedBox key={box.id} box={box} pattern="paving" color={lawn ? '#C4C1BA' : '#A9ABAA'} cast={false} />
         ))}
-        <Piers bounds={building.bounds} raise={raise} />
-        <RaisedSkirt bounds={building.bounds} raise={raise} />
-        <EntrySteps units={building.openings} raise={raise} />
+        <Piers outlines={standing} raise={raise} />
+        <RaisedSkirt outline={base} raise={raise} />
+        <EntrySteps flights={flights} raise={raise} />
+        <GarageRamps units={building.openings} raise={raise} base={base} />
 
         {/* The house itself rides on the piers. Ground, planting, fence and
             the steps up to it stay where they are, so only the building
@@ -1740,6 +1754,7 @@ export function Scene3D({
             soffit: options.gableColor ?? '#B08152',
             roofed: options.showRoof,
             capped: stepped?.capped,
+            raised: raise > 0,
             loft,
             roofing: { pattern: ROOF_FINISH[options.roofMaterial].pattern, color: options.roofColor },
             gable:
@@ -1776,6 +1791,7 @@ export function Scene3D({
             raise={raise}
             eaves={eaves}
             footprints={building.footprints}
+            standing={standing}
             rest={rest}
             controls={orbitRef}
             settle={(fixture, level) => (floors[level] ? hung(floors[level].state, fixture) : fixture)}

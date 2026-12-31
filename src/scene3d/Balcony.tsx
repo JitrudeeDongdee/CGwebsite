@@ -22,6 +22,8 @@ export interface ShellLook {
   night: boolean
   /** Framed balconies the roof behind runs out over. */
   capped?: readonly string[]
+  /** The house stands clear of the ground, with proper steps off its veranda. */
+  raised?: boolean
   /** The house's roof, for a lean-to in the same. */
   roofing?: { pattern: SurfacePattern; color: string }
   /** Which way the ridge of a plain gable runs, and its rise per metre. */
@@ -248,7 +250,8 @@ function Veranda({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
   return (
     <>
       <Slab size={[w, 0.13, d]} at={[0, -0.035, 0]} material={deck} />
-      <Slab size={[w * 0.4, 0.07, 0.35]} at={[w * 0.25, -0.05, d / 2 + 0.17]} material={deck} />
+      {!look.raised && <Slab size={[w * 0.4, 0.07, 0.35]} at={[w * 0.25, -0.05, d / 2 + 0.17]} material={deck} />}
+      {look.raised && <Slab size={[w + 0.04, 0.16, d + 0.02]} at={[0, -0.1, 0]} material={trim} />}
       {Array.from({ length: posts }, (_, i) => (
         <Slab
           key={i}
@@ -378,6 +381,7 @@ function Porch({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
   return (
     <>
       <Slab size={[w, 0.13, d]} at={[0, -0.035, 0]} material={floor} />
+      {look.raised && <Slab size={[w + 0.04, 0.16, d + 0.02]} at={[0, -0.1, 0]} material={white} />}
       {[-1, 1].map((side) => (
         <Slab key={side} size={[0.1, post, 0.1]} at={[side * (w / 2 - 0.05), post / 2, front]} material={white} />
       ))}
