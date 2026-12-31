@@ -703,14 +703,16 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           [6, 3.2, 10, 3.2],
           [2.4, 0, 2.4, 2.4], // bathroom
           [2.4, 2.4, 6, 2.4],
-          [4.3, 0, 4.3, 2.4],
+          [3.3, 0, 3.3, 1.4], // the toilet's own room in its corner
+          [2.4, 1.4, 3.3, 1.4],
         ],
         openings: [
           { x: 1.5, y: 8.5, width: 1.5, kind: 'window', sill: 0.5, raked: true },
           { x: 6, y: 7.4, width: 1.4, kind: 'door', sliding: true, tall: true, height: 2.1 }, // bedroom 1 to the balcony
           { x: 8, y: 6.4, width: 2.4, kind: 'door', sliding: true, tall: true, height: 2.1 },
           { x: 1.3, y: 0, width: 1.5, kind: 'window' },
-          { x: 5.2, y: 0, width: 0.6, kind: 'window' },
+          { x: 2.85, y: 0, width: 0.45, kind: 'window', sill: 1.3, height: 2, frosted: true },
+          { x: 4.9, y: 0, width: 0.9, kind: 'window', sill: 1.3, height: 2, frosted: true },
           { x: 8.4, y: 0, width: 1.6, kind: 'window' },
           { x: 10, y: 1.6, width: 0.9, kind: 'window' },
           { x: 10, y: 4.6, width: 0.9, kind: 'window' },
@@ -718,8 +720,8 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { x: 3.1, y: 4.6, width: 0.8, kind: 'door' }, // bedroom 1
           { x: 6, y: 4, width: 0.8, kind: 'door' }, // tatami room
           { x: 6, y: 2.8, width: 0.7, kind: 'door' }, // bedroom 2
-          { x: 5.2, y: 2.4, width: 0.7, kind: 'door' }, // washroom
-          { x: 4.3, y: 1.5, width: 0.7, kind: 'door' }, // bath
+          { x: 2.9, y: 2.4, width: 0.7, kind: 'door', frosted: true }, // bathroom
+          { x: 2.85, y: 1.4, width: 0.6, kind: 'door', frosted: true }, // toilet
         ],
         furniture: [
           { kind: 'balconyWood', x: 8.15, y: 7.85, width: 4.1, depth: 2.7 },
@@ -748,19 +750,21 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           { kind: 'nightstand', x: 9.5, y: 0.35 },
           { kind: 'closet', x: 6.38, y: 1.2, rotation: -Math.PI / 2, width: 1.8 },
           { kind: 'plantPot', x: 9.6, y: 2.8, width: 0.45, depth: 0.45 },
-          // Bathroom.
-          { kind: 'bathtub', x: 3.35, y: 0.5, width: 1.6 },
-          { kind: 'shower', x: 2.95, y: 1.85, rotation: Math.PI },
-          { kind: 'toilet', x: 5.6, y: 0.5 },
-          { kind: 'vanity', x: 4.62, y: 0.65, rotation: -Math.PI / 2, width: 0.9 },
+          // Bathroom, as the one downstairs: shower behind the basins' low wall, bath across from it.
+          { kind: 'vanityScreen', x: 3.93, y: 1.33, width: 1.15, depth: 0.54 },
+          { kind: 'showerOpen', x: 3.93, y: 0.58, rotation: -Math.PI / 2, width: 0.95, depth: 1.15 },
+          { kind: 'ovalTub', x: 5.57, y: 1, rotation: Math.PI / 2, width: 1.7, depth: 0.74 },
+          { kind: 'plantPot', x: 5.68, y: 2.1, width: 0.42, depth: 0.42 },
+          { kind: 'sideTable', x: 5.2, y: 2.13, width: 0.32, depth: 0.32 },
+          { kind: 'toilet', x: 2.87, y: 0.46 },
         ],
         labels: [
           { x: 3.2, y: 3.4, nameKey: 'rooms.landing' },
           { x: 3.2, y: 5.9, nameKey: 'rooms.bedroom1' },
           { x: 7.4, y: 5.6, nameKey: 'rooms.tatami' },
           { x: 7.6, y: 2.8, nameKey: 'rooms.bedroom2' },
-          { x: 3.3, y: 1.2, nameKey: 'rooms.bathroom' },
-          { x: 5.2, y: 1.6, nameKey: 'rooms.toilet' },
+          { x: 4.3, y: 2, nameKey: 'rooms.bathroom' },
+          { x: 2.87, y: 1.05, nameKey: 'rooms.toilet' },
         ],
       }),
   },
