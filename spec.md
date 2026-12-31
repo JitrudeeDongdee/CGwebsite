@@ -1974,7 +1974,7 @@ The owner liked `small-porch-4x6` and asked for two more like it. Both are our o
 - `scripts/add-small-porch-houses.mjs` adds the pages of all three houses; `add-house-pieces.mjs` has the new `sofa-side-table`, the only piece in them that had no product.
   Both are dry runs until `--write`, which waits for the owner's word.
 - Four pictures of our own model per house: front, back, night, plan. The back leaves out the trees that hid the house, the plan leaves out the garden.
-- Price: "สอบถามราคา" unless `--estimate` is given (standard grade on the placeholder rates, "(ราคาประเมิน)"). The owner has not chosen.
+- Price: "สอบถามราคา", the owner's choice (31 Dec). `--estimate` would show the standard-grade estimate instead.
 - Tried on localhost against a stand-in database. After the real write a deploy is needed, since pages and the sitemap are made at build time.
 
 ## Clipped text on the phone home page (2026-12-23)
