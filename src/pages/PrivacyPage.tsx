@@ -85,7 +85,7 @@ export function PrivacyPage() {
       </Section>
 
       <Section head={t('mkt.privacy.collectHead')}>
-        {[1, 2, 3, 4].map((n) => (
+        {[1, 2, 'Photo', 3, 4].map((n) => (
           <Term key={n} term={t(`mkt.privacy.collect${n}`)}>
             {t(`mkt.privacy.collect${n}d`)}
           </Term>

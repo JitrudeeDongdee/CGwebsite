@@ -1,3 +1,4 @@
+import { houseRequests } from '../houseRequests/repository'
 import { db, explain } from './client'
 
 /**
@@ -15,6 +16,8 @@ export interface AdminStats {
   projects: { total: number; published: number; noYear: number }
   community: { total: number; published: number }
   messages: { total: number; unhandled: number }
+  /** Customers' house photos nobody has started on. */
+  houseRequests: number
 }
 
 /** Counts rows matching `apply`, transferring none of them. */
@@ -44,6 +47,7 @@ export async function loadAdminStats(): Promise<AdminStats> {
     communityPublished,
     messagesTotal,
     messagesUnhandled,
+    newHouseRequests,
   ] = await Promise.all([
     count('products', (q) => q),
     count('products', (q) => q.eq('published', true)),
@@ -59,6 +63,8 @@ export async function loadAdminStats(): Promise<AdminStats> {
     count('projects', (q) => q.eq('kind', 'community').eq('published', true)),
     count('contact_messages', (q) => q),
     count('contact_messages', (q) => q.eq('handled', false)),
+    // Its table is newer than the rest: without it the other numbers still show.
+    houseRequests.countNew().catch(() => 0),
   ])
 
   return {
@@ -66,6 +72,7 @@ export async function loadAdminStats(): Promise<AdminStats> {
     projects: { total: projectsTotal, published: projectsPublished, noYear: projectsNoYear },
     community: { total: communityTotal, published: communityPublished },
     messages: { total: messagesTotal, unhandled: messagesUnhandled },
+    houseRequests: newHouseRequests,
   }
 }
 

@@ -1957,6 +1957,16 @@ The fifth sample house and the first of one storey, after a photo the owner sent
 - `timber` on a window gives it a timber frame.
 - No product page yet: the owner has not been asked for a price. Porch, door and roof are not in the estimate beyond the usual rates.
 
+## Customers send a photo of a house (2026-12-31, trial)
+- **"ส่งรูปบ้าน"** beside the plan gallery's title (its own icon when the gallery is shut) opens `ui/HouseRequestDialog.tsx`: 1 to 3 photos, rooms, size, budget, note, name, phone, LINE.
+  Nothing is built on the spot: the team makes each house by hand, and the form says so.
+- **Queue at `/admin/house-requests`**: photos, status (รอทำ, กำลังทำ, เสร็จแล้ว, ไม่ทำ), link to the finished house, delete. New ones are counted on the dashboard. No e-mail or LINE notice yet.
+- `src/houseRequests/`: table `house_requests` and the PRIVATE bucket `house-requests` (migration `20261231120000`). Anyone may insert, only staff may read, through links that last an hour.
+  Photos are redrawn at 1600 px as JPEG before sending, which drops the location a camera writes in them.
+- ⚠️ **Run the migration before merging**: without it every request fails (the form then shows our phone number).
+- **A dev server keeps requests in the browser** (IndexedDB) and says so, since `.env.local` points at the live project. `VITE_HOUSE_REQUESTS=live` uses the real tables.
+- No limit on how many requests one visitor sends, and photos of a request that failed halfway stay in the bucket.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.
