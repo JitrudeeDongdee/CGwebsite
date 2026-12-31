@@ -1914,6 +1914,9 @@ The fourth sample house. The owner sent three pictures of another company's plan
   `DesignerPage`). It is kept as a spot in the room, so moving a wall does not lose the room.
 - **What hides the room is taken away as the view turns** (`scene3d/inside.ts`): its own walls, walls between rooms, and furniture of the next room, each
   when it covers more than 6% of the floor. A thing cut away no longer takes presses.
+- **What is taken away leaves its foot (2026-12-31)**, only while inside (`scene3d/Edges.tsx`): a wall a 12 cm strip in its own finish, a door a low sill between two stubs of its
+  frame, glass down to the floor the foot of its frame. Outer walls on the ground floor have the plinth, so there only the doors are marked. An `edge` stands where its piece of wall
+  does and `Cutaway` gives both the same answer, so there is always one or the other. Edges take no presses. "ถอดหลังคา" from outside is unchanged.
 - **"ตกแต่ง" starts from the room**: furniture opens on its pieces and "ผนัง/สี" gains "ทั้งห้องนี้", which paints that room's side only.
   Placing something for the garden or roof, or changing the roof, goes back outside.
 - Rooms are named by the plan's labels (`ui/houseRooms.ts`), so a new sample needs one on every room; without it the button reads "ห้อง 3".
