@@ -236,11 +236,12 @@ export function AdminDashboardPage() {
 
         {/* What needs doing, before the raw totals — a dashboard that leads with
             counts makes you hunt for the one number that is a task. */}
-        {!loading && stats && (stats.messages.unhandled > 0 || draftProjects > 0 || stats.projects.noYear > 0 || stats.products.noPhoto > 0) && (
+        {!loading && stats && (stats.messages.unhandled > 0 || stats.houseRequests > 0 || draftProjects > 0 || stats.projects.noYear > 0 || stats.products.noPhoto > 0) && (
           <Alert severity="info" sx={{ mt: 2 }}>
             <AlertTitle>ต้องจัดการ</AlertTitle>
             <Stack component="ul" sx={{ m: 0, pl: 2.5 }} spacing={0.25}>
               {stats.messages.unhandled > 0 && <li>ข้อความลูกค้ายังไม่ได้ตอบ {stats.messages.unhandled} รายการ</li>}
+              {stats.houseRequests > 0 && <li>ลูกค้าส่งรูปบ้านมา ยังไม่ได้เริ่มทำ {stats.houseRequests} หลัง</li>}
               {draftProjects > 0 && <li>ผลงานยังเป็นดราฟต์ {draftProjects} รายการ</li>}
               {stats.projects.noYear > 0 && <li>ผลงานยังไม่ได้ใส่ปี {stats.projects.noYear} รายการ</li>}
               {stats.products.noPhoto > 0 && <li>สินค้ายังไม่มีรูปปก {stats.products.noPhoto} รายการ</li>}

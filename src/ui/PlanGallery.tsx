@@ -3,7 +3,9 @@ import { useTranslation } from 'react-i18next'
 import Paper from '@mui/material/Paper'
 import Box from '@mui/material/Box'
 import Typography from '@mui/material/Typography'
+import Button from '@mui/material/Button'
 import ButtonBase from '@mui/material/ButtonBase'
+import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
 import HomeWorkIcon from '@mui/icons-material/HomeWork'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
 import { PLAN_TEMPLATES, templateFloors } from '../drawing/templates'
@@ -63,6 +65,8 @@ interface PlanGalleryProps {
   hint?: ReactNode
   /** The one the price menu is on, so the two never disagree. */
   grade: MaterialGrade
+  /** Opens the form for sending a photo of a house instead of picking one. */
+  onSendPhoto: () => void
 }
 
 /**
@@ -199,7 +203,7 @@ function PlanCard({
   )
 }
 
-export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hint, grade }: PlanGalleryProps) {
+export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hint, grade, onSendPhoto }: PlanGalleryProps) {
   const { t } = useTranslation()
   const corner = layout !== undefined
   const navigate = useNavigate()
@@ -338,6 +342,17 @@ export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hi
       people={counts((facts) => facts.people).filter((n) => n > 0)}
     />
   )
+  const sendPhoto = (
+    <Button
+      size="small"
+      variant="outlined"
+      startIcon={<AddPhotoAlternateOutlinedIcon />}
+      onClick={onSendPhoto}
+      sx={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+    >
+      {t('request.short')}
+    </Button>
+  )
   const found = plans.filter(({ plan, style, facts }) =>
     matchesPlan(filter, {
       style,
@@ -431,6 +446,13 @@ export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hi
                   setView('full')
                 }}
               />
+              <RailButton
+                label={t('request.open')}
+                text={t('request.short')}
+                Icon={AddPhotoAlternateOutlinedIcon}
+                tip="right"
+                onClick={onSendPhoto}
+              />
             </Box>
           </Paper>
         </Box>
@@ -481,6 +503,7 @@ export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hi
               {t('gallery.title')}
             </Typography>
           </ButtonBase>
+          {sendPhoto}
         </Box>
         <Box sx={{ px: 1.5, pb: 1, flexShrink: 0 }}>{search}</Box>
         <Box
@@ -574,6 +597,7 @@ export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hi
           {view === 'hidden' ? t('gallery.hiddenHint') : t('gallery.hint')}
         </Typography>
       </ButtonBase>
+      {sendPhoto}
 
       {view !== 'hidden' && (
         <Paper

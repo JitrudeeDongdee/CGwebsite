@@ -4,6 +4,7 @@ import Inventory2Icon from '@mui/icons-material/Inventory2Outlined'
 import PhotoLibraryIcon from '@mui/icons-material/PhotoLibraryOutlined'
 import VolunteerActivismIcon from '@mui/icons-material/VolunteerActivism'
 import ContactMailIcon from '@mui/icons-material/ContactMailOutlined'
+import AddHomeIcon from '@mui/icons-material/AddHomeOutlined'
 import GroupIcon from '@mui/icons-material/GroupOutlined'
 import BusinessIcon from '@mui/icons-material/BusinessOutlined'
 import WorkspacePremiumIcon from '@mui/icons-material/WorkspacePremiumOutlined'
@@ -30,6 +31,7 @@ export interface AdminModule {
 export const ADMIN_MODULES: AdminModule[] = [
   { to: '/admin', icon: <DashboardIcon />, title: 'หน้าหลัก', desc: 'ภาพรวมหลังบ้าน', sidebarOnly: true },
   { to: '/admin/messages', icon: <ContactMailIcon />, title: 'ข้อความจากลูกค้า', desc: 'ฟอร์มติดต่อและคำขอใบเสนอราคา' },
+  { to: '/admin/house-requests', icon: <AddHomeIcon />, title: 'รูปบ้านจากลูกค้า', desc: 'คิวรูปบ้านที่ลูกค้าส่งมาให้ทำแบบ 3 มิติ' },
   { to: '/admin/products', icon: <Inventory2Icon />, title: 'สินค้า', desc: 'จัดการสินค้าและบริการในแคตตาล็อก' },
   { to: '/admin/portfolio', icon: <PhotoLibraryIcon />, title: 'ผลงาน', desc: 'ผลงานที่ทำ นำเข้าจากโพสต์ Facebook ได้' },
   {

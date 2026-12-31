@@ -149,7 +149,7 @@ export function trackProductSelect(p: ProductEventInput, listName?: string): voi
  */
 
 /** Which form produced the lead. */
-export type LeadMethod = 'contact_form' | 'designer_plan'
+export type LeadMethod = 'contact_form' | 'designer_plan' | 'house_photo'
 
 /** Where a contact link was clicked, so the two renderers can be told apart. */
 export type ContactSurface = 'footer' | 'contact_page'

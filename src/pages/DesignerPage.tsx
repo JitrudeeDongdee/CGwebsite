@@ -24,6 +24,7 @@ import { takesLoft } from '../drawing/building3d'
 import { findNodeAt, findWallAt } from '../drawing/geometry'
 import type { FixtureKind, Point } from '../drawing/types'
 import { PlanEditor } from '../sheet/PlanEditor'
+import { HouseRequestDialog } from '../ui/HouseRequestDialog'
 import { LeadFormDialog } from '../ui/LeadFormDialog'
 import { CanvasContextMenu, type ContextTarget } from '../ui/CanvasContextMenu'
 import { CatalogDock } from '../ui/CatalogDock'
@@ -161,6 +162,7 @@ export function DesignerPage() {
 
   const [grade, setGrade] = useState<MaterialGrade>('standard')
   const [formOpen, setFormOpen] = useState(false)
+  const [sendingPhoto, setSendingPhoto] = useState(false)
   const [sent, setSent] = useState(false)
   const [contextTarget, setContextTarget] = useState<ContextTarget | null>(null)
   const [tool, setTool] = useState<ToolMode>(SELECT_TOOL)
@@ -1096,6 +1098,7 @@ export function DesignerPage() {
       {layout && (
         <PlanGallery
           grade={grade}
+          onSendPhoto={() => setSendingPhoto(true)}
           layout={layout}
           hint={view === 'plan' ? hint : hint3d}
           currentFloors={floors}
@@ -1237,7 +1240,7 @@ export function DesignerPage() {
       </Box>
 
       {!layout && (
-        <PlanGallery grade={grade} currentFloors={floors} onLoadPlan={handleLoadPlanState} onOpenSaved={showHouse} />
+        <PlanGallery grade={grade} onSendPhoto={() => setSendingPhoto(true)} currentFloors={floors} onLoadPlan={handleLoadPlanState} onOpenSaved={showHouse} />
       )}
 
       {planFiles.element}
@@ -1283,6 +1286,8 @@ export function DesignerPage() {
           nameRoom(contextTarget.point, name, contextTarget.roomLabelId ?? undefined)
         }}
       />
+
+      <HouseRequestDialog open={sendingPhoto} onClose={() => setSendingPhoto(false)} />
 
       <LeadFormDialog
         open={formOpen}

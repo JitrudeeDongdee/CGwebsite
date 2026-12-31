@@ -39,6 +39,7 @@ const AdminLoginPage = lazyPage(['/admin/login'], () => import('./pages/AdminLog
 const AdminUsersPage = lazy(() => import('./pages/AdminUsersPage').then((m) => ({ default: m.AdminUsersPage })))
 const AdminCompanyPage = lazy(() => import('./pages/AdminCompanyPage').then((m) => ({ default: m.AdminCompanyPage })))
 const AdminCertificatesPage = lazy(() => import('./pages/AdminCertificatesPage').then((m) => ({ default: m.AdminCertificatesPage })))
+const AdminHouseRequestsPage = lazy(() => import('./pages/AdminHouseRequestsPage').then((m) => ({ default: m.AdminHouseRequestsPage })))
 const AdminMessagesPage = lazy(() => import('./pages/AdminMessagesPage').then((m) => ({ default: m.AdminMessagesPage })))
 const LoginPage = lazyPage(['/login'], () => import('./pages/LoginPage').then((m) => m.LoginPage))
 const AboutPage = lazyPage(['/about'], () => import('./pages/AboutPage').then((m) => m.AboutPage))
@@ -162,6 +163,7 @@ function App() {
         <Route path="/admin" element={<AdminDashboardPage />} />
         <Route path="/admin/leads" element={<AdminPage />} />
         <Route path="/admin/messages" element={<AdminMessagesPage />} />
+        <Route path="/admin/house-requests" element={<AdminHouseRequestsPage />} />
         <Route path="/admin/users" element={<AdminUsersPage />} />
         <Route path="/admin/company" element={<AdminCompanyPage />} />
         <Route path="/admin/certificates" element={<AdminCertificatesPage />} />
