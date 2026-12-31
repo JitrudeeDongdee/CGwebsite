@@ -148,14 +148,15 @@ export function WallLights({
         const alongZ = out.x
         const reach = door.width / 2 + 0.35
         const height = 2.0
-        // Not on the glass of a door right beside this one.
-        const onDoor = (side: number) =>
-          doors.some(
+        // Not on a door or window right beside this one.
+        const taken = (side: number) =>
+          units.some(
             (other) =>
               other !== door &&
+              Math.abs(other.y - height) < other.height / 2 + 0.13 &&
               Math.hypot(door.x + alongX * reach * side - other.x, door.z + alongZ * reach * side - other.z) < other.width / 2,
           )
-        return [-1, 1].filter((side) => !onDoor(side)).map((side) => (
+        return [-1, 1].filter((side) => !taken(side)).map((side) => (
           <group
             key={`sconce-${door.id}-${side}`}
             // Goes with the wall it hangs on when that is cut away.
