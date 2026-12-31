@@ -1951,10 +1951,14 @@ The fourth sample house. The owner sent three pictures of another company's plan
 ## Small house with a porch, from one photo (2026-12-31)
 The fifth sample house and the first of one storey, after a photo the owner sent of a house seen from the front only.
 - **`small-porch-4x6`**: 4.3 x 6 m, 25.8 m2, 1 bedroom, 1 bathroom, 2 people. The width is scaled off the door; the depth, the back, the sides and the rooms are our own.
-- **New for every house**: roof pitch `slight` (6 degrees), wall finish `plank` (smooth painted boards, drawn in code), piece `porch` (menu "house"; the way in is
-  `porchRails`, left of the middle), door flag `double` (two leaves in frosted glass, 120 cm in the menu). A `shed` roof has a strip of its metal over the white boards.
-- **Two-colour walls**: `WallFinish.lowerColor` colours the outside up to `DADO_HEIGHT` (1.2 m). Only a sample sets it; painting that wall another colour removes it, and undo brings it back.
-- `timber` on a window gives it a timber frame.
+- **New for every house**: roof pitch `slight` (6 degrees), wall finish `plank` (smooth painted boards, drawn in code), piece `porch` (menu "house"; railed at both ends and along
+  the front, with the way in a little right of the middle: `porchRails`), door flags `double` (two leaves in frosted glass, 120 cm in the menu) and `glazed` (one wide leaf with two
+  tall panes, as in the photo; hung on the other jamb from other doors, and only in the sample, not the menu). A `shed` roof has a strip of its metal over the white boards.
+- **Two-colour walls**: `WallFinish.lowerColor` colours the outside up to `DADO_HEIGHT` (1.4 m, measured off the photo). Only a sample sets it; painting that wall another colour removes it, and undo brings it back.
+- **Rooms, reworked the same day**: walls and openings did not move (the bedroom window grew to 1.32 m, a sliding pair, after the drawn picture of the back). No door opens onto a piece, the sofa faces the TV, the fridge stands clear of the hob, and the bedroom has an open
+  `closet`, because a wardrobe's doors would hit the bed.
+- The photo also seems to show dark posts at the two front corners of the walls; they are not built.
+- `timber` on a window gives it a slim timber frame and no projecting sill.
 - No product page yet: the owner has not been asked for a price. Porch, door and roof are not in the estimate beyond the usual rates.
 
 ## Clipped text on the phone home page (2026-12-23)

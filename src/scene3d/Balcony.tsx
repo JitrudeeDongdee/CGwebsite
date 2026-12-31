@@ -273,6 +273,7 @@ function Porch({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
   const floor = useShared('concrete', '#C9C6BF')
   const white = useSolid(TRIM_SURFACE)
   const metal = useShared('roofMetal', look.roofing?.color ?? '#8E3038', THREE.DoubleSide)
+  const ribs = useSolid({ color: look.roofing?.color ?? '#8E3038', roughness: 0.45, metalness: 0.3 })
   const [high, low] = [2.62, 2.42]
   const out = d + 0.25
   const slope = Math.atan2(high - low, out)
@@ -280,19 +281,24 @@ function Porch({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
   const over = w + 0.5
   const roof = usePlaneGeometry(over, long, 'roofMetal')
   const front = d / 2 - 0.1
+  // The front either side of the way in, then both ends back to the wall.
+  const rails = [
+    ...porchRails(w).map(([at, length]) => ({ x: at, z: front, length, turn: 0 })),
+    ...[-1, 1].map((side) => ({ x: side * (w / 2 - 0.05), z: -0.05, length: d - 0.1, turn: Math.PI / 2 })),
+  ]
   return (
     <>
       <Slab size={[w, 0.13, d]} at={[0, -0.035, 0]} material={floor} />
       {[-1, 1].map((side) => (
         <Slab key={side} size={[0.1, low, 0.1]} at={[side * (w / 2 - 0.05), low / 2, front]} material={white} />
       ))}
-      {porchRails(w).map(([at, length]) => (
-        <group key={at} position={[at, 0, front]}>
+      {rails.map(({ x: at, z, length, turn }) => (
+        <group key={at} position={[at, 0, z]} rotation={[0, turn, 0]}>
           {[0.14, 0.62].map((y) => (
             <Slab key={y} size={[length, 0.045, 0.045]} at={[0, y, 0]} material={white} />
           ))}
-          {spread(Math.max(2, Math.round(length / 0.13)), length).map((x) => (
-            <Slab key={x} size={[0.028, 0.48, 0.028]} at={[x, 0.38, 0]} material={white} />
+          {spread(Math.max(2, Math.round(length / 0.22)), length).map((x) => (
+            <Slab key={x} size={[0.034, 0.48, 0.034]} at={[x, 0.38, 0]} material={white} />
           ))}
           {[-1, 1].map((side) => (
             <Slab key={side} size={[0.05, 0.66, 0.05]} at={[side * (length / 2 - 0.025), 0.33, 0]} material={white} />
@@ -309,7 +315,13 @@ function Porch({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
             castShadow
             receiveShadow
           />
-          <Slab size={[over, 0.17, 0.05]} at={[0, low - 0.05, -d / 2 + out - 0.03]} material={white} />
+          {/* The ribs of the sheet, which show over the board in front. */}
+          <group position={[0, (high + low) / 2 + 0.055, -d / 2 + out / 2]} rotation={[slope, 0, 0]}>
+            {spread(Math.round(over / 0.28), over).map((x) => (
+              <Slab key={x} size={[0.05, 0.035, long]} at={[x, 0.012, 0]} material={ribs} />
+            ))}
+          </group>
+          <Slab size={[over, 0.23, 0.05]} at={[0, low - 0.075, -d / 2 + out - 0.03]} material={white} />
           {[-1, 1].map((side) => (
             <group key={side} position={[side * (over / 2 - 0.025), (high + low) / 2 - 0.05, -d / 2 + out / 2]} rotation={[slope, 0, 0]}>
               <Slab size={[0.05, 0.14, long]} at={[0, 0, 0]} material={white} />

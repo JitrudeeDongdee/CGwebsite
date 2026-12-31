@@ -532,7 +532,7 @@ function Roof({
   const capped = shape === 'shed' && overhang > 0.05
   const cap = useMemo(() => {
     if (!capped) return null
-    const { fascia, fasciaUvs } = roofMesh(bounds, shape, pitch, eaves + 0.005, overhang + 0.015, { fascia: 0.09 })
+    const { fascia, fasciaUvs } = roofMesh(bounds, shape, pitch, eaves + 0.005, overhang + 0.015, { fascia: 0.12 })
     return { fascia, fasciaUvs }
   }, [capped, bounds, shape, pitch, eaves, overhang])
 

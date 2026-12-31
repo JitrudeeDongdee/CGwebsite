@@ -232,12 +232,13 @@ function Openings({
             })
             .join(' ')
         } else if (opening.kind === 'door') {
-          const hinge = from
+          // The glazed leaf hangs on the other jamb, as in 3D.
+          const [hinge, along] = opening.glazed ? [to, -1] : [from, 1]
           const leafEnd = { x: hinge.x + normal.x * width, y: hinge.y + normal.y * width }
-          const arcStart = { x: hinge.x + direction.x * width, y: hinge.y + direction.y * width }
+          const arcStart = { x: hinge.x + direction.x * width * along, y: hinge.y + direction.y * width * along }
           symbol =
             `M ${hinge.x} ${hinge.y} L ${leafEnd.x} ${leafEnd.y} ` +
-            `M ${arcStart.x} ${arcStart.y} A ${width} ${width} 0 0 0 ${leafEnd.x} ${leafEnd.y}`
+            `M ${arcStart.x} ${arcStart.y} A ${width} ${width} 0 0 ${along > 0 ? 0 : 1} ${leafEnd.x} ${leafEnd.y}`
         } else {
           symbol = `M ${from.x} ${from.y} L ${to.x} ${to.y}`
         }

@@ -18,7 +18,7 @@ export const PARAPET_HEIGHT = 0.6
 export const LEVEL_HEIGHT = WALL_HEIGHT + SLAB_THICKNESS
 export const DOOR_HEIGHT = 2.0
 /** Top of the band along the foot of a two-colour wall. */
-export const DADO_HEIGHT = 1.2
+export const DADO_HEIGHT = 1.4
 export const WINDOW_SILL = 0.9
 export const WINDOW_HEIGHT = 1.2
 /** Plinth at the foot of the exterior walls: the edge of the floor slab. */
@@ -82,6 +82,7 @@ export interface OpeningUnit {
   loft?: boolean
   timber?: boolean
   double?: boolean
+  glazed?: boolean
   outward?: { x: number; z: number }
   exterior?: boolean
 }
@@ -361,6 +362,7 @@ export function buildBuilding3D(
             loft: isGableEnd || undefined,
             timber: opening.timber,
             double: opening.double,
+            glazed: opening.glazed,
             x: hole.x,
             y: hole.y,
             z: hole.z,

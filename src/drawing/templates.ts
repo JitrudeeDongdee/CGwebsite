@@ -66,6 +66,8 @@ interface OpeningSpec {
   timber?: boolean
   /** A pair of glazed leaves. */
   double?: boolean
+  /** One wide leaf with two tall panes. */
+  glazed?: boolean
   /** A hole with nothing in it. */
   open?: boolean
 }
@@ -264,6 +266,7 @@ function buildFromSpec({
       ...(spec.raked ? { raked: true } : {}),
       ...(spec.timber ? { timber: true } : {}),
       ...(spec.double ? { double: true } : {}),
+      ...(spec.glazed ? { glazed: true } : {}),
       ...(spec.open ? { open: true } : {}),
     })
   })
@@ -1147,10 +1150,10 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
           [1.5, 0, 1.5, 2.9], // bathroom from the bedroom
         ],
         openings: [
-          { x: 0.95, y: 6, width: 1.2, kind: 'door', double: true, height: 2.05 },
-          { x: 1.92, y: 6, width: 0.52, kind: 'window', sill: 0.2, height: 2.05, timber: true },
+          { x: 0.95, y: 6, width: 1.2, kind: 'door', glazed: true, height: 2.05 },
+          { x: 1.92, y: 6, width: 0.54, kind: 'window', sill: 0.3, height: 2.05, timber: true },
           { x: 0, y: 1.5, width: 0.5, kind: 'window', sill: 1.4, height: 2.05 }, // bathroom
-          { x: 3.1, y: 0, width: 1, kind: 'window' }, // bedroom
+          { x: 3.1, y: 0, width: 1.32, kind: 'window' }, // bedroom
           { x: 4.3, y: 5.2, width: 1, kind: 'window' }, // living room
           { x: 1.05, y: 2.9, width: 0.7, kind: 'door' },
           { x: 1.97, y: 2.9, width: 0.8, kind: 'door' },
@@ -1166,25 +1169,27 @@ export const PLAN_TEMPLATES: PlanTemplate[] = [
         ],
         furniture: [
           // Living room, with a short kitchen run in its back corner.
-          { kind: 'sofa', x: 3.2, y: 5.42, rotation: Math.PI, width: 1.7 },
-          { kind: 'coffeeTable', x: 2.8, y: 4.5, width: 0.8, depth: 0.45 },
-          { kind: 'tv', x: 0.32, y: 4.05, rotation: -Math.PI / 2, width: 1.2 },
-          { kind: 'fridge', x: 3.1, y: 3.29 },
+          { kind: 'rug', x: 2.65, y: 4.75, rotation: Math.PI / 2, width: 1.4, depth: 1.2 },
+          { kind: 'sofa', x: 3.76, y: 5.18, rotation: Math.PI / 2, width: 1.36 },
+          { kind: 'coffeeTable', x: 2.75, y: 4.72, rotation: Math.PI / 2, width: 0.65, depth: 0.45 },
+          { kind: 'tv', x: 0.32, y: 4.15, rotation: -Math.PI / 2, width: 1.2 },
+          { kind: 'fridge', x: 2.75, y: 3.29 },
           { kind: 'kitchen', x: 3.89, y: 3.73, rotation: Math.PI / 2, width: 1.5 },
+          { kind: 'shoeCabinet', x: 2.72, y: 5.7, rotation: Math.PI, width: 1 },
           // Bedroom.
           { kind: 'bedDouble', x: 3.18, y: 0.93, rotation: Math.PI / 2 },
           { kind: 'nightstand', x: 3.98, y: 1.97, rotation: Math.PI / 2 },
-          { kind: 'wardrobe', x: 3.05, y: 2.53, rotation: Math.PI, width: 1.2 },
+          { kind: 'closet', x: 3.08, y: 2.56, rotation: Math.PI, width: 1.3 },
           // Bathroom.
           { kind: 'shower', x: 0.58, y: 0.58, rotation: -Math.PI / 2 },
           { kind: 'toilet', x: 0.47, y: 1.5, rotation: -Math.PI / 2 },
-          { kind: 'sink', x: 0.34, y: 2.25, rotation: -Math.PI / 2 },
+          { kind: 'vanity', x: 0.36, y: 2.33, rotation: -Math.PI / 2, width: 0.8 },
           // The front.
           { kind: 'porch', x: 2.15, y: 6.95, width: 4.4, depth: 1.7 },
           { kind: 'deckChair', x: 3.45, y: 6.85, rotation: -0.2 },
-          { kind: 'plantPot', x: 2.45, y: 6.45, width: 0.4, depth: 0.4 },
-          { kind: 'steppingStones', x: 0.95, y: 9.35, width: 1.1, depth: 3 },
-          { kind: 'shrub', x: 2.5, y: 8.25, width: 0.7, depth: 0.7 },
+          { kind: 'plantPot', x: 2.7, y: 6.4, width: 0.4, depth: 0.4 },
+          { kind: 'steppingStones', x: 2.3, y: 9.35, width: 1.1, depth: 3 },
+          { kind: 'shrub', x: 0.6, y: 8.25, width: 0.7, depth: 0.7 },
           { kind: 'shrub', x: 3.5, y: 8.3, width: 0.8, depth: 0.8 },
           { kind: 'grassClump', x: 4.35, y: 8.3, width: 0.7, depth: 0.7 },
           { kind: 'shrub', x: -0.8, y: 5.2, width: 0.7, depth: 0.7 },
