@@ -2002,6 +2002,10 @@ Supersedes "steps are built from the doors" and "piers on a grid" (2026-11-13).
 - **A dev server keeps requests in the browser** (IndexedDB) and says so, since `.env.local` points at the live project. `VITE_HOUSE_REQUESTS=live` uses the real tables.
 - No limit on how many requests one visitor sends, and photos of a request that failed halfway stay in the bucket.
 
+## Pictures of the houses always match the model (2026-12-31)
+- Browsers keep a picture for 4 hours, so a retaken one went on showing the old house. `previewOf` (`drawing/previews.ts`) puts a hash of the picture in its address;
+  `make-plan-previews.mjs` writes `previewVersions.json`. Never write the path of a preview by hand. The modern house's, from 24 Dec, was retaken.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.

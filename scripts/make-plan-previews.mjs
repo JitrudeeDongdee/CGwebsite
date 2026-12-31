@@ -10,7 +10,8 @@
  * Needs Google Chrome and `cwebp`. CHROME and BASE override where they are.
  */
 import { spawn, execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -18,6 +19,8 @@ import { fileURLToPath } from 'node:url'
 const BASE = process.env.BASE ?? 'http://localhost:5173'
 const CHROME = process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
 const OUT = fileURLToPath(new URL('../public/plans/previews/', import.meta.url))
+/** Goes into each picture's address, so a browser holding the old one fetches the new. */
+const VERSIONS = fileURLToPath(new URL('../src/drawing/previewVersions.json', import.meta.url))
 const HEADER = 48
 const [W, H] = [960, 640]
 /** Wheel notches closer than the opening camera. */
@@ -132,6 +135,11 @@ try {
     execFileSync('cwebp', ['-quiet', '-q', '80', '-resize', '480', '320', png, '-o', join(OUT, `${id}.webp`)])
     console.log(id, Math.round(readFileSync(join(OUT, `${id}.webp`)).length / 1024), 'kB')
   }
+  const versions = Object.fromEntries(
+    readdirSync(OUT).filter((name) => name.endsWith('.webp')).sort()
+      .map((name) => [name.slice(0, -5), createHash('sha1').update(readFileSync(join(OUT, name))).digest('hex').slice(0, 8)]),
+  )
+  writeFileSync(VERSIONS, `${JSON.stringify(versions, null, 2)}\n`)
   socket.close()
 } finally {
   chrome.kill()

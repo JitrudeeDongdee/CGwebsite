@@ -1,3 +1,4 @@
+import { previewOf } from '../drawing/previews'
 import { useTranslation } from 'react-i18next'
 import { Link as RouterLink } from 'react-router-dom'
 import Box from '@mui/material/Box'
@@ -32,7 +33,7 @@ export function HouseModelCard({ planId, to, title, body }: { planId: string; to
         <Box
           component="img"
           className="model"
-          src={`${import.meta.env.BASE_URL}plans/previews/${planId}.webp`}
+          src={previewOf(planId)}
           alt=""
           width={480}
           height={320}
@@ -116,7 +117,7 @@ export function HousesWithPiece({ houses, name }: { houses: HouseWithPiece[]; na
           >
             <Box
               component="img"
-              src={`${import.meta.env.BASE_URL}plans/previews/${id}.webp`}
+              src={previewOf(id)}
               alt=""
               width={480}
               height={320}

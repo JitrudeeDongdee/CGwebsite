@@ -8,6 +8,7 @@ import ButtonBase from '@mui/material/ButtonBase'
 import AddPhotoAlternateOutlinedIcon from '@mui/icons-material/AddPhotoAlternateOutlined'
 import HomeWorkIcon from '@mui/icons-material/HomeWork'
 import KeyboardArrowUpIcon from '@mui/icons-material/KeyboardArrowUp'
+import { previewOf } from '../drawing/previews'
 import { PLAN_TEMPLATES, templateFloors } from '../drawing/templates'
 import { DEFAULT_FINISH, styleOf, type HouseFinish } from '../drawing/houseStyle'
 import { formatCurrency } from '../pricing/estimate'
@@ -82,8 +83,6 @@ type GalleryView = 'hidden' | 'row' | 'full'
 const VIEW_ORDER: GalleryView[] = ['hidden', 'row', 'full']
 /** Pixels of drag that move it one step. */
 const DRAG_STEP = 44
-
-const photoOf = (id: string) => `${import.meta.env.BASE_URL}plans/previews/${id}.webp`
 
 function PlanCard({
   plan,
@@ -242,7 +241,7 @@ export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hi
         state: template.build(),
         floors: templateFloors(template),
         finish: template.finish,
-        photo: photoOf(template.id),
+        photo: previewOf(template.id),
       })),
     [],
   )
@@ -301,7 +300,7 @@ export function PlanGallery({ currentFloors, onLoadPlan, onOpenSaved, layout, hi
                   depth: plan.depth,
                   state: plan.state,
                   floors: plan.floors,
-                  photo: photoOf(file.replace(/\.json$/i, '')),
+                  photo: previewOf(file.replace(/\.json$/i, '')),
                 }
                 return gp
               } catch {
