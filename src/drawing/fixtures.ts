@@ -82,6 +82,8 @@ export const FIXTURE_CATALOG: FixtureSpec[] = [
   { kind: 'desk', labelKey: 'fixtures.desk', width: 1.2, depth: 1, solid: false, group: 'furniture' },
   { kind: 'shelf', labelKey: 'fixtures.shelf', width: 1.2, depth: 0.4, solid: false, group: 'furniture' },
   { kind: 'closet', labelKey: 'fixtures.closet', width: 1.6, depth: 0.55, solid: false, group: 'furniture' },
+  { kind: 'vanityScreen', labelKey: 'fixtures.vanityScreen', width: 1.4, depth: 0.6, solid: false, group: 'sanitary' },
+  { kind: 'showerOpen', labelKey: 'fixtures.showerOpen', width: 1, depth: 1.3, solid: false, group: 'sanitary' },
   { kind: 'vanity', labelKey: 'fixtures.vanity', width: 1, depth: 0.5, solid: false, group: 'sanitary' },
   { kind: 'bathtub', labelKey: 'fixtures.bathtub', width: 1.7, depth: 0.75, solid: false, group: 'sanitary' },
   // For the Japanese house. Tatami comes in mats of 0.9 x 1.8: four and a half of them here.

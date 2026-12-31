@@ -1839,6 +1839,10 @@ The full SOP is a Claude doc of the owner's (link in Claude's project memory). I
 The second sample house, after two pictures the owner sent (a front photo, and a sheet with the back, side and both floors).
 - **`japanese-two-storey-10x8`**: 10 x 8.5 m, 84.6 + 73.2 m2, 2 bedrooms, 2 bathrooms, 2 tatami rooms, 4 people (counted from the beds). No size
   was given, so it is scaled off the front door. The sheet's rear view and floor plan disagree about the back; the rear view was followed.
+- **Bathroom downstairs (2026-12-31, the owner's ask)**: the bathroom and laundry are one room of the same size as before, zoned after a plan the owner sent (the idea only): two
+  basins against a low wall with an open shower behind it, the bath under the window, the toilet in its own corner room, the washing machine by the door. The product page still has the old estimate.
+- **New pieces**, in the menus too: `vanityScreen` (two basins and the low wall) and `showerOpen` (no glass). A new kind of shower or bath also goes in `planFacts` and `houseRooms`.
+- **`frosted`** on an opening, for wet rooms: a glass door in a slim metal frame (in the doors menu), or a window with frosted glass and no curtain.
 - **Not copied**: the company sign in the photo. The photo looks like another company's, so do not use it as a product cover without the owner's word.
 - **Japanese pieces in the sample**: mats and a low table in both tatami rooms, shoe cabinet in the hall, washer in the washroom, slatted deck at the front.
 - **Roof `crossGable`** (`drawing/crossRoof.ts`): two gables at a right angle, each trimmed where the other stands higher, so the valley is exact. An L-shaped
@@ -2005,6 +2009,11 @@ Supersedes "steps are built from the doors" and "piers on a grid" (2026-11-13).
 ## Pictures of the houses always match the model (2026-12-31)
 - Browsers keep a picture for 4 hours, so a retaken one went on showing the old house. `previewOf` (`drawing/previews.ts`) puts a hash of the picture in its address;
   `make-plan-previews.mjs` writes `previewVersions.json`. Never write the path of a preview by hand. The modern house's, from 24 Dec, was retaken.
+
+## Turn or slide in 3D, and moving with the keys (2026-12-31)
+- The toolbar in 3D has a switch: a drag turns round the house (as before), or slides the picture left, right, up and down. The right button, or two fingers, does the other one.
+  It could only be slid with the right button before, and nothing said so. Sliding stops at the ground and at twice the size of the house.
+- Arrow keys and WASD (`ui/useMoveKeys.ts`) move the plan, and in 3D the camera over the ground. Read by key position, so they work with the Thai layout; not while typing or in a menu.
 
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.

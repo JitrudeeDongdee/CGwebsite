@@ -118,9 +118,12 @@ function hides(a: Point, b: Point, height: number, spots: Point[], eye: Eye): bo
 
 /** The walls of the room's own storey that hide its floor. */
 export function hidingWalls(floor: FloorPlan, spots: Point[], eye: Eye): Set<string> {
-  const { nodes, walls } = floor.state
+  const { nodes, walls, openings } = floor.state
+  // A glass screen inside the house is seen through, and says where the wet zone ends.
+  const screens = new Set(openings.filter((o) => o.kind === 'window' && o.tall && o.fullWall).map((o) => o.wallId))
   return new Set(
     walls
+      .filter(({ id }) => floor.exteriorWallIds.has(id) || !screens.has(id))
       .filter(({ a, b }) => nodes[a] && nodes[b] && hides(nodes[a], nodes[b], WALL_HEIGHT, spots, eye))
       .map((wall) => wall.id),
   )

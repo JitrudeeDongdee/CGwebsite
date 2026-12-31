@@ -287,6 +287,7 @@ export function addOpening(
     ...(flags?.timber ? { timber: true } : {}),
     ...(flags?.double ? { double: true } : {}),
     ...(flags?.glazed ? { glazed: true } : {}),
+    ...(flags?.frosted ? { frosted: true } : {}),
   }
   return { ...state, openings: [...state.openings, opening] }
 }

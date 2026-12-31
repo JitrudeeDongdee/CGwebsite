@@ -29,6 +29,7 @@ const BY_NAME: Record<string, Place> = {
   'rooms.bathroom': 'bathroom',
   'rooms.toilet': 'bathroom',
   'rooms.washroom': 'bathroom',
+  'rooms.bathLaundry': 'bathroom',
   'rooms.entrance': 'house',
   'rooms.landing': 'house',
   'rooms.family': 'living',
@@ -43,7 +44,7 @@ const BY_NAME: Record<string, Place> = {
 
 /** What gives a room away when its name does not, most telling first. */
 const BY_PIECE: [Place, FixtureKind[]][] = [
-  ['bathroom', ['toilet', 'shower', 'bathtub', 'ovalTub']],
+  ['bathroom', ['toilet', 'shower', 'showerOpen', 'bathtub', 'ovalTub']],
   ['bedroom', ['bedDouble', 'bedSingle', 'wardrobe', 'closet']],
   ['kitchen', ['kitchen', 'counter', 'fridge']],
   ['living', ['sofa', 'sofaL', 'tv', 'mediaWall', 'floorTable']],

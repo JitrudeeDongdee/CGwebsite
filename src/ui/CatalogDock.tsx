@@ -151,6 +151,7 @@ export interface OpeningTool {
   garage?: boolean
   height?: number
   double?: boolean
+  frosted?: boolean
   labelKey?: string
 }
 
@@ -648,6 +649,7 @@ export function CatalogDock({
                                   garage: preset.garage,
                                   height: preset.height,
                                   double: preset.double,
+                                  frosted: preset.frosted,
                                   labelKey: preset.labelKey,
                                 },
                           )

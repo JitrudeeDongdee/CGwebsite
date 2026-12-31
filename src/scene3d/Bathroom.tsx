@@ -376,6 +376,15 @@ export function Shower({ w, d, p, on }: PieceProps & { on: boolean }) {
           <Rod key={y} at={[hinge + door - 0.1, y, front]} r={0.006} h={0.07} turn={[Math.PI / 2, 0, 0]} material={p.chrome} cast={false} />
         ))}
       </Hinged>
+      <ShowerSet riser={riser} wall={wall} d={d} p={p} />
+    </>
+  )
+}
+
+/** Bar, riser, rain head, hand shower and bottles, on the wall behind. */
+function ShowerSet({ riser, wall, d, p }: { riser: number; wall: number; d: number; p: Palette }) {
+  return (
+    <>
       {/* Thermostat bar, riser and rain head on the back wall. */}
       <Rod at={[riser, 1.08, wall + 0.07]} r={0.021} h={0.28} turn={[0, 0, Math.PI / 2]} material={p.chrome} />
       {[-1, 1].map((side) => (
@@ -405,6 +414,71 @@ export function Shower({ w, d, p, on }: PieceProps & { on: boolean }) {
       {[p.accent, p.linen, p.recess].map((material, i) => (
         <Rod key={i} at={[riser + 0.19 + i * 0.07, 1.306 + (0.15 - i * 0.02) / 2, wall + 0.055]} r={0.024} h={0.15 - i * 0.02} material={material} />
       ))}
+    </>
+  )
+}
+
+/** A walk-in shower: no glass and no step, a floor of its own with a drain along the wall. */
+export function ShowerOpen({ w, d, p }: PieceProps) {
+  const wall = -d / 2
+  return (
+    <>
+      <Box size={[w, 0.012, d]} at={[0, 0.006, 0]} material={p.stone} cast={false} />
+      <Box size={[w * 0.8, 0.004, 0.07]} at={[0, 0.013, wall + 0.1]} material={p.chrome} cast={false} />
+      <Box size={[w * 0.78, 0.002, 0.03]} at={[0, 0.016, wall + 0.1]} material={p.recess} cast={false} />
+      <ShowerSet riser={-w * 0.06} wall={wall} d={Math.min(d, 1.05)} p={p} />
+    </>
+  )
+}
+
+/**
+ * Two basins against a low wall of their own, which screens whatever is behind
+ * it: a shower or a bath. The wall is fluted on the far side and stops well
+ * short of the ceiling, so the light comes over it.
+ */
+export function VanityScreen({ w, d, p }: PieceProps) {
+  const thick = 0.09
+  const high = 1.25
+  const back = -d / 2
+  const counter = 0.8
+  const deep = d - thick
+  const middle = back + thick + deep / 2
+  const bowl = Math.min(0.21, w * 0.14)
+  const flutes = Math.max(6, Math.round(w / 0.055))
+  const front = d / 2
+  return (
+    <>
+      <Box size={[w, high, thick - 0.03]} at={[0, high / 2, back + thick / 2 + 0.015]} material={p.linen} />
+      <Box size={[w + 0.01, 0.03, thick + 0.015]} at={[0, high + 0.015, back + thick / 2]} material={p.stone} soft={0.004} />
+      {spread(flutes, w).map((x) => (
+        <Rod key={x} at={[x, high / 2, back + 0.032]} r={(w / flutes) * 0.47} h={high} material={p.linen} cast={false} />
+      ))}
+      <Box size={[w - 0.02, 0.46, deep - 0.04]} at={[0, 0.54, middle - 0.02]} material={p.wood} />
+      <Box size={[w - 0.03, 0.45, 0.004]} at={[0, 0.54, front - 0.039]} material={p.recess} cast={false} />
+      {[0, 1].flatMap((row) =>
+        spread(2, w - 0.02).map((x) => (
+          <Box
+            key={`${row}${x}`}
+            size={[(w - 0.02) / 2 - 0.008, 0.21, 0.018]}
+            at={[x, 0.42 + row * 0.23, front - 0.03]}
+            material={p.wood}
+            soft={0.003}
+          />
+        )),
+      )}
+      <Box size={[w, 0.03, deep]} at={[0, counter - 0.015, middle]} material={p.stone} soft={0.005} />
+      {spread(2, w).map((x) => (
+        <group key={x} position={[x, 0, middle]}>
+          <Loft at={[0, 0, 0.03]} material={p.ceramic} rings={basin(bowl, deep * 0.33, deep * 0.33, counter, counter + 0.125, 0, 2.4)} />
+          <Rod at={[0, counter + 0.031, 0.03]} r={0.02} h={0.006} material={p.chrome} cast={false} />
+          <Tap at={[0, counter, -deep / 2 + 0.05]} h={0.27} reach={0.14} p={p} />
+          {/* A round mirror on a post off the top of the wall. */}
+          <Rod at={[0, high + 0.06, -deep / 2 - 0.03]} r={0.01} h={0.12} material={p.chrome} />
+          <Rod at={[0, high + 0.33, -deep / 2 - 0.03]} r={0.245} h={0.016} turn={[Math.PI / 2, 0, 0]} material={p.chrome} />
+          <Rod at={[0, high + 0.33, -deep / 2 - 0.018]} r={0.232} h={0.012} turn={[Math.PI / 2, 0, 0]} material={p.mirror} cast={false} />
+        </group>
+      ))}
+      <Rod at={[0, counter + 0.06, middle - deep * 0.25]} r={0.03} h={0.12} material={p.accent} />
     </>
   )
 }

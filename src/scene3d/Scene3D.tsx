@@ -59,6 +59,7 @@ import {
   useShared,
   useSolid,
 } from './Surfaces'
+import { useMoveKeys } from '../ui/useMoveKeys'
 import { hidingWalls, pieceHides, poseFor, spotsIn, type InsideView, type Pose } from './inside'
 import { tilesAcross } from './textures'
 import { ContactShade, GrassTufts } from './Foliage'
@@ -246,6 +247,12 @@ type Aim = Pose & { shift?: THREE.Vector2 }
 
 const CENTRED = new THREE.Vector2()
 
+/** What a drag does: turn round the house, or slide the picture. The other is on the right button. */
+const TURNING = { LEFT: THREE.MOUSE.ROTATE, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.PAN }
+const SLIDING = { LEFT: THREE.MOUSE.PAN, MIDDLE: THREE.MOUSE.DOLLY, RIGHT: THREE.MOUSE.ROTATE }
+const TURNING_TOUCH = { ONE: THREE.TOUCH.ROTATE, TWO: THREE.TOUCH.DOLLY_PAN }
+const SLIDING_TOUCH = { ONE: THREE.TOUCH.PAN, TWO: THREE.TOUCH.DOLLY_ROTATE }
+
 /** Free orbit here — unlike the locked top-down plan view. */
 function Orbit({
   target,
@@ -257,7 +264,10 @@ function Orbit({
   inside,
   controls,
   zoomRef,
+  slide,
 }: {
+  /** A drag slides the picture instead of turning round the house. */
+  slide: boolean
   close: Close | null
   /** The room to stand over; null goes back to where the camera was before. */
   inside: { token: string; pose: (camera: THREE.PerspectiveCamera) => Aim } | null
@@ -315,6 +325,11 @@ function Orbit({
     // Damping would carry on a turn that the flight has replaced.
     controls.enableDamping = !flying
     controls.update()
+    // Slid down past the ground, there would be nothing left to see.
+    if (controls.target.y < 0) {
+      camera.position.y -= controls.target.y
+      controls.target.y = 0
+    }
   })
 
   const went = useRef<string | null>(null)
@@ -356,6 +371,20 @@ function Orbit({
     }
   }, [zoomRef, camera, span])
 
+  // Over the ground, the way the camera faces. Faster from further off.
+  useMoveKeys((x, y, seconds) => {
+    const target = ref.current?.target
+    if (!target) return
+    flight.current = null
+    const ahead = target.clone().sub(camera.position)
+    const far = ahead.length() * 0.6 * seconds
+    ahead.setY(0).normalize()
+    const by = new THREE.Vector3(-ahead.z * x + ahead.x * y, 0, ahead.x * x + ahead.z * y).multiplyScalar(far)
+    if (target.clone().add(by).length() > span * 2) return
+    target.add(by)
+    camera.position.add(by)
+  })
+
   // The target too, not just the position: panning moves both.
   const lastReset = useRef(resetToken)
   useEffect(() => {
@@ -394,6 +423,10 @@ function Orbit({
       args={[camera, gl.domElement]}
       target={aim}
       maxPolarAngle={Math.PI / 2.05}
+      // Not so far that the house is lost.
+      maxTargetRadius={span * 2}
+      mouseButtons={slide ? SLIDING : TURNING}
+      touches={slide ? SLIDING_TOUCH : TURNING_TOUCH}
       enableDamping
     />
   )
@@ -1215,6 +1248,7 @@ export function Scene3D({
   options,
   onReady,
   resetToken = 0,
+  slide = false,
   zoomRef,
   onFixtureDragStart,
   onFixtureDrag,
@@ -1243,6 +1277,8 @@ export function Scene3D({
   onReady?: () => void
   /** Bump to send the camera back to its opening position. */
   resetToken?: number
+  /** A drag slides the picture instead of turning round the house. */
+  slide?: boolean
   /** Filled in with the camera's zoom, for the toolbar. */
   zoomRef?: React.RefObject<((factor: number) => void) | null>
   /**
@@ -1664,6 +1700,7 @@ export function Scene3D({
         inside={into}
         controls={orbitRef}
         zoomRef={zoomRef}
+        slide={slide}
       />
 
       {/* Centred on the origin, so the light, its shadow camera and the orbit

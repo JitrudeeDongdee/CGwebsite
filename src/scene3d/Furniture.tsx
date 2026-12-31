@@ -11,7 +11,7 @@ import { Attached, Skylight, type ShellLook } from './Balcony'
 import { GardenPiece } from './Garden'
 import { InteractionContext, isBehind, usePress, type Action } from './interact'
 import { Hinged } from './Moving'
-import { Bathtub, Shower, Sink, Toilet, Vanity } from './Bathroom'
+import { Bathtub, Shower, ShowerOpen, Sink, Toilet, Vanity, VanityScreen } from './Bathroom'
 import { Counter, Island, Kitchen } from './Kitchen'
 import { DeckChair, Firewood, WallArt, WoodStove } from './Timber'
 import { Armchair, Bed, Closet, Desk, Nightstand, Shelf, Sofa, SofaL } from './Interior'
@@ -466,6 +466,12 @@ function Piece({
       return <ShoeCabinet w={w} d={d} p={p} on={on} />
     case 'washer':
       return <Washer w={w} d={d} p={p} on={on} />
+    case 'vanityScreen':
+      return <VanityScreen w={w} d={d} p={p} />
+
+    case 'showerOpen':
+      return <ShowerOpen w={w} d={d} p={p} />
+
     case 'shower':
       return <Shower w={w} d={d} p={p} on={on} />
     case 'tv':
