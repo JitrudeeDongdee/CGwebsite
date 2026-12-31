@@ -11,6 +11,8 @@ import IconButton from '@mui/material/IconButton'
 import useMediaQuery from '@mui/material/useMediaQuery'
 import type { Theme } from '@mui/material/styles'
 import OpenWith from '@mui/icons-material/OpenWith'
+import PanTool from '@mui/icons-material/PanTool'
+import ThreeSixty from '@mui/icons-material/ThreeSixty'
 import Edit from '@mui/icons-material/Edit'
 import Undo from '@mui/icons-material/Undo'
 import Redo from '@mui/icons-material/Redo'
@@ -27,6 +29,8 @@ interface CanvasToolbarProps {
   /** Left out in 3D, where nothing is drawn. */
   tool?: ToolMode
   onSelectTool: (type: 'select' | 'draw') => void
+  /** In 3D: whether a drag slides the picture or turns round the house. */
+  camera?: { slide: boolean; onChange: (slide: boolean) => void }
   onUndo: () => void
   onRedo: () => void
   onFit: () => void
@@ -59,6 +63,7 @@ interface CanvasToolbarProps {
 export function CanvasToolbar({
   tool,
   onSelectTool,
+  camera,
   onUndo,
   onRedo,
   onFit,
@@ -190,6 +195,34 @@ export function CanvasToolbar({
             <Edit fontSize="small" />
           </Tooltip>
         </ToggleButton>
+      </ToggleButtonGroup>
+
+      {divider}
+      </>
+      )}
+
+      {camera && (
+      <>
+      <ToggleButtonGroup
+        exclusive
+        size="small"
+        color="primary"
+        aria-label={t('tools.drag')}
+        value={camera.slide}
+        onChange={(_, next: boolean | null) => {
+          if (next !== null) camera.onChange(next)
+        }}
+      >
+        {[
+          { slide: false, label: t('tools.turn'), Icon: ThreeSixty },
+          { slide: true, label: t('tools.slide'), Icon: PanTool },
+        ].map(({ slide, label, Icon }) => (
+          <ToggleButton key={label} value={slide} aria-label={label} sx={{ p: 0.75 }}>
+            <Tooltip placement={tip} title={label}>
+              <Icon fontSize="small" />
+            </Tooltip>
+          </ToggleButton>
+        ))}
       </ToggleButtonGroup>
 
       {divider}

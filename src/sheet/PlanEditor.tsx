@@ -1,3 +1,4 @@
+import { useMoveKeys } from '../ui/useMoveKeys'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTheme } from '@mui/material/styles'
 import type { DrawingState, FixtureKind, OpeningKind, Point, WallFinish } from '../drawing/types'
@@ -129,6 +130,12 @@ export function PlanEditor({
     })
   }, [])
   if (zoomRef) zoomRef.current = zoomBy
+  useMoveKeys((x, y, seconds) => {
+    setView((v) => {
+      const far = Math.min(v.width, v.height) * 0.7 * seconds
+      return { ...v, minX: v.minX + x * far, minY: v.minY - y * far }
+    })
+  })
 
   // Re-frame the plan on demand (fit button / template load), never mid-edit.
   const lastFit = useRef(fitToken)

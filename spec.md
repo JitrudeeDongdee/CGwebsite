@@ -2009,6 +2009,11 @@ Supersedes "steps are built from the doors" and "piers on a grid" (2026-11-13).
 - Browsers keep a picture for 4 hours, so a retaken one went on showing the old house. `previewOf` (`drawing/previews.ts`) puts a hash of the picture in its address;
   `make-plan-previews.mjs` writes `previewVersions.json`. Never write the path of a preview by hand. The modern house's, from 24 Dec, was retaken.
 
+## Turn or slide in 3D, and moving with the keys (2026-12-31)
+- The toolbar in 3D has a switch: a drag turns round the house (as before), or slides the picture left, right, up and down. The right button, or two fingers, does the other one.
+  It could only be slid with the right button before, and nothing said so. Sliding stops at the ground and at twice the size of the house.
+- Arrow keys and WASD (`ui/useMoveKeys.ts`) move the plan, and in 3D the camera over the ground. Read by key position, so they work with the Thai layout; not while typing or in a menu.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.

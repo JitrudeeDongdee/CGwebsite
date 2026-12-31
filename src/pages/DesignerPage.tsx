@@ -228,6 +228,8 @@ export function DesignerPage() {
   const cancelDrawingRef = useRef<(() => boolean) | null>(null)
   /** Filled in by PlanEditor, so the toolbar's zoom buttons can drive it. */
   const zoomRef = useRef<((factor: number) => void) | null>(null)
+  /** In 3D: a drag slides the picture instead of turning round the house. */
+  const [panning, setPanning] = useState(false)
   /** The same for the 3D camera. */
   const zoom3dRef = useRef<((factor: number) => void) | null>(null)
 
@@ -835,6 +837,7 @@ export function DesignerPage() {
       floors={cramped ? undefined : floorSwitcher}
       tool={view === 'plan' && editing ? tool : undefined}
       onSelectTool={(type) => setTool(type === 'draw' ? DRAW_TOOL : SELECT_TOOL)}
+      camera={view === 'plan' ? undefined : { slide: panning, onChange: setPanning }}
       onUndo={undo}
       onRedo={redo}
       onFit={() => (view === 'plan' ? setFitToken((n) => n + 1) : resetCamera())}
@@ -879,7 +882,9 @@ export function DesignerPage() {
             n: shownFloors.length,
           })
         : t(
-            !editing
+            panning && tool.type !== 'paint' && tool.type !== 'opening'
+              ? 'interact.slide'
+              : !editing
               ? 'interact.hint'
               : tool.type === 'paint'
                 ? room
@@ -1009,6 +1014,7 @@ export function DesignerPage() {
               options={shownOptions}
               inside={insideView}
               resetToken={resetToken}
+              slide={panning}
               shown={shownPiece}
               piece={piece}
               houseToken={fitToken}
