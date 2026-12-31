@@ -288,8 +288,32 @@ export function addOpening(
     ...(flags?.double ? { double: true } : {}),
     ...(flags?.glazed ? { glazed: true } : {}),
     ...(flags?.frosted ? { frosted: true } : {}),
+    ...(flags?.leaf ? { leaf: flags.leaf } : {}),
   }
   return { ...state, openings: [...state.openings, opening] }
+}
+
+/** A door on hinges: the kind that can be given another leaf where it hangs. */
+export function isHinged(opening: { kind: OpeningKind } & OpeningFlags): boolean {
+  return opening.kind === 'door' && !opening.sliding && !opening.garage && !opening.open && !opening.fullWall
+}
+
+/** Hangs another leaf in a door's place, keeping its size and where it is. */
+export function changeDoor(state: DrawingState, openingId: string, flags: OpeningFlags): DrawingState {
+  return {
+    ...state,
+    openings: state.openings.map((opening) => {
+      if (opening.id !== openingId || !isHinged(opening)) return opening
+      const { double: _d, glazed: _g, frosted: _f, timber: _t, leaf: _l, ...door } = opening
+      return {
+        ...door,
+        // A pair of leaves needs the width for two.
+        ...(flags.double && opening.width >= 1.1 ? { double: true } : {}),
+        ...(flags.frosted ? { frosted: true } : {}),
+        ...(flags.leaf ? { leaf: flags.leaf } : {}),
+      }
+    }),
+  }
 }
 
 export function deleteOpening(state: DrawingState, openingId: string): DrawingState {

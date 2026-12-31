@@ -6,6 +6,7 @@ import type {
   DrawRoomLabel,
   DrawWall,
 } from './types'
+import { DOOR_LEAVES, type DoorLeaf } from './types'
 
 /**
  * Portable plan-file format. This is the ONLY shape written to disk / read
@@ -163,6 +164,7 @@ function validateOpenings(raw: unknown): DrawOpening[] {
         ...(value.double === true ? { double: true } : {}),
         ...(value.glazed === true ? { glazed: true } : {}),
         ...(value.frosted === true ? { frosted: true } : {}),
+        ...(DOOR_LEAVES.some((leaf) => leaf === value.leaf) ? { leaf: value.leaf as DoorLeaf } : {}),
       })
     }
   })

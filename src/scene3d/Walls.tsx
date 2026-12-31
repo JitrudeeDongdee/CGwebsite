@@ -2,11 +2,11 @@ import { useContext, useState } from 'react'
 import * as THREE from 'three'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import type { OpeningUnit, WallBox } from '../drawing/building3d'
-import { WALL_FINISH, type WallMaterial } from '../drawing/materials'
 import type { DrawingState } from '../drawing/types'
 import { wallRun } from '../drawing/wallEdit'
 import { CLICK_SLOP, InteractionContext, isBehind } from './interact'
 import { PatternedBox } from './Surfaces'
+import { wallLook, type HouseLook } from './wallLook'
 
 const MARK = new THREE.MeshBasicMaterial({
   color: '#E07A2F',
@@ -57,7 +57,7 @@ export function WallsView({
   boxes: WallBox[]
   openings: OpeningUnit[]
   floors: DrawingState[]
-  look: { wall: WallMaterial; wallColor: string; insideColor: string }
+  look: HouseLook
   centre: [number, number, number]
   /** Omit and the walls are only to look at. */
   onPress?: (hit: WallHit, screen: { x: number; y: number }) => void
@@ -97,19 +97,12 @@ export function WallsView({
   return (
     <>
       {boxes.map((box) => {
-        const { finish, exterior } = box
-        const inside = finish?.insideColor ?? look.insideColor
-        // A painted wall wins over the house, field by field. A wall between
-        // two rooms is painted on both sides: the cladding is for outdoors.
-        const material = (finish?.material ?? (exterior ? look.wall : 'paint')) as WallMaterial
         const lifts = held?.kind === 'wall' && moving.includes(box)
         return (
           <PatternedBox
             key={box.id}
             box={box}
-            pattern={(WALL_FINISH[material] ?? WALL_FINISH.paint).pattern}
-            color={finish?.color ?? (exterior ? look.wallColor : inside)}
-            insideColor={inside}
+            {...wallLook(box, look)}
             handlers={
               onPress
                 ? {

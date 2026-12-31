@@ -10,9 +10,11 @@ import Typography from '@mui/material/Typography'
 import { PieceCard } from '../ui/PieceCard'
 import { Placer } from './Placer'
 import type { FixtureKind } from '../drawing/types'
+import { isHinged } from '../drawing/state'
 import { useTranslation } from 'react-i18next'
 import { InteractionContext, type Action, type Held, type Interaction } from './interact'
 import { WallsView, type WallHit } from './Walls'
+import { WallEdges } from './Edges'
 import { startSlide } from './slide'
 import { wallNormal, wallRun } from '../drawing/wallEdit'
 import { extend, useFrame, useThree, type ThreeElement } from '@react-three/fiber'
@@ -1012,6 +1014,7 @@ function Ground({
  * its sides are in the way. Each shell piece carries the direction it faces;
  * if that is turned towards the camera, it goes. Interior walls and the floor
  * plinth stay, so the plan still reads — it is a cutaway, not a demolition.
+ * Looking into a room, `WallEdges` leaves the foot of what goes.
  *
  * One `useFrame` over the group rather than a hook per mesh: there are about
  * ninety of them and they all answer the same question.
@@ -1054,7 +1057,7 @@ function Cutaway({
     const hiding = active && room ? hidingWalls(room, spots, eye) : null
 
     root.traverse((object) => {
-      const { outward, wallId, level, piece } = object.userData as CutTag
+      const { outward, wallId, level, piece, edge } = object.userData as CutTag
       if (piece) {
         const elsewhere =
           hiding !== null && polygon !== undefined && !(level === inside?.level && pointInPolygon(piece, polygon))
@@ -1073,32 +1076,26 @@ function Cutaway({
         return
       }
       if (!outward && !wallId) return
-      if (!active) {
-        object.visible = true
-        return
-      }
-      if (hiding && wallId && level === inside?.level && hiding.has(wallId)) {
-        object.visible = false
-        return
-      }
-      if (!outward) {
-        object.visible = true
-        return
-      }
+      object.visible = edge ? hiding !== null && isCut(object, outward, wallId, level) : !isCut(object, outward, wallId, level)
+    })
+
+    /** Whether a piece of wall, or what is set in it, is in the way. */
+    function isCut(object: THREE.Object3D, outward: CutTag['outward'], wallId?: string, level?: number): boolean {
+      if (!active) return false
+      if (hiding && wallId && level === inside?.level && hiding.has(wallId)) return true
+      if (!outward) return false
 
       object.getWorldPosition(here)
-      // The storey under the room is whole: nobody is looking into it.
-      if (hiding && here.y < base) {
-        object.visible = true
-        return
-      }
+      // The storey under the room is whole: nobody is looking into it. A door's
+      // edge stands right on the room's floor, so there is a little give.
+      if (hiding && here.y < base - 0.01) return false
       const toCameraX = camera.position.x - here.x
       const toCameraZ = camera.position.z - here.z
       const distance = Math.hypot(toCameraX, toCameraZ) || 1
       const facing = (outward.x * toCameraX + outward.z * toCameraZ) / distance
       // A little past square-on, so a wall seen edge-wise is left standing.
-      object.visible = facing < 0.35
-    })
+      return facing >= 0.35
+    }
   })
 
   return <group ref={group}>{children}</group>
@@ -1232,6 +1229,8 @@ export interface WallEditing {
   armed: 'paint' | 'opening' | null
   onPaint: (hit: WallHit, wallIds: string[]) => void
   onOpening: (hit: WallHit) => void
+  /** A press on a hinged door while another one is in hand. */
+  onDoor?: (openingId: string, level: number) => void
   onSlideStart: (level: number) => void
   onSlide: (kind: Held['kind'], id: string, metres: number) => void
   onSlideEnd: () => void
@@ -1333,6 +1332,9 @@ export function Scene3D({
     () => ({
       states,
       press: (actions, at, piece) => {
+        // Another door in hand takes this one's place.
+        const swap = actions.find(({ id }) => id.endsWith('-swap'))
+        if (swap && !placing) return swap.run?.()
         if (placing || edit?.armed || performance.now() - placedAt.current < 400) return
         if (actions.length === 1 && !piece) toggle(actions[0])
         else setMenu({ actions, at, piece })
@@ -1360,6 +1362,10 @@ export function Scene3D({
       editOpening: edit
         ? (unit) => {
             const what = unit.kind === 'window' ? 'Window' : 'Door'
+            const { onDoor } = edit
+            if (onDoor && isHinged(unit)) {
+              return [{ id: `${unit.id}-swap`, open: 'openDoor', shut: 'shutDoor', run: () => onDoor(unit.openingId, unit.level) }]
+            }
             const move: Action[] = unit.fullWall
               ? []
               : [
@@ -1751,6 +1757,10 @@ export function Scene3D({
             onPress={edit ? pressWall : undefined}
             whole={edit?.armed === 'paint'}
           />
+
+          {inside && (
+            <WallEdges walls={building.walls} openings={building.openings} look={options} frame={options.frame} />
+          )}
 
           {building.trim.map((box) => (
             <PatternedBox key={box.id} box={box} pattern="paint" color={TRIM_SURFACE.color} />

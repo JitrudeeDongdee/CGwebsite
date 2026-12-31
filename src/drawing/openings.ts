@@ -1,4 +1,4 @@
-import type { DrawingState, DrawOpening, OpeningKind, Point } from './types'
+import type { DoorLeaf, DrawingState, DrawOpening, OpeningKind, Point } from './types'
 import { distance } from './geometry'
 import { EXTERIOR_WALL_THICKNESS, INTERIOR_WALL_THICKNESS } from './wallOutline'
 
@@ -19,14 +19,28 @@ export interface OpeningPreset {
   height?: number
   double?: boolean
   frosted?: boolean
+  leaf?: DoorLeaf
 }
+
+/** Doors by what they are made of. A press on a door already there changes it to the one picked. */
+export const DOOR_PRESETS: readonly OpeningPreset[] = [
+  { kind: 'door', width: 0.9, labelKey: 'openings.leafTeak', leaf: 'teak' },
+  { kind: 'door', width: 0.8, labelKey: 'openings.leafOak', leaf: 'oak' },
+  { kind: 'door', width: 0.9, labelKey: 'openings.leafSlats', leaf: 'slats' },
+  { kind: 'door', width: 0.8, labelKey: 'openings.leafWhite', leaf: 'white' },
+  { kind: 'door', width: 0.7, labelKey: 'openings.leafUpvc', leaf: 'upvc' },
+  { kind: 'door', width: 0.9, labelKey: 'openings.leafSteel', leaf: 'steel' },
+  { kind: 'door', width: 0.8, labelKey: 'openings.leafAluminium', leaf: 'aluminium' },
+  { kind: 'door', width: 0.9, labelKey: 'openings.leafSmoked', leaf: 'smoked' },
+  { kind: 'door', width: 0.8, labelKey: 'openings.leafReeded', leaf: 'reeded' },
+  { kind: 'door', width: 0.7, labelKey: 'openings.doorFrosted', frosted: true },
+]
 
 /** Standard sizes offered in the palette, in metres. */
 export const OPENING_PRESETS: readonly OpeningPreset[] = [
   { kind: 'door', width: 0.8, labelKey: 'openings.door80' },
   { kind: 'door', width: 0.9, labelKey: 'openings.door90' },
   { kind: 'door', width: 1.2, labelKey: 'openings.doorDouble', double: true },
-  { kind: 'door', width: 0.7, labelKey: 'openings.doorFrosted', frosted: true },
   { kind: 'window', width: 1.0, labelKey: 'openings.window100' },
   { kind: 'window', width: 1.5, labelKey: 'openings.window150' },
   // Floor to head, as the reference render's glazed bays are. `tall` is what

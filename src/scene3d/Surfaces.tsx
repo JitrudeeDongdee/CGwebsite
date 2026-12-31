@@ -41,14 +41,17 @@ export interface BoxHandlers {
   onPointerOut: (event: ThreeEvent<PointerEvent>) => void
 }
 
-/** One box of wall, trim or column, patterned and placed. */
 export interface CutTag {
   outward?: { x: number; z: number }
   wallId?: string
   level?: number
   /** On a piece of furniture, instead of a wall. */
   piece?: DrawFixture
+  /** Shown in place of what is cut away, while looking into a room. */
+  edge?: boolean
 }
+
+const NO_HIT = () => null
 
 /** What a cutaway needs to know of a piece of wall, or of what is set in it. */
 export function cutTag({
@@ -60,6 +63,7 @@ export function cutTag({
   return { outward: exterior ? outward : undefined, wallId, level }
 }
 
+/** One box of wall, trim or column, patterned and placed. */
 export function PatternedBox({
   box,
   pattern,
@@ -69,7 +73,10 @@ export function PatternedBox({
   cast = true,
   receive = true,
   handlers,
+  edge = false,
 }: {
+  /** The foot of a wall, left where the wall is cut away. Takes no presses. */
+  edge?: boolean
   handlers?: BoxHandlers
   box: WallBox
   pattern: SurfacePattern
@@ -142,7 +149,8 @@ export function PatternedBox({
       material={faces ?? material}
       castShadow={cast}
       receiveShadow={receive}
-      userData={cutTag(box)}
+      userData={edge ? { ...cutTag(box), edge } : cutTag(box)}
+      {...(edge && { raycast: NO_HIT })}
     />
   )
 }

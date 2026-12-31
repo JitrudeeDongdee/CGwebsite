@@ -27,7 +27,8 @@ import { FloatingPanel } from './FloatingPanel'
 import { RailButton } from './RailButton'
 import { TOOLBAR } from './toolbarSpace'
 import type { FloatingLayout } from './useFloatingLayout'
-import { OPENING_PRESETS } from '../drawing/openings'
+import { DOOR_PRESETS, OPENING_PRESETS, type OpeningPreset } from '../drawing/openings'
+import { DoorPicture } from './DoorPicture'
 import { FIXTURE_CATALOG, type FixtureSpec } from '../drawing/fixtures'
 import { HOUSE_STYLES } from '../drawing/houseStyle'
 import {
@@ -49,7 +50,7 @@ import {
   type ColorOption,
   type WallMaterial,
 } from '../drawing/materials'
-import type { FixtureKind, OpeningKind, WallFinish } from '../drawing/types'
+import type { DoorLeaf, FixtureKind, OpeningKind, WallFinish } from '../drawing/types'
 import type { ToolMode } from '../drawing/tools'
 import type { Building3DOptions, WallLook } from '../scene3d/Scene3D'
 import { FixturePreview, OpeningPreview, WallTypePreview } from './ItemPreview'
@@ -152,6 +153,7 @@ export interface OpeningTool {
   height?: number
   double?: boolean
   frosted?: boolean
+  leaf?: DoorLeaf
   labelKey?: string
 }
 
@@ -344,6 +346,30 @@ export function CatalogDock({
 
   const activeOpeningLabel = tool.type === 'opening' ? tool.labelKey : null
   const activeOpening = tool.type === 'opening'
+  const openingSwatch = ({ labelKey, ...preset }: OpeningPreset) => {
+    // Keyed on the label, not kind+width: two presets can share both and
+    // differ only by a flag.
+    const selected = activeOpeningLabel === labelKey
+    const picture = preset.leaf ?? (preset.frosted ? 'frosted' : null)
+    return (
+      <Swatch
+        key={labelKey}
+        label={t(labelKey)}
+        caption={t(labelKey)}
+        hint={picture ? t('openings.wide', { cm: Math.round(preset.width * 100) }) : undefined}
+        selected={selected}
+        onClick={() => onSelectOpening(selected ? null : { ...preset, labelKey })}
+      >
+        {picture ? (
+          <DoorPicture leaf={picture} />
+        ) : (
+          <Box sx={{ transform: 'scale(1.4)' }}>
+            <OpeningPreview kind={preset.kind} width={preset.width} />
+          </Box>
+        )}
+      </Swatch>
+    )
+  }
   const activeFixture = tool.type === 'fixture' ? tool.kind : null
   const activeWallTypeId = tool.type === 'draw' ? tool.wallTypeId : null
 
@@ -615,7 +641,7 @@ export function CatalogDock({
 
             {active === 'openings' && (
               <DockSection
-                label={t('openings.title')}
+                label={t('openings.byMaterial')}
                 hint={t(
                   view === 'three'
                     ? 'openings.hint3d'
@@ -624,44 +650,13 @@ export function CatalogDock({
                       : 'openings.hint',
                 )}
               >
-                <SwatchGrid>
-                  {OPENING_PRESETS.map((preset) => {
-                    // Keyed on the label, not kind+width: two presets can
-                    // share both and differ only by a flag.
-                    const selected = activeOpeningLabel === preset.labelKey
-                    return (
-                      <Swatch
-                        key={preset.labelKey}
-                        label={t(preset.labelKey)}
-                        caption={t(preset.labelKey)}
-                        selected={selected}
-                        onClick={() =>
-                          onSelectOpening(
-                            selected
-                              ? null
-                              : {
-                                  kind: preset.kind,
-                                  width: preset.width,
-                                  tall: preset.tall,
-                                  sliding: preset.sliding,
-                                  fullWall: preset.fullWall,
-                                  open: preset.open,
-                                  garage: preset.garage,
-                                  height: preset.height,
-                                  double: preset.double,
-                                  frosted: preset.frosted,
-                                  labelKey: preset.labelKey,
-                                },
-                          )
-                        }
-                      >
-                        <Box sx={{ transform: 'scale(1.4)' }}>
-                          <OpeningPreview kind={preset.kind} width={preset.width} />
-                        </Box>
-                      </Swatch>
-                    )
-                  })}
-                </SwatchGrid>
+                <SwatchGrid>{DOOR_PRESETS.map(openingSwatch)}</SwatchGrid>
+              </DockSection>
+            )}
+
+            {active === 'openings' && (
+              <DockSection label={t('openings.more')}>
+                <SwatchGrid>{OPENING_PRESETS.map(openingSwatch)}</SwatchGrid>
               </DockSection>
             )}
 

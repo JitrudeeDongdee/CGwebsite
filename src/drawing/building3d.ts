@@ -1,5 +1,5 @@
 import type { Flight } from './raised'
-import type { DrawingState, OpeningKind, Point, WallFinish } from './types'
+import type { DoorLeaf, DrawingState, OpeningKind, Point, WallFinish } from './types'
 import { hipParts } from './hipRoof'
 import { notchOf, outlineOf, type Notch } from './crossRoof'
 import { distance, distanceToSegment } from './geometry'
@@ -24,6 +24,8 @@ export const WINDOW_SILL = 0.9
 export const WINDOW_HEIGHT = 1.2
 /** Plinth at the foot of the exterior walls: the edge of the floor slab. */
 export const PLINTH_HEIGHT = 0.3
+/** How much thicker it is than the wall on it. */
+export const PLINTH_PROUD = 0.1
 
 /** A box of wall, positioned in world space. */
 export interface WallBox {
@@ -85,6 +87,7 @@ export interface OpeningUnit {
   double?: boolean
   glazed?: boolean
   frosted?: boolean
+  leaf?: DoorLeaf
   outward?: { x: number; z: number }
   exterior?: boolean
 }
@@ -372,6 +375,7 @@ export function buildBuilding3D(
             double: opening.double,
             glazed: opening.glazed,
             frosted: opening.frosted,
+            leaf: opening.leaf,
             x: hole.x,
             y: hole.y,
             z: hole.z,
@@ -446,7 +450,7 @@ export function buildBuilding3D(
           z: midZ,
           length,
           height: PLINTH_HEIGHT,
-          thickness: thickness + 0.1,
+          thickness: thickness + PLINTH_PROUD,
           angle,
           // The plinth stays: it is the floor edge, not the wall, and keeping
           // it draws the outline of the room the wall was taken from.

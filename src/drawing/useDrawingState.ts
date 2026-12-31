@@ -28,6 +28,8 @@ import {
   setRoomLabel,
   setWallFinish,
   clearWallFinishes,
+  changeDoor,
+  isHinged,
 } from './state'
 import type { FixtureKind, OpeningFlags, OpeningKind, Point as PointType, WallFinish } from './types'
 import { clearFace, freeOffset, paintRoom as paintRoomIn, paintWalls as paintWallsIn, slideOpening, slideWall } from './wallEdit'
@@ -169,7 +171,18 @@ export function useDrawingState() {
       width: number,
       kind: OpeningKind,
       flags?: OpeningFlags,
-    ) => commit((prev) => addOpening(prev, wallId, offset, width, kind, flags)),
+    ) =>
+      commit((prev) => {
+        // On top of a door already there, it takes that door's place.
+        const there = isHinged({ kind, ...flags })
+          ? prev.openings.find((one) => one.wallId === wallId && isHinged(one) && Math.abs(one.offset - offset) < one.width / 2)
+          : undefined
+        return there ? changeDoor(prev, there.id, flags ?? {}) : addOpening(prev, wallId, offset, width, kind, flags)
+      }),
+    [commit],
+  )
+  const hangDoor = useCallback(
+    (openingId: string, flags: OpeningFlags) => commit((prev) => changeDoor(prev, openingId, flags)),
     [commit],
   )
   const removeOpening = useCallback(
@@ -405,6 +418,7 @@ export function useDrawingState() {
     clearAll,
     placeOpening,
     removeOpening,
+    hangDoor,
     applyTemplate,
     placeFixture,
     updateFixturePosition,

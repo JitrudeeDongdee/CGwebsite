@@ -1914,6 +1914,9 @@ The fourth sample house. The owner sent three pictures of another company's plan
   `DesignerPage`). It is kept as a spot in the room, so moving a wall does not lose the room.
 - **What hides the room is taken away as the view turns** (`scene3d/inside.ts`): its own walls, walls between rooms, and furniture of the next room, each
   when it covers more than 6% of the floor. A thing cut away no longer takes presses.
+- **What is taken away leaves its foot (2026-12-31)**, only while inside (`scene3d/Edges.tsx`): a wall a 12 cm strip in its own finish, a door a low sill between two stubs of its
+  frame, glass down to the floor the foot of its frame. Outer walls on the ground floor have the plinth, so there only the doors are marked. An `edge` stands where its piece of wall
+  does and `Cutaway` gives both the same answer, so there is always one or the other. Edges take no presses. "ถอดหลังคา" from outside is unchanged.
 - **"ตกแต่ง" starts from the room**: furniture opens on its pieces and "ผนัง/สี" gains "ทั้งห้องนี้", which paints that room's side only.
   Placing something for the garden or roof, or changing the roof, goes back outside.
 - Rooms are named by the plan's labels (`ui/houseRooms.ts`), so a new sample needs one on every room; without it the button reads "ห้อง 3".
@@ -2014,6 +2017,13 @@ Supersedes "steps are built from the doors" and "piers on a grid" (2026-11-13).
 - The toolbar in 3D has a switch: a drag turns round the house (as before), or slides the picture left, right, up and down. The right button, or two fingers, does the other one.
   It could only be slid with the right button before, and nothing said so. Sliding stops at the ground and at twice the size of the house.
 - Arrow keys and WASD (`ui/useMoveKeys.ts`) move the plan, and in 3D the camera over the ground. Read by key position, so they work with the Thai layout; not while typing or in a menu.
+
+## Doors by material (2026-12-31)
+- Nine hinged doors in the doors menu: teak, oak, timber slats, white painted, uPVC with louvres, grey steel, aluminium with clear glass, smoked glass, fluted glass. `DrawOpening.leaf`
+  (`DOOR_LEAVES` in `types.ts`), models in `scene3d/MaterialDoor.tsx`, colours in `doorFinish.ts`, menu pictures in `ui/DoorPicture.tsx`. No `leaf`: the door follows the house's frames, as before.
+- With a door picked, a press on a hinged door already there changes it and keeps its size and place (`changeDoor`), in 3D and on the plan. Sliding and garage doors are left alone.
+- Every door still costs the same in the estimate; there are no real prices per material.
+- Fixed: a frosted door placed on the plan came out as a plain one.
 
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
