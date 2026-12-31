@@ -418,6 +418,9 @@ export function FixtureSymbol({ kind, width, depth, ink, stroke = 1, nonScaling 
             <rect key={at} x={at - long / 2} y={y + d - 0.12} width={long} height={0.05} {...thin} />
           ))}
           {[-1, 1].map((side) => (
+            <rect key={`end${side}`} x={side * (w / 2 - 0.05) - 0.025} y={y} width={0.05} height={d - 0.15} {...thin} />
+          ))}
+          {[-1, 1].map((side) => (
             <rect key={side} x={side * (w / 2 - 0.05) - 0.05} y={y + d - 0.15} width={0.1} height={0.1} fill={ink} />
           ))}
         </>

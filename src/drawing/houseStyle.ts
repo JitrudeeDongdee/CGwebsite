@@ -121,6 +121,19 @@ export const SMALL_PORCH: HouseFinish = {
   frame: 'white',
 }
 
+/** The same house in green, with its long side to the front. */
+export const SMALL_PORCH_WIDE: HouseFinish = { ...SMALL_PORCH, roofColor: '#3F5B4C' }
+
+/** The same again for a narrow plot, its low charcoal gable to the front. */
+export const SMALL_PORCH_NARROW: HouseFinish = {
+  ...SMALL_PORCH,
+  roof: 'gable',
+  pitch: 'low',
+  eaves: 'normal',
+  roofColor: '#3E444A',
+  wallColor: '#F6F2EA',
+}
+
 export interface HouseStyle {
   id: string
   /** i18n key: `building3d.styles.<id>`. */

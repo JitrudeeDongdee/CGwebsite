@@ -1,10 +1,12 @@
+import { useEffect, useMemo } from 'react'
 import * as THREE from 'three'
 import type { DrawFixture } from '../drawing/types'
 import type { SurfacePattern } from '../drawing/materials'
 import { LEVEL_HEIGHT, PARAPET_HEIGHT, WALL_HEIGHT } from '../drawing/building3d'
 import { porchRails, spread, verandaPosts } from '../drawing/fixtures'
 import { TRIM_SURFACE } from '../drawing/materials'
-import { usePlaneGeometry, useShared, useSolid } from './Surfaces'
+import { scaleUv, usePlaneGeometry, useShared, useSolid } from './Surfaces'
+import { tilesAcross } from './textures'
 import { Downlights, type Downlight } from './Downlights'
 
 /** What the house is finished in, for the parts of it that are balcony. */
@@ -20,8 +22,12 @@ export interface ShellLook {
   night: boolean
   /** Framed balconies the roof behind runs out over. */
   capped?: readonly string[]
+  /** The house stands clear of the ground, with proper steps off its veranda. */
+  raised?: boolean
   /** The house's roof, for a lean-to in the same. */
   roofing?: { pattern: SurfacePattern; color: string }
+  /** Which way the ridge of a plain gable runs, and its rise per metre. */
+  gable?: { along: 'x' | 'z'; slope: number }
 }
 
 const SLAB = 0.35
@@ -244,7 +250,8 @@ function Veranda({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
   return (
     <>
       <Slab size={[w, 0.13, d]} at={[0, -0.035, 0]} material={deck} />
-      <Slab size={[w * 0.4, 0.07, 0.35]} at={[w * 0.25, -0.05, d / 2 + 0.17]} material={deck} />
+      {!look.raised && <Slab size={[w * 0.4, 0.07, 0.35]} at={[w * 0.25, -0.05, d / 2 + 0.17]} material={deck} />}
+      {look.raised && <Slab size={[w + 0.04, 0.16, d + 0.02]} at={[0, -0.1, 0]} material={trim} />}
       {Array.from({ length: posts }, (_, i) => (
         <Slab
           key={i}
@@ -267,56 +274,136 @@ function Veranda({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
   )
 }
 
-/** A concrete slab, two white posts, a low railing and a metal lean-to. */
+/** A sheet of ribbed metal, from `high` at the back of its run down to `low` at the front. */
+function RibbedSheet({ across, run, high, low, color }: { across: number; run: number; high: number; low: number; color: string }) {
+  const metal = useShared('roofMetal', color, THREE.DoubleSide)
+  const ribs = useSolid({ color, roughness: 0.45, metalness: 0.3 })
+  const slope = Math.atan2(high - low, run)
+  const long = Math.hypot(run, high - low)
+  const sheet = usePlaneGeometry(across, long, 'roofMetal')
+  return (
+    <>
+      <mesh
+        geometry={sheet}
+        material={metal}
+        position={[0, (high + low) / 2 + 0.05, run / 2]}
+        rotation={[-Math.PI / 2 + slope, 0, 0]}
+        castShadow
+        receiveShadow
+      />
+      {/* The ribs, which show over the board in front. */}
+      <group position={[0, (high + low) / 2 + 0.055, run / 2]} rotation={[slope, 0, 0]}>
+        {spread(Math.round(across / 0.28), across).map((x) => (
+          <Slab key={x} size={[0.05, 0.035, long]} at={[x, 0.012, 0]} material={ribs} />
+        ))}
+      </group>
+    </>
+  )
+}
+
+/** A porch roof leaning on the wall behind it. */
+function LeanTo({ w, d, high, low, color }: { w: number; d: number; high: number; low: number; color: string }) {
+  const white = useSolid(TRIM_SURFACE)
+  const out = d + 0.25
+  const over = w + 0.5
+  const slope = Math.atan2(high - low, out)
+  return (
+    <group position={[0, 0, -d / 2]}>
+      <RibbedSheet across={over} run={out} high={high} low={low} color={color} />
+      <Slab size={[over, 0.23, 0.05]} at={[0, low - 0.075, out - 0.03]} material={white} />
+      {[-1, 1].map((side) => (
+        <group key={side} position={[side * (over / 2 - 0.025), (high + low) / 2 - 0.05, out / 2]} rotation={[slope, 0, 0]}>
+          <Slab size={[0.05, 0.14, Math.hypot(out, high - low)]} at={[0, 0, 0]} material={white} />
+        </group>
+      ))}
+    </group>
+  )
+}
+
+/** A porch roof with a gable of its own, stepped down under the one of the house. */
+function PorchGable({ w, d, ridge, slope, color, look }: { w: number; d: number; ridge: number; slope: number; color: string; look: ShellLook }) {
+  const white = useSolid(TRIM_SURFACE)
+  const edge = useSolid({ color, roughness: 0.45, metalness: 0.3 })
+  const boards = useShared(look.pattern, look.color, THREE.DoubleSide)
+  const out = d + 0.25
+  const half = w / 2 + 0.25
+  const low = ridge - half * slope
+  const angle = Math.atan(slope)
+  const long = Math.hypot(half, ridge - low)
+  const infill = useMemo(() => {
+    const [wide, foot] = [w / 2, ridge - (w / 2) * slope]
+    const shape = new THREE.Shape([[-wide, foot - 0.06], [wide, foot - 0.06], [wide, foot], [0, ridge], [-wide, foot]].map(([x, y]) => new THREE.Vector2(x, y)))
+    const made = new THREE.ShapeGeometry(shape)
+    scaleUv(made, ...tilesAcross(look.pattern, 1, 1))
+    return made
+  }, [w, ridge, slope, look.pattern])
+  useEffect(() => () => infill.dispose(), [infill])
+  return (
+    <group position={[0, 0, -d / 2]}>
+      {[-1, 1].map((side) => (
+        <group key={side}>
+          <group position={[0, 0, out / 2]} rotation={[0, (side * Math.PI) / 2, 0]}>
+            <RibbedSheet across={out} run={half} high={ridge} low={low} color={color} />
+          </group>
+          <Slab size={[0.05, 0.16, out]} at={[side * (half - 0.025), low - 0.05, out / 2]} material={white} />
+          {/* The board up the slope, with the metal turned down over it. */}
+          <group position={[(side * half) / 2, (ridge + low) / 2, out - 0.03]} rotation={[0, 0, -side * angle]}>
+            <Slab size={[long, 0.17, 0.05]} at={[0, -0.05, 0]} material={white} />
+            <Slab size={[long, 0.08, 0.075]} at={[0, 0.045, 0]} material={edge} />
+          </group>
+        </group>
+      ))}
+      <Slab size={[0.16, 0.05, out]} at={[0, ridge + 0.07, out / 2]} material={edge} />
+      <mesh geometry={infill} material={boards} position={[0, 0, d - 0.08]} castShadow receiveShadow />
+      <Slab size={[w, 0.16, 0.1]} at={[0, ridge - (w / 2) * slope - 0.13, d - 0.1]} material={white} />
+    </group>
+  )
+}
+
+/** A concrete slab, two white posts, a low railing and a metal roof. */
 function Porch({ fixture, look }: { fixture: DrawFixture; look: ShellLook }) {
   const { width: w, depth: d } = fixture
   const floor = useShared('concrete', '#C9C6BF')
   const white = useSolid(TRIM_SURFACE)
-  const metal = useShared('roofMetal', look.roofing?.color ?? '#8E3038', THREE.DoubleSide)
+  const color = look.roofing?.color ?? '#8E3038'
+  // Under a gable it has one too: a lean-to would run into the boards of the one above.
+  const turned = Math.abs(Math.sin(fixture.rotation)) > 0.7
+  const gable = look.gable && look.gable.along === (turned ? 'x' : 'z') ? look.gable.slope : null
   const [high, low] = [2.62, 2.42]
-  const out = d + 0.25
-  const slope = Math.atan2(high - low, out)
-  const long = Math.hypot(out, high - low)
-  const over = w + 0.5
-  const roof = usePlaneGeometry(over, long, 'roofMetal')
+  const ridge = WALL_HEIGHT - 0.3 + (w / 2) * (gable ?? 0)
+  const post = gable === null ? low : WALL_HEIGHT - 0.35
   const front = d / 2 - 0.1
+  // The front either side of the way in, then both ends back to the wall.
+  const rails = [
+    ...porchRails(w).map(([at, length]) => ({ x: at, z: front, length, turn: 0 })),
+    ...[-1, 1].map((side) => ({ x: side * (w / 2 - 0.05), z: -0.05, length: d - 0.1, turn: Math.PI / 2 })),
+  ]
   return (
     <>
       <Slab size={[w, 0.13, d]} at={[0, -0.035, 0]} material={floor} />
+      {look.raised && <Slab size={[w + 0.04, 0.16, d + 0.02]} at={[0, -0.1, 0]} material={white} />}
       {[-1, 1].map((side) => (
-        <Slab key={side} size={[0.1, low, 0.1]} at={[side * (w / 2 - 0.05), low / 2, front]} material={white} />
+        <Slab key={side} size={[0.1, post, 0.1]} at={[side * (w / 2 - 0.05), post / 2, front]} material={white} />
       ))}
-      {porchRails(w).map(([at, length]) => (
-        <group key={at} position={[at, 0, front]}>
+      {rails.map(({ x: at, z, length, turn }) => (
+        <group key={at} position={[at, 0, z]} rotation={[0, turn, 0]}>
           {[0.14, 0.62].map((y) => (
             <Slab key={y} size={[length, 0.045, 0.045]} at={[0, y, 0]} material={white} />
           ))}
-          {spread(Math.max(2, Math.round(length / 0.13)), length).map((x) => (
-            <Slab key={x} size={[0.028, 0.48, 0.028]} at={[x, 0.38, 0]} material={white} />
+          {spread(Math.max(2, Math.round(length / 0.22)), length).map((x) => (
+            <Slab key={x} size={[0.034, 0.48, 0.034]} at={[x, 0.38, 0]} material={white} />
           ))}
           {[-1, 1].map((side) => (
             <Slab key={side} size={[0.05, 0.66, 0.05]} at={[side * (length / 2 - 0.025), 0.33, 0]} material={white} />
           ))}
         </group>
       ))}
-      {look.roofed && (
-        <>
-          <mesh
-            geometry={roof}
-            material={metal}
-            position={[0, (high + low) / 2 + 0.05, -d / 2 + out / 2]}
-            rotation={[-Math.PI / 2 + slope, 0, 0]}
-            castShadow
-            receiveShadow
-          />
-          <Slab size={[over, 0.17, 0.05]} at={[0, low - 0.05, -d / 2 + out - 0.03]} material={white} />
-          {[-1, 1].map((side) => (
-            <group key={side} position={[side * (over / 2 - 0.025), (high + low) / 2 - 0.05, -d / 2 + out / 2]} rotation={[slope, 0, 0]}>
-              <Slab size={[0.05, 0.14, long]} at={[0, 0, 0]} material={white} />
-            </group>
-          ))}
-        </>
-      )}
+      {look.roofed &&
+        (gable === null ? (
+          <LeanTo w={w} d={d} high={high} low={low} color={color} />
+        ) : (
+          <PorchGable w={w} d={d} ridge={ridge} slope={gable} color={color} look={look} />
+        ))}
     </>
   )
 }

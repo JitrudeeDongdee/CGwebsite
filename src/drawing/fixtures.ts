@@ -195,9 +195,9 @@ export function firewoodStack(width: number) {
 /** Posts along the front of a veranda, one at each end. */
 export const verandaPosts = (width: number) => Math.max(2, Math.round(width / 3) + 1)
 
-/** The railing either side of the way in, from the middle of a porch: [middle, length]. */
+/** The railing along the front of a porch, either side of the way in: [middle, length]. */
 export function porchRails(width: number): [number, number][] {
-  const [from, to] = [-width * 0.28 - 0.65, -width * 0.28 + 0.65]
+  const [from, to] = [-width * 0.125, width * 0.2]
   const edge = width / 2 - 0.1
   return ([[-edge, from], [to, edge]] as const).filter(([a, b]) => b - a > 0.15).map(([a, b]) => [(a + b) / 2, b - a])
 }

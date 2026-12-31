@@ -6,6 +6,7 @@ import type { DrawFixture, FixtureKind, Point } from '../drawing/types'
 import type { Bounds } from '../drawing/building3d'
 import { LEVEL_HEIGHT } from '../drawing/building3d'
 import { fixtureSpec } from '../drawing/fixtures'
+import { pointInPolygon } from '../drawing/rooms'
 import { snapToGrid } from '../drawing/geometry'
 import { CLICK_SLOP } from './interact'
 import { GhostPiece, type Resting } from './Furniture'
@@ -27,6 +28,7 @@ export function Placer({
   kind,
   centre,
   raise,
+  standing,
   eaves,
   footprints,
   rest,
@@ -38,6 +40,8 @@ export function Placer({
   /** What the scene was shifted by to stand on the origin. */
   centre: [number, number, number]
   raise: number
+  /** The ground floor and the porches on it: what goes up with a raised house. */
+  standing: Point[][]
   eaves: number
   footprints: (Bounds | null)[]
   rest: (fixture: DrawFixture, level: number) => Resting | null | undefined
@@ -101,10 +105,15 @@ export function Placer({
       const level = group === 'garden' ? 0 : top
       const onFloor = meet(event, raise + level * LEVEL_HEIGHT)
       // Balconies and columns belong on the edge of a storey or beyond it.
-      if (onFloor && (group === 'structure' || within(onFloor, footprints[level]))) return { at: onFloor, level }
+      const stands = (at: Point) => standing.some((one) => pointInPolygon(at, one))
+      if (onFloor && (group === 'structure' || (level > 0 || !outside ? within(onFloor, footprints[level]) : stands(onFloor)))) {
+        return { at: onFloor, level }
+      }
       if (level > 0 && !outside) return null
+      const onPorch = level > 0 ? meet(event, raise) : null
+      if (onPorch && !within(onPorch, footprints[0]) && stands(onPorch)) return { at: onPorch, level: 0 }
       const onGround = meet(event, 0)
-      return onGround && !within(onGround, footprints[0]) ? { at: onGround, level: 0 } : null
+      return onGround && !stands(onGround) ? { at: onGround, level: 0 } : null
     }
 
     const show = (event: PointerEvent) => {
@@ -144,7 +153,7 @@ export function Placer({
       canvas.removeEventListener('pointerup', up)
       canvas.removeEventListener('pointerleave', leave)
     }
-  }, [camera, centre, eaves, footprints, gl, kind, onPlace, raise, ray])
+  }, [camera, centre, eaves, footprints, gl, kind, onPlace, raise, ray, standing])
 
   if (!spot) return null
   const { width, depth } = fixtureSpec(kind)

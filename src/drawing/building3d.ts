@@ -1,3 +1,4 @@
+import type { Flight } from './raised'
 import type { DrawingState, OpeningKind, Point, WallFinish } from './types'
 import { hipParts } from './hipRoof'
 import { notchOf, outlineOf, type Notch } from './crossRoof'
@@ -18,7 +19,7 @@ export const PARAPET_HEIGHT = 0.6
 export const LEVEL_HEIGHT = WALL_HEIGHT + SLAB_THICKNESS
 export const DOOR_HEIGHT = 2.0
 /** Top of the band along the foot of a two-colour wall. */
-export const DADO_HEIGHT = 1.2
+export const DADO_HEIGHT = 1.4
 export const WINDOW_SILL = 0.9
 export const WINDOW_HEIGHT = 1.2
 /** Plinth at the foot of the exterior walls: the edge of the floor slab. */
@@ -82,6 +83,7 @@ export interface OpeningUnit {
   loft?: boolean
   timber?: boolean
   double?: boolean
+  glazed?: boolean
   outward?: { x: number; z: number }
   exterior?: boolean
 }
@@ -168,6 +170,12 @@ interface Span {
   to: number
   bottom: number
   top: number
+}
+
+/** Metres of room under the slope at a point of a storey that is inside the roof. */
+export function loftHeadroom(floor: FloorPlan, pitch: RoofPitch): (p: { x: number; y: number }) => number {
+  const shell = shellOf(floor.state, floor.exteriorWallIds)
+  return ({ x, y }) => (shell ? KNEE_HEIGHT + gableRise(shell, pitch, x, y) : WALL_HEIGHT)
 }
 
 /**
@@ -361,6 +369,7 @@ export function buildBuilding3D(
             loft: isGableEnd || undefined,
             timber: opening.timber,
             double: opening.double,
+            glazed: opening.glazed,
             x: hole.x,
             y: hole.y,
             z: hole.z,
@@ -604,7 +613,7 @@ function shellOf(state: DrawingState, exteriorWallIds: ReadonlySet<string>): Bou
  * flight rather than under it: a path running beneath a stair reads as a
  * mistake.
  */
-export function entryPathBoxes(units: OpeningUnit[], raise: number, taken: Bounds[] = []): WallBox[] {
+export function entryPathBoxes(units: OpeningUnit[], raise: number, taken: Bounds[] = [], flights: Flight[] = []): WallBox[] {
   const exterior = entryDoors(units)
   // ONE path, to the widest exterior door — the main entrance. Every door
   // gets steps, because you have to get down from each of them, but a brick
@@ -620,21 +629,23 @@ export function entryPathBoxes(units: OpeningUnit[], raise: number, taken: Bound
   const RUN = 3.2
 
   return doors.flatMap((door) => {
-    const out = door.outward!
+    const flight = flights.find((one) => one.doors.includes(door.id))
+    const { x, z } = flight ?? door
+    const out = flight?.out ?? door.outward!
     // The garden already has something laid there.
-    const [px, pz] = [door.x + out.x * (steps + 0.6), door.z + out.z * (steps + 0.6)]
+    const [px, pz] = [x + out.x * (steps + 0.6), z + out.z * (steps + 0.6)]
     if (taken.some((r) => px > r.minX && px < r.maxX && pz > r.minZ && pz < r.maxZ)) return []
     const away = steps + 0.1 + RUN / 2
     return [{
       id: `path-${door.id}`,
-      x: door.x + out.x * away,
+      x: x + out.x * away,
       y: 0.012,
-      z: door.z + out.z * away,
+      z: z + out.z * away,
       // A whole glazed wall still wants a path, not a forecourt.
       length: door.width > 4 ? 1.8 : Math.max(1.1, door.width + 0.6),
       height: 0.024,
       thickness: RUN,
-      angle: door.angle,
+      angle: flight?.angle ?? door.angle,
     }]
   })
 }

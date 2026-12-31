@@ -1951,11 +1951,46 @@ The fourth sample house. The owner sent three pictures of another company's plan
 ## Small house with a porch, from one photo (2026-12-31)
 The fifth sample house and the first of one storey, after a photo the owner sent of a house seen from the front only.
 - **`small-porch-4x6`**: 4.3 x 6 m, 25.8 m2, 1 bedroom, 1 bathroom, 2 people. The width is scaled off the door; the depth, the back, the sides and the rooms are our own.
-- **New for every house**: roof pitch `slight` (6 degrees), wall finish `plank` (smooth painted boards, drawn in code), piece `porch` (menu "house"; the way in is
-  `porchRails`, left of the middle), door flag `double` (two leaves in frosted glass, 120 cm in the menu). A `shed` roof has a strip of its metal over the white boards.
-- **Two-colour walls**: `WallFinish.lowerColor` colours the outside up to `DADO_HEIGHT` (1.2 m). Only a sample sets it; painting that wall another colour removes it, and undo brings it back.
-- `timber` on a window gives it a timber frame.
-- No product page yet: the owner has not been asked for a price. Porch, door and roof are not in the estimate beyond the usual rates.
+- **New for every house**: roof pitch `slight` (6 degrees), wall finish `plank` (smooth painted boards, drawn in code), piece `porch` (menu "house"; railed at both ends and along
+  the front, with the way in a little right of the middle: `porchRails`), door flags `double` (two leaves in frosted glass, 120 cm in the menu) and `glazed` (one wide leaf with two
+  tall panes, as in the photo; hung on the other jamb from other doors, and only in the sample, not the menu). A `shed` roof has a strip of its metal over the white boards.
+- **Two-colour walls**: `WallFinish.lowerColor` colours the outside up to `DADO_HEIGHT` (1.4 m, measured off the photo). Only a sample sets it; painting that wall another colour removes it, and undo brings it back.
+- **Rooms, reworked the same day**: walls and openings did not move (the bedroom window grew to 1.32 m, a sliding pair, after the drawn picture of the back). No door opens onto a piece, the sofa faces the TV, the fridge stands clear of the hob, and the bedroom has an open
+  `closet`, because a wardrobe's doors would hit the bed.
+- The photo also seems to show dark posts at the two front corners of the walls; the owner chose to leave them out (31 Dec).
+- `timber` on a window gives it a slim timber frame and no projecting sill.
+- Its product page is below. Porch, door and roof are not in the estimate beyond the usual rates.
+
+## Two more in the same knock-down style (2026-12-31)
+The owner liked `small-porch-4x6` and asked for two more like it. Both are our own design, one storey.
+- **`small-porch-8x6`**: 7.8 x 6 m, 46.8 m2, 2 bedrooms, 1 bathroom, 4 people. Long side to the front, dark green shed roof, cream over sage, porch on the living room's half only.
+- **`small-porch-4x9`**: 4 x 9 m, 36 m2, 1 bedroom, 1 bathroom, a study (`rooms.work`), 2 people. Short side to the front, low charcoal gable, white over sand, a porch 2.2 m deep.
+- **A `porch` under a plain gable whose ridge runs its way gets a gable of its own** (`PorchGable`), stepped down under the house's; under any other roof it is still a lean-to.
+- A metal gable over `plank` walls has the coloured edge the shed roof has. Other gables are unchanged.
+- In the 2D plan, a room whose middle lies outside it (an L) is named at its label's point.
+- In a template, a partition's direction decides which way its doors open: write it the other way round to turn them.
+
+### Their product pages, and the sofa side table (2026-12-31, live data)
+- `scripts/add-small-porch-houses.mjs` adds the pages of all three houses; `add-house-pieces.mjs` has the new `sofa-side-table`, the only piece in them that had no product.
+  Both are dry runs until `--write`; written on the owner's word the same day.
+- Four pictures of our own model per house: front, back, night, plan. The back leaves out the trees that hid the house, the plan leaves out the garden.
+- Price: "สอบถามราคา", the owner's choice (31 Dec). `--estimate` would show the standard-grade estimate instead.
+
+## Redoing a whole room (2026-12-31)
+- **"จัดห้องใหม่"** (view card while inside a room, and at the head of the furniture menu in 3D): living, dining, bedroom, study or reading corner. Each tile is the room itself as it
+  would be laid out; pressing again tries another way round (up to 3), "เอาของออก" empties it. One undo step each. No AI: the owner agreed to this as step one, typing to an AI is step two (tuna CG-49).
+- `drawing/roomSets.ts` works layouts out for the room as it stands, nothing is stored: clear of door swings, tall pieces off windows, and every door, stair and kitchen front still
+  reachable on foot. A large room gets a second and third group; a room with a kitchen always gets a table if one fits. Under a `loft` roof it also asks `loftHeadroom`.
+- Kitchen, fridge, island, washer, stove, tatami, stairs and bathroom fittings stay (`STAYS`). A new kind that is plumbed or built in has to be added there, and a new kind used in a set needs its height in `HEIGHT`.
+- Only pieces the shop has a product for are used. The room's name follows the set, except a name the customer typed and halls.
+- Not for bathrooms, the garage or rooms under 4 m2. 3D only. On a phone the menu folds after a pick.
+
+## A raised house brings its porch, steps and porch furniture along (2026-12-31)
+Supersedes "steps are built from the doors" and "piers on a grid" (2026-11-13).
+- `drawing/raised.ts`: porch, veranda and ground-floor balconies go up with the house (`isPlatform`), and so does whatever stands on them. Everything else outside stays on the ground.
+- Steps start at the front of the porch, between its railings, or at the door when there is no porch. Doors side by side share one flight. Wide flights narrow or shift to miss garden pieces.
+- Slab and piers follow the ground floor's outline (they used its box, which filled the bend of an L). A raised garage gets a ramp.
+- Placing a piece in 3D lands on a raised porch too. A new kind that is built onto the house belongs in `isBalcony`.
 
 ## Customers send a photo of a house (2026-12-31, trial)
 - **"ส่งรูปบ้าน"** beside the plan gallery's title (its own icon when the gallery is shut) opens `ui/HouseRequestDialog.tsx`: 1 to 3 photos, rooms, size, budget, note, name, phone, LINE.
