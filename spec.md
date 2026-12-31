@@ -2020,7 +2020,7 @@ Supersedes "steps are built from the doors" and "piers on a grid" (2026-11-13).
 
 ## Doors by material (2026-12-31)
 - Nine hinged doors in the doors menu: teak, oak, timber slats, white painted, uPVC with louvres, grey steel, aluminium with clear glass, smoked glass, fluted glass. `DrawOpening.leaf`
-  (`DOOR_LEAVES` in `types.ts`), models in `scene3d/MaterialDoor.tsx`, menu pictures in `ui/DoorPicture.tsx`. No `leaf`: the door follows the house's frames, as before.
+  (`DOOR_LEAVES` in `types.ts`), models in `scene3d/MaterialDoor.tsx`, colours in `doorFinish.ts`, menu pictures in `ui/DoorPicture.tsx`. No `leaf`: the door follows the house's frames, as before.
 - With a door picked, a press on a hinged door already there changes it and keeps its size and place (`changeDoor`), in 3D and on the plan. Sliding and garage doors are left alone.
 - Every door still costs the same in the estimate; there are no real prices per material.
 - Fixed: a frosted door placed on the plan came out as a plain one.

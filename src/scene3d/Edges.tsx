@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import type * as THREE from 'three'
 import {
   LEVEL_HEIGHT,
   PLINTH_HEIGHT,
@@ -9,6 +10,7 @@ import {
 } from '../drawing/building3d'
 import { DOOR_SURFACE, FRAME_SURFACE, TRIM_SURFACE, type FrameMaterial } from '../drawing/materials'
 import { PatternedBox, cutTag, useSolid } from './Surfaces'
+import { FINISH, type Finish } from './doorFinish'
 import { wallLook, type HouseLook } from './wallLook'
 
 /** How much of a wall is left standing: over the skirting, under anything it could hide. */
@@ -77,33 +79,44 @@ export function WallEdges({
           </mesh>
         </group>
       ))}
-      {doors.map((unit) => {
-        // The plinth runs on under an outside door, so there it goes round that.
-        const outside = unit.exterior && unit.level === 0
-        const foot = outside ? PLINTH_HEIGHT : 0
-        const deep = unit.wallThickness + (outside ? PLINTH_PROUD : 0) + 0.02
-        return (
-          <group key={unit.id} {...placeOf(unit)}>
-            <mesh material={unit.timber ? timber : leaf} position={[0, (foot + SILL) / 2, 0]} raycast={NO_HIT} receiveShadow>
-              <boxGeometry args={[unit.width - STUB_WIDE * 2, foot + SILL, deep]} />
-            </mesh>
-            {[-1, 1].map((side) => (
-              <mesh
-                key={side}
-                material={frames}
-                position={[(side * (unit.width - STUB_WIDE)) / 2, (foot + STUB) / 2, 0]}
-                raycast={NO_HIT}
-                castShadow
-              >
-                <boxGeometry args={[STUB_WIDE, foot + STUB, deep]} />
-              </mesh>
-            ))}
-          </group>
-        )
-      })}
+      {doors.map((unit) => (
+        <DoorFoot key={unit.id} unit={unit} frames={frames} leaf={unit.timber ? timber : leaf} />
+      ))}
     </>
   )
 }
+
+/** The foot of a door: its sill and two stubs of the frame, in the door's own material. */
+function DoorFoot({ unit, frames, leaf }: { unit: OpeningUnit; frames: THREE.Material; leaf: THREE.Material }) {
+  const own = unit.leaf && FINISH[unit.leaf]
+  const ownLeaf = useSolid(plain(own?.leaf ?? FINISH.white.leaf))
+  const ownFrame = useSolid(plain(own?.frame ?? FINISH.white.leaf))
+  const around = own?.frame ? ownFrame : frames
+  // The plinth runs on under an outside door, so there it goes round that.
+  const outside = unit.exterior && unit.level === 0
+  const foot = outside ? PLINTH_HEIGHT : 0
+  const deep = unit.wallThickness + (outside ? PLINTH_PROUD : 0) + 0.02
+  return (
+    <group {...placeOf(unit)}>
+      <mesh material={own ? ownLeaf : leaf} position={[0, (foot + SILL) / 2, 0]} raycast={NO_HIT} receiveShadow>
+        <boxGeometry args={[unit.width - STUB_WIDE * 2, foot + SILL, deep]} />
+      </mesh>
+      {[-1, 1].map((side) => (
+        <mesh
+          key={side}
+          material={around}
+          position={[(side * (unit.width - STUB_WIDE)) / 2, (foot + STUB) / 2, 0]}
+          raycast={NO_HIT}
+          castShadow
+        >
+          <boxGeometry args={[STUB_WIDE, foot + STUB, deep]} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
+
+const plain = ({ color, roughness, metalness }: Finish) => ({ color, roughness, metalness })
 
 function placeOf(unit: OpeningUnit) {
   return {
