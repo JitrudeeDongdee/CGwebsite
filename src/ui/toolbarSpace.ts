@@ -15,3 +15,6 @@ export const TOOLBAR = {
   beside: 100,
   under: 109,
 } as const
+
+/** The strips inside a docked menu that its resize grips are drawn on. */
+export const DOCK_STRIP = 16
