@@ -1,5 +1,5 @@
 import type { Flight } from './raised'
-import type { DrawingState, OpeningKind, Point, WallFinish } from './types'
+import type { DoorLeaf, DrawingState, OpeningKind, Point, WallFinish } from './types'
 import { hipParts } from './hipRoof'
 import { notchOf, outlineOf, type Notch } from './crossRoof'
 import { distance, distanceToSegment } from './geometry'
@@ -85,6 +85,7 @@ export interface OpeningUnit {
   double?: boolean
   glazed?: boolean
   frosted?: boolean
+  leaf?: DoorLeaf
   outward?: { x: number; z: number }
   exterior?: boolean
 }
@@ -372,6 +373,7 @@ export function buildBuilding3D(
             double: opening.double,
             glazed: opening.glazed,
             frosted: opening.frosted,
+            leaf: opening.leaf,
             x: hole.x,
             y: hole.y,
             z: hole.z,

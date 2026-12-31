@@ -38,6 +38,7 @@ import { firstRoom, houseRooms, type HouseRoom } from '../ui/houseRooms'
 import { FIXED_PANEL } from '../ui/panelFit'
 import { TOOLBAR } from '../ui/toolbarSpace'
 import { wallTypeById } from '../drawing/wallTypes'
+import { isHinged } from '../drawing/state'
 import { findOpeningAt, placeOpenings } from '../drawing/openings'
 import { findFixtureAt, fixtureSpec, isOnRoof } from '../drawing/fixtures'
 import { pointInPolygon } from '../drawing/rooms'
@@ -136,6 +137,7 @@ export function DesignerPage() {
     clearAll,
     placeOpening,
     removeOpening,
+    hangDoor,
     applyTemplate,
     placeFixture,
     updateFixturePosition,
@@ -718,6 +720,13 @@ export function DesignerPage() {
       if (placeOpeningFree(level, wallId, at, tool.width, tool.kind, tool)) setTool(SELECT_TOOL)
       else setNoRoom(true)
     },
+    onDoor:
+      tool.type === 'opening' && isHinged(tool)
+        ? (openingId, level) => {
+            selectFloor(level)
+            hangDoor(openingId, tool)
+          }
+        : undefined,
     onSlideStart: (level) => {
       selectFloor(level)
       beginNodeDrag()
@@ -891,7 +900,9 @@ export function DesignerPage() {
                   ? 'inside.paint'
                   : 'interact.paint'
                 : tool.type === 'opening'
-                  ? 'interact.placeOpening'
+                  ? isHinged(tool)
+                    ? 'interact.placeDoor'
+                    : 'interact.placeOpening'
                   : 'interact.arrange',
           )}
     </Typography>

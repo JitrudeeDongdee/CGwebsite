@@ -2015,6 +2015,13 @@ Supersedes "steps are built from the doors" and "piers on a grid" (2026-11-13).
   It could only be slid with the right button before, and nothing said so. Sliding stops at the ground and at twice the size of the house.
 - Arrow keys and WASD (`ui/useMoveKeys.ts`) move the plan, and in 3D the camera over the ground. Read by key position, so they work with the Thai layout; not while typing or in a menu.
 
+## Doors by material (2026-12-31)
+- Nine hinged doors in the doors menu: teak, oak, timber slats, white painted, uPVC with louvres, grey steel, aluminium with clear glass, smoked glass, fluted glass. `DrawOpening.leaf`
+  (`DOOR_LEAVES` in `types.ts`), models in `scene3d/MaterialDoor.tsx`, menu pictures in `ui/DoorPicture.tsx`. No `leaf`: the door follows the house's frames, as before.
+- With a door picked, a press on a hinged door already there changes it and keeps its size and place (`changeDoor`), in 3D and on the plan. Sliding and garage doors are left alone.
+- Every door still costs the same in the estimate; there are no real prices per material.
+- Fixed: a frosted door placed on the plan came out as a plain one.
+
 ## Clipped text on the phone home page (2026-12-23)
 - **Hero `h1` is no longer clamped.** The clamp's short `maxHeight` cut the lower vowels off the last line ("เพชรบูรณ์"), and `-webkit-line-clamp: 2` dropped the end of longer titles. The copy is fixed and four lines still fit the shortest banner.
 - **Service strip labels** show in full at 320-430px in both languages: narrower gutters on `xs`, `min(10px, 2.65vw)` type, three lines allowed for "Knock-down houses". The active card's thicker frame is an inset shadow, so it takes no width from the label.

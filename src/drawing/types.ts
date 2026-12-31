@@ -88,12 +88,17 @@ export interface DrawOpening {
   raked?: boolean
   /** The leaf in its own finish: a timber front door in a house with metal frames. */
   timber?: boolean
+  /** A hinged door's own material, in place of the one that goes with the house's frames. */
+  leaf?: DoorLeaf
 }
+
+export const DOOR_LEAVES = ['teak', 'oak', 'slats', 'white', 'upvc', 'steel', 'aluminium', 'smoked', 'reeded'] as const
+export type DoorLeaf = (typeof DOOR_LEAVES)[number]
 
 /** Everything about an opening beyond its kind, width and place. */
 export type OpeningFlags = Pick<
   DrawOpening,
-  'tall' | 'sliding' | 'fullWall' | 'open' | 'garage' | 'height' | 'sill' | 'raked' | 'timber' | 'double' | 'glazed' | 'frosted'
+  'tall' | 'sliding' | 'fullWall' | 'open' | 'garage' | 'height' | 'sill' | 'raked' | 'timber' | 'double' | 'glazed' | 'frosted' | 'leaf'
 >
 
 export type FixtureKind =

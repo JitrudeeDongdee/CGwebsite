@@ -55,6 +55,7 @@ export function Swatch({
         sx={{
           flexDirection: 'column',
           alignItems: 'stretch',
+          justifyContent: 'flex-start',
           gap: 0.375,
           borderRadius: 1.5,
           width: caption ? size + 10 : size,

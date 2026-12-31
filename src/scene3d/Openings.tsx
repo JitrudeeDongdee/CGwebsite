@@ -12,6 +12,7 @@ import { cutTag, useSolid } from './Surfaces'
 import { useThree, type ThreeEvent } from '@react-three/fiber'
 import { InteractionContext, isBehind, useGlide, usePress, type Action } from './interact'
 import { Hinged, Sliding } from './Moving'
+import { useLeaf } from './MaterialDoor'
 
 /** Width of a frame member, and of the centre mullion. */
 const MEMBER = 0.06
@@ -594,6 +595,34 @@ function DoorUnit({ unit, mats }: { unit: OpeningUnit; mats: UnitMaterials }) {
   )
 }
 
+/** A hinged door in a material of its own. */
+function MaterialDoorUnit({ unit, mats, metal, night }: { unit: OpeningUnit; mats: UnitMaterials; metal: THREE.Material; night: boolean }) {
+  const { width, height, wallThickness } = unit
+  const depth = wallThickness * 0.8
+  const size = { width: width - MEMBER * 2 - 0.01, height: height - MEMBER - 0.01 }
+  const { open, handlers } = useUnit(unit)
+  const { frame, leaf } = useLeaf(unit.leaf!, size, night, metal)
+  const around = frame ?? mats.frame
+  return (
+    <group position={[unit.x, unit.y, unit.z]} rotation={[0, -unit.angle, 0]} {...handlers} userData={cutTag(unit)}>
+      {[-1, 1].map((side) => (
+        <mesh key={side} position={[side * (width / 2 - MEMBER / 2), 0, 0]} material={around} castShadow>
+          <boxGeometry args={[MEMBER, height, depth]} />
+        </mesh>
+      ))}
+      <mesh position={[0, height / 2 - MEMBER / 2, 0]} material={around} castShadow>
+        <boxGeometry args={[width - MEMBER * 2, MEMBER, depth]} />
+      </mesh>
+      <Hinged open={open} hinge={[-size.width / 2, 0, 0]} angle={-1.45}>
+        <group position={[0, -MEMBER / 2, 0]}>{leaf}</group>
+      </Hinged>
+      <mesh position={[0, -height / 2 + 0.012, 0]} material={around}>
+        <boxGeometry args={[width, 0.024, wallThickness + 0.03]} />
+      </mesh>
+    </group>
+  )
+}
+
 /** A pair of leaves hinged at the jambs, each glazed in tall frosted panes. */
 function DoubleDoorUnit({ unit, mats, frosted }: { unit: OpeningUnit; mats: UnitMaterials; frosted: THREE.Material }) {
   const { width, height, wallThickness } = unit
@@ -736,6 +765,7 @@ export function OpeningsView({
 }) {
   const timber = useSolid(DOOR_SURFACE.wood)
   const slim = useSolid({ color: '#6B5544', roughness: 0.65, metalness: 0 })
+  const metal = useSolid({ color: '#2E3134', roughness: 0.4, metalness: 0.5 })
   const bars = useSolid({ color: '#5E6A68', roughness: 0.6, metalness: 0.2 })
   const frosted = useSolid(
     { color: '#C3D3CD', roughness: 0.55, metalness: 0.05 },
@@ -790,6 +820,7 @@ export function OpeningsView({
             <SlidingDoorUnit key={unit.id} unit={unit} mats={mats} curtains={curtains} />
           )
         }
+        if (unit.leaf) return <MaterialDoorUnit key={unit.id} unit={unit} mats={mats} metal={metal} night={night} />
         if (unit.glazed) return <GlazedDoorUnit key={unit.id} unit={unit} mats={mats} frosted={frosted} bars={bars} />
         if (unit.frosted) return <FrostedDoorUnit key={unit.id} unit={unit} mats={mats} frosted={frosted} />
         if (unit.double) return <DoubleDoorUnit key={unit.id} unit={unit} mats={mats} frosted={frosted} />

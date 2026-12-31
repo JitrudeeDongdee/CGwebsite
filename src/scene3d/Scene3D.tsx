@@ -10,6 +10,7 @@ import Typography from '@mui/material/Typography'
 import { PieceCard } from '../ui/PieceCard'
 import { Placer } from './Placer'
 import type { FixtureKind } from '../drawing/types'
+import { isHinged } from '../drawing/state'
 import { useTranslation } from 'react-i18next'
 import { InteractionContext, type Action, type Held, type Interaction } from './interact'
 import { WallsView, type WallHit } from './Walls'
@@ -1232,6 +1233,8 @@ export interface WallEditing {
   armed: 'paint' | 'opening' | null
   onPaint: (hit: WallHit, wallIds: string[]) => void
   onOpening: (hit: WallHit) => void
+  /** A press on a hinged door while another one is in hand. */
+  onDoor?: (openingId: string, level: number) => void
   onSlideStart: (level: number) => void
   onSlide: (kind: Held['kind'], id: string, metres: number) => void
   onSlideEnd: () => void
@@ -1333,6 +1336,9 @@ export function Scene3D({
     () => ({
       states,
       press: (actions, at, piece) => {
+        // Another door in hand takes this one's place.
+        const swap = actions.find(({ id }) => id.endsWith('-swap'))
+        if (swap && !placing) return swap.run?.()
         if (placing || edit?.armed || performance.now() - placedAt.current < 400) return
         if (actions.length === 1 && !piece) toggle(actions[0])
         else setMenu({ actions, at, piece })
@@ -1360,6 +1366,10 @@ export function Scene3D({
       editOpening: edit
         ? (unit) => {
             const what = unit.kind === 'window' ? 'Window' : 'Door'
+            const { onDoor } = edit
+            if (onDoor && isHinged(unit)) {
+              return [{ id: `${unit.id}-swap`, open: 'openDoor', shut: 'shutDoor', run: () => onDoor(unit.openingId, unit.level) }]
+            }
             const move: Action[] = unit.fullWall
               ? []
               : [

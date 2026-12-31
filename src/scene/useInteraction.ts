@@ -287,15 +287,7 @@ export function useInteraction({
         if (wall) {
           const offset = offsetAlongWall(state, wall.id, point)
           if (offset !== null) {
-            placeOpening(wall.id, offset, tool.width, tool.kind, {
-              tall: tool.tall,
-              sliding: tool.sliding,
-              fullWall: tool.fullWall,
-              open: tool.open,
-              garage: tool.garage,
-              height: tool.height,
-              double: tool.double,
-            })
+            placeOpening(wall.id, offset, tool.width, tool.kind, tool)
           }
         }
         return
