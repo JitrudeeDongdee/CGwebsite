@@ -1957,7 +1957,7 @@ The fifth sample house and the first of one storey, after a photo the owner sent
 - **Two-colour walls**: `WallFinish.lowerColor` colours the outside up to `DADO_HEIGHT` (1.4 m, measured off the photo). Only a sample sets it; painting that wall another colour removes it, and undo brings it back.
 - **Rooms, reworked the same day**: walls and openings did not move (the bedroom window grew to 1.32 m, a sliding pair, after the drawn picture of the back). No door opens onto a piece, the sofa faces the TV, the fridge stands clear of the hob, and the bedroom has an open
   `closet`, because a wardrobe's doors would hit the bed.
-- The photo also seems to show dark posts at the two front corners of the walls; they are not built.
+- The photo also seems to show dark posts at the two front corners of the walls; the owner chose to leave them out (31 Dec).
 - `timber` on a window gives it a slim timber frame and no projecting sill.
 - No product page yet: the owner has not been asked for a price. Porch, door and roof are not in the estimate beyond the usual rates.
 
